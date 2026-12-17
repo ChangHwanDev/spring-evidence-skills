@@ -26,9 +26,9 @@ AI에게 일을 맡기면 "확인했습니다", "테스트 통과했습니다"�
   <img src="docs/flow-ko-light.png" alt="스킬 흐름: 요구사항, /spec-plan, /spec-build, /self-review, 커밋, /pr-draft, /qa-evidence">
 </picture>
 
-파란 상자는 사람이 부르는 스킬, 보라 타원은 스킬이 부르는 에이전트, 노란 상자는 사람이 하는 일입니다. 점선은 스킬이 부르는 쪽입니다. 커밋은 사람이 하고, `/pr-draft`는 커밋된 변경으로 본문을 만듭니다. 훅은 모든 단계에서 커밋, 운영 DB, 파괴 명령을 막습니다.
+파란 상자는 사람이 부르는 스킬, 보라 타원은 스킬이 부르는 에이전트, 노란 상자는 사람이 하는 일입니다. 점선 화살표는 스킬이 부르는 쪽이고, 점선 상자는 아무 단계에서나 쓰는 보조 스킬입니다. 커밋은 사람이 하고, `/pr-draft`는 커밋된 변경으로 본문을 만듭니다. 훅은 모든 단계에서 커밋, 운영 DB, 파괴 명령을 막습니다.
 
-스킬 원문을 한 화면에서 보려면 [`docs/index.html`](docs/index.html)을 여세요. `node scripts/build-site.js`가 마크다운 원본에서 만들고, 흐름 이미지는 `node scripts/render-flow.js`가 그 HTML에서 뽑으므로 둘 다 직접 고치지 않습니다.
+스킬 원문을 한 화면에서 보려면 [`docs/index.html`](docs/index.html)을 여세요. `node scripts/build-site.js`가 마크다운 원본에서 만들므로 HTML은 직접 고치지 않습니다. 위 흐름 이미지는 `node scripts/render-flow.js`가 만듭니다.
 
 ## 언제 쓰나
 
@@ -82,7 +82,7 @@ hooks/
   test/                   훅 테스트 (cases.tsv, run-tests.sh)
 scripts/
   build-site.js           마크다운 원본으로 docs/index.html 생성
-  render-flow.js          docs/index.html의 흐름도를 README용 PNG로 (Chrome이나 Edge 필요)
+  render-flow.js          README용 흐름 이미지 docs/flow-*.png 생성 (Chrome이나 Edge 필요)
   test-skill-scripts.sh   스킬에 딸린 스크립트 테스트 (임시 git 레포에서 실행)
 docs/
   index.html          스킬 원문을 한 화면에 모은 페이지 (생성물)

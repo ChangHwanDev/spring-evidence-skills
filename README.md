@@ -26,9 +26,9 @@ The target is a Spring service on MySQL that uses MyBatis and JPA together. The 
   <img src="docs/flow-en-light.png" alt="Skill flow: requirement, /spec-plan, /spec-build, /self-review, commit, /pr-draft, /qa-evidence">
 </picture>
 
-Blue boxes are skills a person invokes, purple ovals are agents a skill calls, and yellow boxes are what a person does. Dotted arrows are calls made by a skill. The person commits; `/pr-draft` works from committed changes. Hooks block commits, the production database and destructive commands at every step.
+Blue boxes are skills a person invokes, purple ovals are agents a skill calls, and yellow boxes are what a person does. Dotted arrows are calls made by a skill, and the dashed box is a helper you can use at any step. The person commits; `/pr-draft` works from committed changes. Hooks block commits, the production database and destructive commands at every step.
 
-To read every skill on one page, open [`docs/index.html`](docs/index.html). `node scripts/build-site.js` generates it from the Markdown sources, and `node scripts/render-flow.js` renders the flow images from it, so neither is edited by hand.
+To read every skill on one page, open [`docs/index.html`](docs/index.html). `node scripts/build-site.js` generates it from the Markdown sources, so the HTML is never edited by hand. The flow image above comes from `node scripts/render-flow.js`.
 
 ## When to use what
 
@@ -82,7 +82,7 @@ hooks/
   test/                   hook tests (cases.tsv, run-tests.sh)
 scripts/
   build-site.js           builds docs/index.html from the Markdown sources
-  render-flow.js          renders the flow diagram in docs/index.html to PNGs for the README (needs Chrome or Edge)
+  render-flow.js          renders the README flow images docs/flow-*.png (needs Chrome or Edge)
   test-skill-scripts.sh   tests for the scripts that ship with the skills (run in temporary git repos)
 docs/
   index.html          every skill on one page (generated)
