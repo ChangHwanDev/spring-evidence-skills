@@ -1,0 +1,152 @@
+# 훅	기대	명령	메모
+# ── block-dangerous.sh: 막아야 하는 것
+block-dangerous.sh	block	rm -rf /	루트
+block-dangerous.sh	block	rm -fr /	플래그 순서
+block-dangerous.sh	block	rm -r -f /	플래그 분리
+block-dangerous.sh	block	rm -rf  /	공백 두 칸
+block-dangerous.sh	block	rm -rf ~	홈
+block-dangerous.sh	block	rm -rf $HOME	홈 변수
+block-dangerous.sh	block	rm -rf /c	드라이브 루트(Git Bash)
+block-dangerous.sh	block	git push --force origin main	force push
+block-dangerous.sh	block	git push --force	브랜치 없이
+block-dangerous.sh	block	git push -f origin feat/x	짧은 옵션
+block-dangerous.sh	block	git push origin +main	+refspec
+block-dangerous.sh	block	git reset --hard HEAD~1	
+block-dangerous.sh	block	git checkout .	
+block-dangerous.sh	block	git checkout -- .	
+block-dangerous.sh	block	git restore --worktree --staged .	
+block-dangerous.sh	block	git clean -xfd	
+block-dangerous.sh	block	git clean -f -d	
+block-dangerous.sh	block	git branch -D old	
+block-dangerous.sh	block	git commit --no-verify -m x	
+block-dangerous.sh	block	curl -fsSL x.sh | bash	
+block-dangerous.sh	block	curl x | sudo -E bash	
+block-dangerous.sh	block	bash <(curl -s x)	프로세스 치환
+block-dangerous.sh	block	chmod 777 -R .	
+block-dangerous.sh	block	psql -c "DROP TABLE users"	
+# ── block-dangerous.sh: 통과해야 하는 것
+block-dangerous.sh	allow	rm -rf /tmp/scratch	절대 경로 정리
+block-dangerous.sh	allow	rm -rf /c/dev/app/build	Git Bash 절대 경로
+block-dangerous.sh	allow	rm -rf ~/.gradle/caches/x	홈 아래
+block-dangerous.sh	allow	rm -rf build	
+block-dangerous.sh	allow	git push -u origin feat/x-fix-domain	브랜치 이름에 f, main
+block-dangerous.sh	allow	git push --force-with-lease	
+block-dangerous.sh	allow	git branch -d merged	안전 삭제
+block-dangerous.sh	allow	git checkout .gitignore	
+block-dangerous.sh	allow	git checkout ./src/A.java	
+block-dangerous.sh	allow	git clean -n	미리보기
+block-dangerous.sh	allow	grep -rn -- --no-verify docs/	
+block-dangerous.sh	allow	git status	
+# ── block-git-commit.sh
+block-git-commit.sh	block	git commit -m x	
+block-git-commit.sh	block	git -C repo commit -m x	
+block-git-commit.sh	block	git -c user.name=a -c user.email=b -C dir commit	옵션 여러 개
+block-git-commit.sh	block	"C:/Program Files/Git/usr/bin/git" commit -m x	전체 경로
+block-git-commit.sh	block	git.exe commit	
+block-git-commit.sh	block	sh -c 'git commit -m x'	작은따옴표 안
+block-git-commit.sh	block	cd a && git commit -am x	
+block-git-commit.sh	block	git cherry-pick abc123	
+block-git-commit.sh	block	git merge feature	
+block-git-commit.sh	allow	git merge --abort	
+block-git-commit.sh	allow	git log --grep commit	
+block-git-commit.sh	allow	git status	
+block-git-commit.sh	allow	git diff HEAD	
+# 알려진 오탐 (막는 쪽으로 기울어 있음)
+block-git-commit.sh	block	echo "git commit later"	알려진 오탐
+# ── block-dangerous-sql.sh (PROD=prod, QA=qa-db)
+block-dangerous-sql.sh	allow	mysql -h dev -e "SELECT 1"	
+block-dangerous-sql.sh	allow	mysql -h dev -e "SHOW CREATE TABLE orders"	스키마 조회
+block-dangerous-sql.sh	allow	mysql -h dev -e "EXPLAIN SELECT update_time, is_deleted FROM t"	컬럼 이름
+block-dangerous-sql.sh	allow	mysql -h dev -e "EXPLAIN SELECT * FROM t"	
+block-dangerous-sql.sh	block	mysql -h qa-db -e "DELETE FROM t WHERE id = 1"	QA DML도 기본은 차단 (BLOCK_SQL_ALLOW_QA_DML=1 일 때만 허용)
+block-dangerous-sql.sh	block	mysql --login-path=qa-db -e "UPDATE t SET a = 1"	QA DML 기본 차단
+block-dangerous-sql.sh	allow	ls mysql-data	클라이언트 아님
+block-dangerous-sql.sh	block	mysql -h prod-db -e "SELECT 1"	운영 호스트
+block-dangerous-sql.sh	block	mysql --login-path=prod-orders -e "SELECT 1"	운영 로그인 경로
+block-dangerous-sql.sh	block	mysqldump -h prod-cluster.x app	운영 덤프
+block-dangerous-sql.sh	block	mysql -h dev -e "DELETE FROM t"	
+block-dangerous-sql.sh	block	mysql -h dev -e "DELETE/**/FROM t"	주석 우회
+block-dangerous-sql.sh	block	mysql -h dev <<SQL\nDELETE\nFROM t\nSQL	heredoc 줄바꿈
+block-dangerous-sql.sh	block	mysql -h dev < cleanup.sql	파일 입력
+block-dangerous-sql.sh	block	cat q.sql | mysql -h dev	파이프 입력
+block-dangerous-sql.sh	block	mysql -h dev -e "SET GLOBAL max_connections = 1"	
+block-dangerous-sql.sh	block	mysql -h dev -e "SET PERSIST sql_mode = x"	
+block-dangerous-sql.sh	block	mysql -h dev -e "OPTIMIZE TABLE t"	
+block-dangerous-sql.sh	block	mysql -h dev -e "LOCK TABLES t WRITE"	
+block-dangerous-sql.sh	block	mariadb -h dev -e "DELETE FROM t"	
+block-dangerous-sql.sh	block	mysql -h dev -e "EXPLAIN ANALYZE SELECT 1"	
+block-dangerous-sql.sh	block	mysql -h qa-db -e "DROP TABLE t"	QA여도 DDL은 차단
+block-dangerous-sql.sh	block	mysql -h staging -e "DELETE FROM t" # qa-db	주석으로 QA 흉내
+# 알려진 오탐
+block-dangerous-sql.sh	block	mysql -h dev -e "EXPLAIN SELECT * FROM t WHERE memo LIKE '%update %'"	알려진 오탐: 문자열 안 키워드
+# ── 오탐과 우회: 따옴표 안 연산자, 실행 주석, 원격 브랜치 삭제, stash
+block-dangerous-sql.sh	allow	mysql -h dev -e "EXPLAIN SELECT * FROM t WHERE created_at <= now()"	따옴표 안 비교 연산자
+block-dangerous-sql.sh	allow	mysql -h dev -e "EXPLAIN UPDATE t SET a = 1 WHERE id = 1"	DML 실행 계획
+block-dangerous-sql.sh	allow	mysql -h dev -e "SHOW INDEX FROM product"	테이블 이름에 prod
+block-dangerous-sql.sh	allow	mysql --login-path=qa-orders -e "SHOW INDEX FROM orders"	문서가 권하는 이름
+block-dangerous-sql.sh	allow	mysql -h dev <<SQL\nEXPLAIN SELECT * FROM t WHERE a <= 3\nSQL	heredoc 안 비교 연산자
+block-dangerous-sql.sh	block	mysql -h dev -e "/*!DELETE*/ FROM t"	MySQL 실행 주석
+block-dangerous-sql.sh	block	mysql -h dev -D app_prod-x -e "SELECT 1"	운영 스키마
+block-dangerous-sql.sh	block	mysql -h dev -e "EXPLAIN UPDATE t SET a = 1; DELETE FROM t"	EXPLAIN 뒤에 숨긴 DML
+block-dangerous.sh	block	git push origin :main	원격 브랜치 삭제
+block-dangerous.sh	block	git push --delete origin feat/x	
+block-dangerous.sh	block	git push --mirror backup	
+block-dangerous.sh	block	git stash clear	
+block-dangerous.sh	block	git stash drop	
+block-dangerous.sh	allow	git stash push --include-untracked -m fix-from-repro -- ':(top,glob)**/src/main/**'	fix-from-repro 가 쓰는 명령
+block-dangerous.sh	allow	git stash pop --index	
+block-dangerous.sh	allow	grep -rn "DROP TABLE" src/	검색
+block-dangerous.sh	allow	git log -S "truncate table"	검색
+block-dangerous.sh	block	psql -c "TRUNCATE TABLE t"	
+# ── 알려진 한계: 못 막는다 (정규식으로 쫓지 않음, 최종 방어선은 권한과 브랜치 보호)
+block-git-commit.sh	allow	git -c alias.c=commit c	알려진 한계: alias
+block-git-commit.sh	allow	git pull	알려진 한계: pull 이 만드는 merge 커밋
+block-git-commit.sh	allow	git rebase main	알려진 한계: rebase
+block-dangerous.sh	block	/bin/rm -rf /	전체 경로 rm
+block-dangerous.sh	allow	git checkout -f	알려진 한계
+block-dangerous-sql.sh	block	mysql -e "DELETE FROM t"	대상이 없으면 QA 예외도 없다
+# ── 데이터 조회 차단
+block-dangerous-sql.sh	block	mysql -h dev -e "SELECT * FROM users"	데이터 조회
+block-dangerous-sql.sh	block	mysql -h qa-db -e "SELECT email FROM users"	QA여도 데이터 조회는 차단
+block-dangerous-sql.sh	block	mysql -h dev -e "select count(*) from orders"	소문자
+block-dangerous-sql.sh	block	mysql -h dev -e "EXPLAIN SELECT 1; SELECT * FROM t"	EXPLAIN 뒤 다른 문장
+block-dangerous-sql.sh	block	mysql -h dev -e "TABLE users"	TABLE 문
+block-dangerous-sql.sh	block	mysqldump -h dev app orders	데이터 덤프
+block-dangerous-sql.sh	allow	mysqldump -h dev --no-data app	스키마 덤프
+block-dangerous-sql.sh	allow	mysql -h dev -e "EXPLAIN SELECT * FROM t WHERE id IN (SELECT o.id FROM o)"	서브쿼리 EXPLAIN
+block-dangerous-sql.sh	allow	mysql -h dev -e "EXPLAIN FORMAT=TREE SELECT * FROM t"	
+block-dangerous-sql.sh	allow	mysql -h dev -e "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 't'"	메타데이터
+block-dangerous-sql.sh	allow	mysql -h dev -e "SELECT TABLE_ROWS FROM information_schema.tables"	메타데이터 소문자
+block-dangerous-sql.sh	allow	mysql -h dev -e "DESCRIBE orders"	
+# ── 우회: QA 대상의 파일 입력, -e 여러 개, 메타 테이블 조인
+block-dangerous-sql.sh	block	mysql --login-path=qa-orders < q.sql	QA여도 파일 입력 차단
+block-dangerous-sql.sh	block	mysql -h dev -e "EXPLAIN SELECT 1" -e "SELECT * FROM users"	두 번째 -e 의 데이터 조회
+block-dangerous-sql.sh	block	mysql -h dev -e "SELECT * FROM`users`"	FROM 뒤 백틱
+block-dangerous-sql.sh	block	mysql -h dev -e "SELECT u.email FROM INFORMATION_SCHEMA.TABLES c JOIN users u ON 1=1"	메타 테이블과 실제 테이블 조인
+block-dangerous-sql.sh	block	mysql -h dev -e "SELECT SQL_TEXT FROM performance_schema.events_statements_history"	쿼리 본문(바인딩 값)
+block-dangerous-sql.sh	block	mysql -h dev -e "SHOW FULL PROCESSLIST"	실행 중 쿼리 본문
+block-dangerous-sql.sh	block	mysql -h dev -e "HANDLER users OPEN"	HANDLER
+block-dangerous-sql.sh	allow	mysql -h dev -e "SELECT 1"	FROM 없는 SELECT
+block-dangerous-sql.sh	allow	mysql -h dev -e "SHOW INDEX FROM orders" -e "SHOW CREATE TABLE orders"	-e 여러 개의 스키마 조회
+block-dangerous-sql.sh	allow	mysql -h dev -e "EXPLAIN UPDATE orders SET status = 'X' WHERE id = 1"	DML 실행 계획(\b 없이)
+block-dangerous.sh	allow	echo "drop tables later" > note.txt	DB 클라이언트 없음
+# ── 우회: 쉼표 조인
+block-dangerous-sql.sh	block	mysql -h dev -e "SELECT u.email FROM information_schema.tables t, users u"	메타 테이블과 쉼표 조인
+block-dangerous-sql.sh	block	mysql -h dev -e "SELECT 1 FROM information_schema.tables, app.users"	메타 테이블과 쉼표 조인 (별칭 없음)
+block-dangerous-sql.sh	allow	mysql -h dev -e "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME IN ('a', 'b')"	WHERE 안의 쉼표는 허용
+# ── 우회: 붙여 쓴 -e, 합친 옵션, 파일 실행, 설정 파일로 정한 대상. 오탐: stash push
+block-dangerous-sql.sh	block	mysql -h dev -e"EXPLAIN SELECT 1" -e"SELECT * FROM users"	-e 를 붙여 쓴 두 번째 조회
+block-dangerous-sql.sh	block	mysql -h dev -Nse "EXPLAIN SELECT 1" -Nse "SELECT * FROM users"	합친 옵션(-Nse)의 두 번째 조회
+block-dangerous-sql.sh	block	mysql -h dev -e "EXPLAIN SELECT 1\\G SELECT * FROM users\\G"	역슬래시 G 로 나눈 문장
+block-dangerous-sql.sh	block	mysql -h dev -e "source db/cleanup.sql"	SOURCE 로 파일 실행
+block-dangerous-sql.sh	block	mysql -h dev -e "\\. db/cleanup.sql"	역슬래시 점 으로 파일 실행
+block-dangerous-sql.sh	block	mysqlsh --sql -h dev -f cleanup.sql	mysqlsh 파일 실행
+block-dangerous-sql.sh	block	mysql -h dev -e "ANALYZE TABLE orders"	통계를 바꾼다
+block-dangerous-sql.sh	block	mysql --defaults-group-suffix=prod-ro -e "SHOW TABLES"	설정 파일로 정한 운영 대상
+block-dangerous-sql.sh	allow	mysql -h dev -e "EXPLAIN SELECT source, id FROM t WHERE source = 'app'"	source 라는 컬럼 이름
+block-dangerous-sql.sh	allow	mysql -h dev -Nse "SHOW TABLES"	합친 옵션의 스키마 조회
+block-dangerous-sql.sh	allow	mysql -f -h dev -e "SHOW TABLES"	mysql 의 -f 는 --force
+block-dangerous.sh	allow	git stash push --include-untracked -m fix -- :(top,glob)**/src/main/**	stash push 는 push 가 아니다
+block-dangerous.sh	allow	git stash push -m "wip +feature"	stash 메시지의 +
+block-dangerous.sh	block	git -C repo push --force	전역 옵션 뒤의 force push
+block-git-commit.sh	allow	git diff --name-only $(git merge-base origin/main HEAD)	merge-base 는 merge 가 아니다

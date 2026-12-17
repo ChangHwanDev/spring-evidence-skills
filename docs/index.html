@@ -1,0 +1,1487 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>spring-evidence-skills</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1c1c1a;--muted:#68665f;--line:#e2dfd6;--acc:#2b5da6;--acc-bg:#e8eefa;--ag:#7a4fb0;--ag-bg:#f1eafb;--hu:#8a6a00;--hu-bg:#fbf2d9;--ok:#1d7a4c;--bad:#a33a2b}
+@media (prefers-color-scheme:dark){:root{--bg:#151513;--card:#1e1e1b;--ink:#ebeae4;--muted:#a3a198;--line:#34332e;--acc:#8fb4f2;--acc-bg:#1c2a42;--ag:#c4a2f0;--ag-bg:#2c2139;--hu:#f0c75a;--hu-bg:#3a2f12;--ok:#6fd19e;--bad:#f08b7b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:40px 24px 90px}
+h1{font-size:30px;margin:0 0 4px;letter-spacing:-.02em}h2{font-size:21px;margin:52px 0 14px;padding-top:12px;border-top:2px solid var(--ink)}
+h3{margin:0;font-size:18px}h4{margin:14px 0 4px;font-size:13px;color:var(--muted);text-transform:none}
+a{color:var(--acc)}nav{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;margin:10px 0 0}
+code{font:13px/1.45 ui-monospace,Consolas,monospace;background:color-mix(in srgb,var(--line) 60%,transparent);padding:1px 5px;border-radius:4px}
+pre{background:color-mix(in srgb,var(--line) 40%,var(--card));padding:12px 14px;border-radius:8px;overflow:auto}pre code{background:none;padding:0}
+.tw{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px;background:var(--card);border:1px solid var(--line)}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}th{background:color-mix(in srgb,var(--line) 45%,var(--card))}
+.intro{max-width:780px}.intro ul{padding-left:20px}
+.flow{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+svg{width:100%;height:auto;display:block}svg a{text-decoration:none}
+.node rect{fill:var(--acc-bg);stroke:var(--acc);stroke-width:1.5}.node.agent rect{fill:var(--ag-bg);stroke:var(--ag)}.node.human rect{fill:var(--hu-bg);stroke:var(--hu)}
+.node .t{fill:var(--ink);font-size:14px;font-weight:700;text-anchor:middle}.node .s{fill:var(--muted);font-size:12px;text-anchor:middle}
+svg a:hover rect{stroke-width:3}.edge{fill:none;stroke:var(--muted);stroke-width:1.5}.edge.dash{stroke-dasharray:5 4}.ah{fill:var(--muted)}
+.lbl{fill:var(--muted);font-size:11.5px;text-anchor:middle}
+.legend{font-size:13px;color:var(--muted);margin:8px 4px 0}
+.card{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:10px;padding:18px 20px;margin:14px 0}
+.card.agent{border-left-color:var(--ag)}
+.card header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--acc-bg);color:var(--acc)}.agent .tag{background:var(--ag-bg);color:var(--ag)}
+.len{font-size:12px;color:var(--muted);margin-left:auto}.desc{margin:8px 0 4px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media (max-width:820px){.cols{grid-template-columns:1fr}}
+.cols ol{margin:0;padding-left:20px}.steps li{margin:2px 0}
+.not ul,.why ul{margin:4px 0;padding-left:20px}.why p,.not p{margin:4px 0}
+details{margin-top:12px}summary{cursor:pointer;color:var(--acc);font-size:14px}
+details .md{border-top:1px dashed var(--line);margin-top:8px;padding-top:6px;font-size:14px}details.ref{margin-left:14px}
+li.sub{margin-left:18px;list-style:circle}
+.stat{display:inline-block;font-weight:800;padding:2px 10px;border-radius:999px;background:var(--acc-bg)}
+.stat.ok{color:var(--ok)}.stat.bad{color:var(--bad)}
+.muted{color:var(--muted);font-size:13px}
+</style></head><body><div class="wrap">
+<h1>spring-evidence-skills</h1>
+<p class="muted">이 페이지는 <code>scripts/build-site.js</code>가 마크다운 원본에서 만든 것이다. 원본: SKILL.md, agents/*.md, hooks/</p>
+<nav><a href="#flow">흐름</a><a href="#delegate">맡기는 것과 검증</a><a href="#skills">스킬</a><a href="#agents">에이전트</a><a href="#hooks">훅</a></nav>
+<div class="intro"><p>Spring 백엔드 작업을 Claude Code에 맡길 때 쓰는 스킬, 에이전트, 훅입니다. <strong>요구사항을 받아 QA에 넘기기까지</strong> AI에게 무엇을 맡기고 무엇을 사람이 확인할지를 절차로 정리했습니다.</p>
+<p>AI에게 일을 맡기면 "확인했습니다", "테스트 통과했습니다"라는 말이 쉽게 나옵니다. 그런데 그 말이 무엇에 근거하는지는 대개 남지 않습니다. 실행하지 않은 테스트, 수정 전에 돌린 테스트, <code>| tee</code>로 이어 붙여 종료 코드가 가려진 테스트도 같은 "통과"로 보고됩니다.</p>
+<p>그래서 이 레포의 원칙은 네 가지입니다.</p>
+<ul><li><strong>근거 없는 완료는 없다.</strong> 체크 하나, 통과 하나마다 무엇으로 확인했는지가 따라온다</li><li><strong>되돌리기 어려운 일은 사람이 한다.</strong> 커밋, 상태 전환, 외부 댓글, 운영 DB는 승인이나 훅으로 막는다</li><li><strong>문서로 안 지켜지는 규칙은 훅으로 강제한다</strong></li><li><strong>에이전트는 데이터 값을 보지 않는다.</strong> DB는 접속할 수 있을 때만 스키마와 실행 계획을 보고, 데이터 값은 개인정보가 섞일 수 있어 사람에게 요청한다</li></ul>
+<p>대상은 MyBatis와 JPA를 함께 쓰는 MySQL 기반 Spring 서비스입니다. 범위를 일부러 좁혔습니다.</p></div>
+
+<h2 id="flow">흐름</h2>
+<div class="flow"><svg viewBox="0 0 1470 300" role="img" aria-label="스킬 흐름도">
+  <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs>
+  <a href="#spec-plan"><g class="node skill"><rect x="200" y="110" width="170" height="54" rx="10"/><text x="285" y="133" class="t">/spec-plan</text><text x="285" y="151" class="s">스펙, 결정 인터뷰</text></g></a>
+  <a href="#spec-build"><g class="node skill"><rect x="410" y="110" width="170" height="54" rx="10"/><text x="495" y="133" class="t">/spec-build</text><text x="495" y="151" class="s">구현, 기계 검증</text></g></a>
+  <a href="#self-review"><g class="node skill"><rect x="620" y="110" width="160" height="54" rx="10"/><text x="700" y="133" class="t">/self-review</text><text x="700" y="151" class="s">변경에 맞는 리뷰어</text></g></a>
+  <a href="#pr-draft"><g class="node skill"><rect x="970" y="110" width="150" height="54" rx="10"/><text x="1045" y="133" class="t">/pr-draft</text><text x="1045" y="151" class="s">확인한 것, 머지 위험</text></g></a>
+  <a href="#qa-evidence"><g class="node skill"><rect x="1160" y="110" width="140" height="54" rx="10"/><text x="1230" y="133" class="t">/qa-evidence</text><text x="1230" y="151" class="s">근거 있는 것만 ✅</text></g></a>
+  <a href="#fix-from-repro"><g class="node skill"><rect x="1160" y="225" width="140" height="54" rx="10"/><text x="1230" y="248" class="t">/fix-from-repro</text><text x="1230" y="266" class="s">재현, 되돌림 확인</text></g></a>
+  <a href="#design-critic"><g class="node agent"><rect x="205" y="10" width="160" height="54" rx="27"/><text x="285" y="33" class="t">design-critic</text><text x="285" y="51" class="s">스펙과 diff 공격</text></g></a>
+  <a href="#spec-reviewer"><g class="node agent"><rect x="560" y="10" width="150" height="54" rx="27"/><text x="635" y="33" class="t">spec-reviewer</text><text x="635" y="51" class="s">스펙 대조</text></g></a>
+  <a href="#tx-boundary-audit"><g class="node skill"><rect x="735" y="10" width="180" height="54" rx="10"/><text x="825" y="33" class="t">/tx-boundary-audit</text><text x="825" y="51" class="s">트랜잭션 경계 감사</text></g></a>
+  <a href="#explain-html"><g class="node skill"><rect x="410" y="225" width="170" height="54" rx="10"/><text x="495" y="248" class="t">/explain-html</text><text x="495" y="266" class="s">보조: 그림으로 보기</text></g></a>
+  <g class="node human"><rect x="1340" y="110" width="120" height="54" rx="10"/><text x="1400" y="133" class="t">상태 전환</text><text x="1400" y="151" class="s">사람이 승인</text></g>
+  <g class="node human"><rect x="815" y="110" width="120" height="54" rx="10"/><text x="875" y="133" class="t">커밋</text><text x="875" y="151" class="s">사람이 한다</text></g>
+  <g class="node human"><rect x="10" y="110" width="140" height="54" rx="10"/><text x="80" y="133" class="t">요구사항</text><text x="80" y="151" class="s">req.md, 구두</text></g>
+  <path d="M150 137 H196" class="edge" marker-end="url(#arr)"/>
+  <path d="M370 137 H406" class="edge" marker-end="url(#arr)"/><path d="M580 137 H616" class="edge" marker-end="url(#arr)"/><path d="M780 137 H811" class="edge" marker-end="url(#arr)"/><path d="M935 137 H966" class="edge" marker-end="url(#arr)"/><path d="M1120 137 H1156" class="edge" marker-end="url(#arr)"/><path d="M1300 137 H1336" class="edge" marker-end="url(#arr)"/>
+  <path d="M285 110 V68" class="edge dash" marker-end="url(#arr)"/><path d="M660 110 L370 50" class="edge dash" marker-end="url(#arr)"/><path d="M680 110 L640 68" class="edge dash" marker-end="url(#arr)"/><path d="M720 110 L790 68" class="edge dash" marker-end="url(#arr)"/>
+  <path d="M1215 164 V221" class="edge" marker-end="url(#arr)"/><text x="1162" y="198" class="lbl">미확인 U번호</text><path d="M1160 252 H700 V168" class="edge" marker-end="url(#arr)"/>
+  <path d="M495 164 V221" class="edge dash" marker-end="url(#arr)"/>
+</svg>
+<p class="legend">파란 상자는 사람이 부르는 스킬, 보라 타원은 스킬이 부르는 에이전트, 노란 상자는 사람이 하는 일이다. 상자를 누르면 해당 카드로 간다.</p></div>
+
+<h2 id="delegate">무엇을 맡기고 무엇을 직접 확인하나</h2>
+<div class="tw"><table><thead><tr><th>단계</th><th>AI에 맡기는 것</th><th>사람이 하는 것</th><th>확인 근거</th></tr></thead><tbody><tr><td>계획</td><td>코드 조사, 스펙 초안, 설계 쿼리 EXPLAIN, 크로스 체크</td><td>미확정 결정, 요청에 없는데 들어온 항목 빼기</td><td>변경 목록 행마다 근거, 결정 기록</td></tr><tr><td>구현</td><td>스펙대로 구현, 기계 검증 넷</td><td>스펙과 코드가 충돌할 때 방향, 인덱스 추가</td><td>정적 검사, EXPLAIN, 슬라이스 테스트 결과</td></tr><tr><td>버그 수정</td><td>재현 테스트 작성, RED 확인, 최소 수정, 되돌림 확인</td><td>재현 조건이 없을 때 답하기, 커밋</td><td>결과 파일 합계, 수정을 치운 상태의 RED</td></tr><tr><td>리뷰</td><td>적대적 리뷰, 스펙 대조, 트랜잭션 경계 감사</td><td>스펙 결함일 때 스펙을 고칠지 결정</td><td>파일:라인 근거, 미확인 가정 목록</td></tr><tr><td>QA</td><td>근거 있는 항목만 ✅, 확인 항목만 댓글</td><td>미확인이 남았을 때 넘길지 결정, 상태 전환 승인</td><td>항목별 근거 표</td></tr><tr><td>항상</td><td></td><td>커밋, 운영 DB, DB 데이터 값 조회</td><td>훅이 막는다</td></tr></tbody></table></div>
+
+<h2 id="skills">스킬</h2>
+<article class="card skill" id="spec-plan">
+  <header><h3>/spec-plan</h3>
+    <span class="tag">사용자 호출</span>
+    <code class="arg">[req.md 경로]</code>
+    <span class="len">541줄, 참조 3개</span></header>
+  <p class="desc">요구사항(req.md나 구두 설명)을 받아 코드를 실제로 읽고 WORK-SPEC 작업 명세서를 만든다. design-critic 크로스 체크와 결정 인터뷰로 가정을 사용자 결정으로 바꾼 뒤 /spec-build에 넘긴다.</p>
+  <div class="cols">
+    
+    <div><h4>단계</h4><ol class="steps"><li>요구사항 확보</li><li>코드 조사</li><li>WORK-SPEC 초안</li><li>설계 쿼리 실행 계획</li><li>크로스 체크</li><li>결정 인터뷰</li><li>보고</li></ol></div>
+  </div>
+  
+  <div class="why"><h4>왜 이렇게 했나</h4><ul><li>근거 열과 "요청에 없는데 들어온 항목" 질문은 리뷰와 인터뷰를 거칠수록 범위가 커지는 문제를 막으려고 넣었다. 리뷰어의 좋은 제안도 요청 밖이면 사용자가 직접 넣기 전까지 범위 밖이다</li><li>크로스 체크(에이전트)와 결정 인터뷰(사용자)를 나눈 이유: 에이전트는 누락을 잘 찾지만 정책을 정할 권한이 없다. 기계가 찾은 것과 사람이 정할 것을 섞으면 질문이 늘어 사용자가 지친다</li><li>이력 조사는 레거시 코드에서 예전에 실패한 안을 다시 내는 일을 막으려고 넣었다. 기억한 경로를 현재 트리에서 다시 확인하는 규칙도 같은 이유다</li><li>읽은 범위 표는 "다 봤다"는 선언 뒤에 빠진 경로가 숨는 문제 때문이다. 못 읽은 곳을 사유와 함께 남기고, 픽스처와 설정까지 센다</li><li>가정 표와 API 확인 표시는 존재하지 않는 메서드 시그니처나 확인 안 한 가정 위에 설계가 서는 것을 막는다. <code>모름</code>을 정상 답으로 둬야 추측으로 칸을 채우지 않는다</li><li>EXPLAIN 앞의 문장 점검, 중복 인덱스 판정, 판독 표와 "한 번에 하나씩" 규칙은 실행 계획만 보고 문장 수준 함정과 쓰기 비용을 놓치는 일을 막으려고 넣었다. 기준은 MySQL과 MyBatis다</li></ul></div>
+  <details><summary>원문 펼치기</summary><div class="md"><h3>Spec Plan</h3>
+<p>요구사항을 읽고 <code>WORK-SPEC-{기능명}.md</code>를 만든다. 구현 전에 무엇을, 어떤 순서로, 어떤 결정 아래 만들지 정하는 단계다.</p>
+<p>WORK-SPEC은 <code>/spec-build</code>가 그대로 이행하는 계약서다. 스펙에 없는 것은 구현되지 않고, 스펙에 조용히 가정된 것은 그대로 구현된다. 그래서 이 스킬의 핵심은 두 가지다. <strong>코드를 실제로 읽는 것</strong>, 그리고 <strong>가정을 결정으로 바꾸는 것</strong>.</p>
+<p>리뷰에서 반복되는 지적 세 가지는 이 단계에서 표로 막는다.</p>
+<div class="tw"><table><thead><tr><th>반복되는 지적</th><th>막는 표</th></tr></thead><tbody><tr><td>요청에 없는 로직이 끼어든다</td><td>파일 변경 목록의 "근거" 열</td></tr><tr><td>다른 기능의 서비스에 기대 결합도가 오른다</td><td>소유와 의존 방향</td></tr><tr><td>인덱스를 못 타는 쿼리</td><td>쿼리와 인덱스</td></tr></tbody></table></div>
+<h4>사용법</h4>
+<pre><code>/spec-plan                  # 레포 루트의 req.md. 없으면 대화에서 받은 구두 요구사항
+/spec-plan path/to/req.md   # 지정 경로</code></pre>
+<h4>1. 요구사항 확보</h4>
+<p>인자 경로, 레포 루트의 <code>req.md</code>, 대화 속 구두 요구사항 순으로 찾는다. 셋 다 없으면 묻는다.</p>
+<p>원문은 스펙의 "요청 원문과 해석"에 그대로 옮긴다. 원문과 내 해석이 갈릴 수 있는 지점은 그 자리에서 "미확정 결정"으로 적는다.</p>
+<h4>2. 코드 조사</h4>
+<p>스펙은 기존 코드 위에 얹힌다. 추측으로 파일 목록을 쓰지 않는다.</p>
+<ul><li>변경 대상 클래스, 매퍼, 프론트 코드와 그 호출자. grep으로 호출 지점까지 따라간다</li><li>변경이 닿는 곳을 이름으로 하나씩 센다: 호출자, 테스트, 테스트 픽스처(SQL, JSON), 설정(<code>application-*.yml</code>), 매퍼 XML, 밖으로 나가는 공개 DTO. 기능 코드만 보고 이 여섯 곳을 빼먹으면 구현 뒤 테스트와 다른 서비스가 깨진다</li><li>같은 일을 이미 하는 유사 기능. 신규 코드가 따라갈 기준이다. 단, 그 기능의 서비스나 전용 타입을 새 기능이 호출하게 설계하지 않는다. 저장소, 이력, 진행 키 같은 저수준만 함께 쓰고 흐름 제어는 전용으로 둔다</li><li>CLAUDE.md와 프로젝트 컨벤션 중 이 작업에 실제로 걸리는 규칙</li><li>테이블 변경이나 신규, 변경 쿼리가 있으면 <code>references/db-schema.md</code> 절차로 QA나 로컬 DB의 스키마를 조회한다(읽기 전용 접속이 있을 때만). 인덱스 이름은 <code>SHOW INDEX</code>로 확인한 것만 쓴다. 접속이 안 되면 건너뛰고 "스키마 미확인"으로 남긴다</li></ul>
+<p>조사 범위가 넓으면 탐색 에이전트에 나눠 보낸다.</p>
+<h5>이력 조사</h5>
+<p>레거시 코드에서 가장 비싼 질문은 "왜 이렇게 됐나"다. 예전에 시도했다 되돌린 안을 다시 내지 않도록 바꿀 파일과 심볼 1~3개를 골라 이력을 먼저 본다. 읽기 명령만 쓴다.</p>
+<pre><code>git log -n 20 --oneline -- {경로}          # 최근에 누가 왜 건드렸나
+git log -S "{심볼이나 에러 문구}" -p -n 5     # 그 코드가 들어오고 빠진 커밋
+git blame -L {시작},{끝} -- {경로}           # 바꿀 줄이 들어온 커밋</code></pre>
+<p>되돌림(revert), "임시", "롤백" 커밋과 이유가 적힌 커밋을 찾으면 스펙의 "현재 구조"에 SHA와 한 줄로 남긴다. 그 결정을 뒤집는 설계라면 "미확정 결정"으로 보낸다. 기억이나 이전 대화에서 나온 경로, 클래스 이름은 현재 트리에서 다시 열어 보기 전에는 사실로 쓰지 않는다.</p>
+<h5>읽은 범위와 가정</h5>
+<p>조사를 "다 봤다"로 끝내지 않고 스펙의 "읽은 범위"와 "가정 점검" 표로 남긴다. 칸과 판정 값, <code>모름</code> 처리는 <code>references/workspec-template.md</code>의 두 섹션을 따른다.</p>
+<p>완료 기준: 파일 변경 목록에 오르는 모든 파일을 열어 봤고, 못 읽은 경로는 사유와 함께 적혔다. <code>모름</code> API에 기대는 변경 행이 없다.</p>
+<h4>3. WORK-SPEC 초안</h4>
+<p><code>references/workspec-template.md</code> 구조로 쓴다. 해당 없는 섹션은 지우고 번호를 당긴다.</p>
+<ul><li>위치: req.md가 어디 있든 구현할 레포의 루트. <code>spec-reviewer</code>와 <code>/spec-build</code>가 그 자리에서 찾는다. <code>$(git rev-parse --git-path info/exclude)</code> 파일에 <code>WORK-SPEC-*.md</code>가 있는지 보고 없으면 더한다. 워크트리에서는 <code>.git</code>이 파일이라 <code>.git/info/exclude</code> 경로를 직접 쓰면 실패한다. 팀의 <code>.gitignore</code>는 건드리지 않고 내 작업 트리에서만 빠진다</li><li>파일명: <code>WORK-SPEC-{기능명}.md</code>. 한 레포에 여러 스펙이 공존할 수 있다</li><li>파일 변경 목록은 제품 코드만 메서드, 쿼리 단위로 쓰고(테스트 파일은 "테스트 전략"이 맡는다) 행마다 근거(요구사항 R번호나 결정 D번호)를 단다. <strong>근거를 댈 수 없는 행은 범위 밖이므로 넣지 않는다</strong></li><li>D번호는 R을 이루는 데 필요한 결정만 근거가 된다. "있으면 좋다", "하는 김에", "옆 경로도 막자"로 만든 D는 근거가 아니다. 요청이 이름으로 말한 입구, 화면, 동작만 바꾸고, 같은 문제가 다른 입구에도 있으면 "범위 밖"에 한 줄로 적는다</li><li>"미확정 결정"에는 내가 정하면 안 되는 것을 모은다: 두 가지로 읽히는 요구사항, 기존 동작 변경 여부, 배포 순서, 인덱스 추가 여부</li><li>"리스크와 주의"에는 이 작업 특유의 함정만 쓴다. CLAUDE.md의 일반 규칙은 반복하지 않는다</li></ul>
+<p>완료 기준:</p>
+<ol><li>파일 변경 목록의 모든 행에 근거가 있다</li><li>트랜잭션을 열거나 외부를 호출하는 신규, 변경 메서드마다 핵심 로직에 계약 3줄이 있다</li><li>신규, 수정 클래스마다 "소유와 의존 방향"에 한 행이 있다</li><li>신규, 변경 쿼리마다 "쿼리와 인덱스"에 한 행이 있고, 구동 인덱스가 QA 확인값이거나 "없음"이다</li></ol>
+<h4>3-1. 설계 쿼리 실행 계획</h4>
+<p>스펙에 SQL을 직접 쓴 쿼리(신규 쿼리, WHERE나 JOIN을 바꾼 쿼리)는 구현 전에 QA에서 실행 계획을 본다. 인덱스가 없거나 조인 순서가 틀린 설계를 구현한 뒤에 알면 쿼리와 매퍼, 테스트를 다시 고쳐야 한다.</p>
+<ul><li>순서, 바인딩 값, 불합격 기준, 고치는 법은 <code>references/db-schema.md</code>의 "쿼리 문장 점검"과 "실행 계획 (EXPLAIN)", "인덱스를 새로 제안할 때"를 따른다</li><li>결과는 "쿼리와 인덱스" 표의 "EXPLAIN (설계)" 열에 적는다</li><li>인덱스 추가가 필요하면 DDL을 스펙에 넣기 전에 "미확정 결정"으로 보낸다. 운영 테이블 잠금과 배포 순서가 걸린 결정이다</li><li>신규 테이블이라 QA에 없으면 "QA 미생성"으로 적고, 스펙 DDL의 인덱스와 구동 조건을 대조한 결과를 한 줄로 남긴다</li><li>기존 테이블에 새 컬럼이나 인덱스를 더하는 설계면 그 DDL이 QA에 아직 없어, 새 컬럼을 쓰는 쿼리는 EXPLAIN이 오류로 끝나고 새 인덱스에 기대는 쿼리는 그 인덱스 없는 계획이 나온다. "QA 미적용 DDL"로 적고, 스펙 DDL의 인덱스와 구동 조건을 대조한 결과를 한 줄로 남긴다. 실행 계획은 <code>/spec-build</code>가 DDL이 QA에 들어간 뒤에 본다</li><li>접속이 안 되면 "미확인(접속 실패)"로 적는다. <code>/spec-build</code>가 구현 뒤 다시 본다</li></ul>
+<p>완료 기준: 스펙에 SQL을 직접 쓴 쿼리마다 "EXPLAIN (설계)" 열이 QA 실행 결과, "QA 미생성", "QA 미적용 DDL", "미확인(사유)" 중 하나로 채워졌다.</p>
+<h4>4. 크로스 체크</h4>
+<p><code>design-critic</code> 에이전트로 초안을 공격한다. 스펙 경로와 수정 대상 파일 목록을 넘기고 세 표를 공격 대상으로 지목한다.</p>
+<ul><li>파일 변경 목록: 근거가 약한 행</li><li>소유와 의존 방향: 남의 데이터를 꺼내 바깥에서 판정하거나 다른 기능 전용 서비스, 타입에 기댄 행</li><li>쿼리와 인덱스: 구동 조건과 인덱스 선두 컬럼이 맞지 않는 행</li></ul>
+<p>다른 모델의 시선을 하나 더 얻을 수 있으면 design-critic과 같은 메시지에서 백그라운드로 함께 돌린다. Codex CLI가 있으면(<code>command -v codex</code>) 이렇게 쓴다.</p>
+<pre><code>codex exec -s read-only -C {레포 루트} -o {임시 폴더}/codex-spec-review.md - &lt;&lt;'PROMPT'
+{스펙 절대 경로}의 작업 스펙을 리뷰해 줘. 파일은 수정하지 마.
+스펙이 가리키는 코드를 직접 열어 보고, 코드로 확인된 지적만 파일:라인 근거와 함께 한국어로 적어 줘.
+볼 것: 파일 변경 목록에서 빠진 진입점과 근거가 약한 행, 남의 데이터를 바깥에서 판정하는 곳,
+핵심 로직이 실제 코드 동작과 어긋나는 곳, 정상 입력을 막는 오탐.
+PROMPT</code></pre>
+<p><code>{임시 폴더}</code>는 <code>mktemp -d</code>로 만든 레포 밖 경로다. 레포 안에 두면 다음 커밋에 섞인다.</p>
+<p>두 결과를 합쳐 중복을 묶고, 크로스 체크 결과 표의 지점 앞에 출처(<code>[critic]</code>, <code>[codex]</code>, <code>[critic+codex]</code>)를 붙인다. 없거나 실패하면 design-critic 결과만으로 계속한다.</p>
+<p>지적은 두 종류로 나눠 처리한다. 리뷰는 범위가 커지는 주된 통로이기 때문이다.</p>
+<ul><li><strong>스펙이 하기로 한 것이 틀렸거나 빠졌다는 지적</strong> (요구사항을 못 이룸, 정상 입력을 막음, 명시한 입구의 누락): 반영한다. 반박 근거가 있으면 사유를 적고 미반영으로 남긴다</li><li><strong>요청에 없는 입구, 화면, 경로를 새로 다루자는 지적</strong>: 파일 변경 목록에 넣지 않는다. "범위 밖"이나 "리스크와 주의"에 한 줄로 적는다. 사용자가 넣자고 하면 그때 넣는다</li></ul>
+<p>결과는 스펙의 "크로스 체크 결과" 표에 남긴다. 에이전트 실행이 실패하면 알리고 계속한다.</p>
+<p>완료 기준: 받은 지적이 모두 반영되었거나 미반영 사유가 기록됐다.</p>
+<h4>5. 결정 인터뷰</h4>
+<p>크로스 체크가 누락을 잡는 단계라면, 결정 인터뷰는 <strong>스펙에 조용히 가정된 분기를 사용자 결정으로 바꾸는 단계</strong>다. 거르기, 라운드, 마지막 범위 되묻기, 기록은 <code>references/decision-interview.md</code>를 따른다.</p>
+<p>결정할 분기가 없는 작은 작업이면 건너뛸지 먼저 묻는다. 건너뛰기로 하면 결정 기록에 "인터뷰 생략 (사용자 확인)" 한 행을 남긴다. 이 행이 없으면 <code>/spec-build</code>가 같은 확인을 다시 묻는다.</p>
+<p>결정은 스펙 본문에 반영하고 "결정 기록" 섹션에 남긴다. <code>/spec-build</code>는 이 섹션이 있는지로 설계가 사용자 확인을 거쳤는지 판단한다. 대화에만 남은 결정은 구현되지 않는다.</p>
+<p>완료 기준: "미확정 결정"이 비었거나, 남은 항목이 "후속 작업"으로 명시됐다.</p>
+<h4>6. 보고</h4>
+<pre><code>## Spec Plan 완료
+- 스펙: {경로}
+- 조사한 기존 코드: {핵심 파일과 따를 패턴 한 줄}
+- 읽은 범위: 못 읽은 경로 {N}건 (예산 부족 {N} / 범위 밖 {N}), 가정 성립 {N} / 충돌 {N} / 모름 {N}
+- 변경 목록: 신규 {N} / 수정 {N} 파일, 근거 없는 행 0
+- 소유와 의존: 클래스 {N}개, 다른 기능 서비스 의존 {없음 / 항목과 사유}
+- 쿼리: {N}건, 구동 인덱스 없음 {N}건
+- 크로스 체크: {완료 / 건너뜀(사유)}, 반영 {N} / 미반영 {N}
+- 결정 인터뷰: {N}라운드, 결정 {N}건 / 건너뜀(사유)
+- 기본값으로 정한 결정: {없음 / D번호와 한 줄. 뒤집을 항목만 말하면 된다}
+- 남은 미확정 결정: {없음 / 항목}
+다음: /spec-build {스펙 경로}</code></pre>
+<p>사용자가 스펙을 직접 고쳐도 <code>/spec-build</code>는 파일을 그대로 읽는다.</p>
+<h4>왜 이렇게 했나</h4>
+<ul><li>근거 열과 "요청에 없는데 들어온 항목" 질문은 리뷰와 인터뷰를 거칠수록 범위가 커지는 문제를 막으려고 넣었다. 리뷰어의 좋은 제안도 요청 밖이면 사용자가 직접 넣기 전까지 범위 밖이다</li><li>크로스 체크(에이전트)와 결정 인터뷰(사용자)를 나눈 이유: 에이전트는 누락을 잘 찾지만 정책을 정할 권한이 없다. 기계가 찾은 것과 사람이 정할 것을 섞으면 질문이 늘어 사용자가 지친다</li><li>이력 조사는 레거시 코드에서 예전에 실패한 안을 다시 내는 일을 막으려고 넣었다. 기억한 경로를 현재 트리에서 다시 확인하는 규칙도 같은 이유다</li><li>읽은 범위 표는 "다 봤다"는 선언 뒤에 빠진 경로가 숨는 문제 때문이다. 못 읽은 곳을 사유와 함께 남기고, 픽스처와 설정까지 센다</li><li>가정 표와 API 확인 표시는 존재하지 않는 메서드 시그니처나 확인 안 한 가정 위에 설계가 서는 것을 막는다. <code>모름</code>을 정상 답으로 둬야 추측으로 칸을 채우지 않는다</li><li>EXPLAIN 앞의 문장 점검, 중복 인덱스 판정, 판독 표와 "한 번에 하나씩" 규칙은 실행 계획만 보고 문장 수준 함정과 쓰기 비용을 놓치는 일을 막으려고 넣었다. 기준은 MySQL과 MyBatis다</li></ul></div>
+    <details class="ref"><summary>references/db-schema.md</summary><div class="md"><h3>DB 스키마와 실행 계획 조회</h3>
+<p>스펙을 쓰기 전에 실제 컬럼과 인덱스를 확인하는 절차다. 인덱스 이름을 추측으로 쓰지 않기 위해서다.</p>
+<h4>규칙</h4>
+<p>이 절차는 QA나 로컬 DB에 읽기 전용으로 접속할 수 있을 때만 쓴다. 접속할 수 없으면 조회를 건너뛰고 스펙에 "스키마 미확인"으로 남긴다.</p>
+<ul><li><strong>운영 DB는 보지 않는다.</strong> 스키마 조회라도 QA나 로컬만 쓴다. <code>hooks/block-dangerous-sql.sh</code>가 함께 막는다</li><li><strong>쓰지 않는다.</strong> DML(<code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>)도 DDL도 실행하지 않는다. 테이블 변경은 스펙에 DDL로 적을 뿐이다. <code>EXPLAIN ANALYZE</code>도 쿼리를 실제로 실행하므로 쓰지 않는다</li><li><strong>테이블 데이터는 읽지 않는다.</strong> 스키마(<code>SHOW</code>, <code>DESCRIBE</code>, <code>INFORMATION_SCHEMA</code>)와 실행 계획(<code>EXPLAIN</code>)만 본다. QA 데이터에는 운영에서 복사한 개인정보가 섞일 수 있고, 에이전트가 읽은 값은 모델로 넘어간다. 훅이 테이블 데이터 <code>SELECT</code>와 데이터 덤프를 막는다</li><li>훅은 QA DML을 기본으로 막고, 테스트 데이터를 넣어야 하는 사용자만 환경변수로 명시해 연다(설정은 훅 머리 주석). 이 스킬들은 그 설정이 필요 없다. 열려 있어도 위 규칙대로 쓰지 않는다</li><li>데이터 값이 꼭 필요하면 사용자에게 요청한다. 사용자가 필요한 만큼만(개수, 분포, 가린 예시) 조회해 전달한다</li><li>접속 정보를 스펙, 커밋, 이 문서에 적지 않는다</li></ul>
+<h4>접속</h4>
+<p>접속 정보는 프로젝트 설정(<code>application-*.yml</code>의 <code>spring.datasource.*</code>)이나 사용자에게서 받는다. 비밀번호는 명령줄 인자 대신 MySQL 로그인 경로로 넘긴다.</p>
+<pre><code>mysql_config_editor set --login-path=qa-orders --host={QA 호스트} --user={계정} --password   # 한 번만, 사용자가 직접
+mysql --login-path=qa-orders -D {스키마} -e "SHOW INDEX FROM orders;"</code></pre>
+<p><code>-p{비밀번호}</code> 형태는 셸 기록과 프로세스 목록에 남으므로 쓰지 않는다. 로그인 경로를 만들 수 없으면 사용자에게 조회를 요청한다.</p>
+<p>운영 차단 훅은 접속 대상(호스트, 로그인 경로 이름)을 보고 판단한다. 로그인 경로 이름에 환경을 드러낸다(<code>qa-orders</code>, <code>prod-orders</code>). <code>db1</code>처럼 이름만으로 운영인지 알 수 없으면 훅이 운영 접속을 막지 못한다.</p>
+<p>접속이 안 되면 조회를 건너뛰고 스펙에 "스키마 미확인"으로 적는다.</p>
+<h4>쓰는 조회</h4>
+<pre><code>SHOW CREATE TABLE {table};
+
+SHOW INDEX FROM {table};
+
+SELECT COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, COLUMN_DEFAULT, COLUMN_COMMENT
+FROM INFORMATION_SCHEMA.COLUMNS
+WHERE TABLE_SCHEMA = '{schema}' AND TABLE_NAME = '{table}'
+ORDER BY ORDINAL_POSITION;
+
+SELECT TABLE_NAME, TABLE_ROWS
+FROM INFORMATION_SCHEMA.TABLES
+WHERE TABLE_SCHEMA = '{schema}' AND TABLE_NAME IN ('{table1}', '{table2}');</code></pre>
+<p><code>TABLE_ROWS</code>는 추정치다. 수십 행짜리 코드 테이블인지, 큰 테이블인지 가르는 데만 쓴다.</p>
+<h4>쿼리 문장 점검 (EXPLAIN 전)</h4>
+<p>실행 계획을 보기 전에 SQL 문장만 읽고 거른다. 계획 표는 "인덱스를 안 탔다"는 결과만 보여 주고 이유는 문장에 있는 경우가 많다. 동적 SQL은 EXPLAIN에 쓸 분기를 펼친 문장으로 본다. 문장 점검과 계획이 엇갈리면 계획을 믿는다.</p>
+<div class="tw"><table><thead><tr><th>문장에 보이는 것</th><th>왜 문제인가</th><th>고치는 방향</th></tr></thead><tbody><tr><td>필터 컬럼을 함수로 감쌈 (<code>DATE(created_at) = ?</code>, <code>UPPER(code) = ?</code>)</td><td>컬럼 값을 바꾼 뒤 비교하므로 그 컬럼의 인덱스를 못 쓴다</td><td>범위 조건으로 바꾼다 (<code>created_at &gt;= ? AND created_at &lt; ?</code>)</td></tr><tr><td>앞에 와일드카드가 붙은 <code>LIKE '%어'</code></td><td>B-tree 인덱스는 앞부분이 정해져야 탈 수 있다</td><td>앞 고정 검색으로 바꿀 수 있는지 묻거나, 전문 검색을 "미확정 결정"으로 보낸다</td></tr><tr><td><code>ORDER BY</code>만 있고 <code>LIMIT</code>이 없음</td><td>조건에 맞는 전체를 정렬한다. 큰 테이블이면 filesort가 커진다</td><td>화면이나 배치가 실제로 쓰는 건수만큼 <code>LIMIT</code>, 또는 정렬 컬럼을 인덱스 뒤쪽에 맞춘다</td></tr><tr><td>큰 <code>OFFSET</code> (<code>LIMIT 20 OFFSET 100000</code>)</td><td>버릴 행까지 모두 읽는다. 뒤 페이지일수록 느려진다</td><td>마지막 키 기준 조회(<code>WHERE id &lt; ? ORDER BY id DESC LIMIT 20</code>)</td></tr><tr><td><code>NOT IN (서브쿼리)</code></td><td>서브쿼리 결과에 NULL이 하나라도 있으면 결과가 비어 버린다</td><td><code>NOT EXISTS</code>나 <code>LEFT JOIN ... IS NULL</code></td></tr><tr><td>문자 컬럼을 숫자와 비교 (<code>VARCHAR</code> 컬럼에 숫자 바인딩, <code>order_no = 12345</code>)</td><td>행마다 컬럼 값이 숫자로 변환되어 그 컬럼의 인덱스를 못 쓴다. <code>possible_keys</code>에는 있는데 <code>key</code>가 NULL로 나오거나 <code>type</code>이 <code>index</code>, <code>ALL</code>이 된다. 반대로 숫자 컬럼에 문자를 바인딩하면 상수 쪽이 변환되어 보통 인덱스를 탄다</td><td>바인딩 타입을 컬럼 타입에 맞춘다. MyBatis는 파라미터의 자바 타입과 <code>jdbcType</code>을 확인</td></tr><tr><td>조인 컬럼의 문자셋이나 콜레이션이 다름</td><td>한쪽 컬럼이 변환되어 조인 대상 쪽 인덱스를 못 쓴다</td><td>두 테이블의 <code>SHOW CREATE TABLE</code>로 컬럼 정의를 대조한다. 맞추는 DDL은 "미확정 결정"으로</td></tr><tr><td>MyBatis <code>${...}</code> 치환</td><td>값이 SQL 문장에 그대로 붙어 주입 위험이 있고, 값마다 다른 문장이 된다</td><td><code>#{...}</code>로 바꾼다. 정렬 컬럼처럼 <code>${}</code>가 꼭 필요하면 호출부에서 값 출처를 확인하고 허용 목록으로 막는다</td></tr></tbody></table></div>
+<p>걸린 항목은 고치거나, 그대로 두는 이유를 SQL 코드블록 아래에 한 줄로 적는다.</p>
+<h4>실행 계획 (EXPLAIN)</h4>
+<p>설계 단계(<code>/spec-plan</code>)와 구현 뒤(<code>/spec-build</code>) 모두 이 기준을 쓴다.</p>
+<pre><code>EXPLAIN SELECT ...;                 -- 조회
+EXPLAIN UPDATE ... WHERE ...;       -- UPDATE, DELETE도 앞에 EXPLAIN을 붙이면 실행하지 않고 계획만 본다
+EXPLAIN FORMAT=TREE SELECT ...;     -- 조인 순서를 볼 때</code></pre>
+<ul><li>바인딩 값은 데이터를 조회하지 않고 정한다. 코드의 enum과 상수, 테스트 픽스처, 화면 기본값에서 가져온다. 분포가 치우친 컬럼(상태값 등)은 값마다 따로 보고, 분포가 결과를 가를 것 같으면 <code>SHOW INDEX</code>의 <code>Cardinality</code>를 참고하거나 사용자에게 건수를 요청한다</li><li>MyBatis 동적 SQL은 가장 자주 쓰일 분기 하나를 실제 SQL로 펼쳐서 본다. 어느 분기를 봤는지 적는다</li></ul>
+<p><code>EXPLAIN ANALYZE</code>는 쿼리를 실제로 실행하므로 쓰지 않는다. 훅이 막는다.</p>
+<p>불합격 기준:</p>
+<div class="tw"><table><thead><tr><th>보는 것</th><th>불합격</th></tr></thead><tbody><tr><td><code>type</code></td><td><code>ALL</code>, <code>index</code> (수십 행짜리 코드 테이블은 제외)</td></tr><tr><td><code>key</code></td><td>NULL</td></tr><tr><td><code>Extra</code></td><td>큰 테이블에서 <code>Using filesort</code>, <code>Using temporary</code></td></tr><tr><td><code>rows</code></td><td>결과 건수에 비해 지나치게 큼. 기준은 "이 화면이나 배치가 실제로 몇 건을 다루나"와 비교한다</td></tr></tbody></table></div>
+<p><code>rows</code>는 통계 기반 추정치다. 다른 기준을 통과했는데 <code>rows</code>만 이상하면 <code>ANALYZE TABLE</code>을 돌리지 말고(통계를 바꾸는 명령이고 훅도 막는다) 사용자에게 알린다.</p>
+<h5>판독 표 (MySQL)</h5>
+<p>불합격 기준만으로 원인이 안 보일 때 열별로 이렇게 읽는다.</p>
+<div class="tw"><table><thead><tr><th>열</th><th>읽는 법</th><th>이상할 때 의심할 것</th></tr></thead><tbody><tr><td><code>type</code></td><td>좋은 순서로 <code>const</code>, <code>eq_ref</code>, <code>ref</code>, <code>range</code>, <code>index</code>, <code>ALL</code>. <code>index</code>는 인덱스 전체를 훑는 것이라 <code>ALL</code>과 비슷하게 본다</td><td>구동 조건의 선두 컬럼이 인덱스 첫 컬럼과 다름</td></tr><tr><td><code>possible_keys</code>와 <code>key</code></td><td>후보가 있는데 <code>key</code>가 NULL이면 옵티마이저가 버린 것이다</td><td>문자 컬럼을 숫자와 비교, 함수로 감싼 컬럼, 선택도가 낮은 값(상태값 하나가 대부분)</td></tr><tr><td><code>key_len</code></td><td>복합 인덱스에서 앞에서부터 몇 개 컬럼을 썼는지 바이트로 알려 준다. 아래 계산으로 컬럼 수를 거꾸로 센다</td><td>기대보다 짧으면 중간 컬럼이 범위 조건이거나 조건에서 빠졌다</td></tr><tr><td><code>rows</code>와 <code>filtered</code></td><td><code>rows</code>는 읽을 것으로 추정한 행 수, <code>rows</code> × <code>filtered</code>%는 조건을 거쳐 다음 테이블과 조인될 추정 건수다. 둘 다 통계 기반 추정치이고 실제 건수는 데이터를 읽어야 알 수 있으므로 사용자에게 요청한다</td><td><code>rows</code>가 크고 <code>filtered</code>가 낮으면 인덱스가 필터 조건 일부만 덮는다</td></tr><tr><td><code>Extra</code></td><td><code>Using index</code>는 테이블을 안 읽는 커버링이라 좋다. <code>Using index condition</code>은 인덱스 단계에서 일부 걸러 냈다는 뜻이다</td><td><code>Using filesort</code>, <code>Using temporary</code>, <code>Using join buffer</code>(조인 컬럼에 인덱스가 없음)</td></tr></tbody></table></div>
+<p><code>key_len</code> 계산: 컬럼마다 바이트를 더한다. <code>INT</code> 4, <code>BIGINT</code> 8, <code>DATE</code> 3, <code>DATETIME</code> 5, <code>VARCHAR(n)</code>은 n × 문자당 최대 바이트(utf8mb4는 4) + 2. NULL 허용 컬럼은 1을 더한다. 예를 들어 <code>idx(store_id BIGINT NOT NULL, status VARCHAR(20) utf8mb4 NOT NULL)</code>에서 <code>key_len=8</code>이면 <code>store_id</code>만, <code>90</code>이면 두 컬럼을 다 쓴 것이다. 컬럼 정의는 <code>SHOW CREATE TABLE</code>에서 확인한다.</p>
+<h5>고칠 때</h5>
+<ul><li>한 번에 하나만 바꾼다(문장, 조인 순서, 인덱스 중 하나). 여러 개를 한꺼번에 바꾸면 무엇이 효과였는지 알 수 없다</li><li>바꾸기 전 EXPLAIN을 기준선으로 남기고, 바꾼 뒤 같은 바인딩 값으로 다시 본다. 스펙에는 <code>전 → 후</code>로 적는다</li><li>여기서 측정은 EXPLAIN 비교까지다. 실제 실행 시간은 쿼리를 돌려 데이터를 읽어야 하므로 에이전트가 재지 않고 필요하면 사용자에게 요청한다</li></ul>
+<h4>인덱스를 새로 제안할 때</h4>
+<ul><li><code>SHOW INDEX</code>로 기존 인덱스를 <code>Seq_in_index</code> 순서로 펼친다. 제안하려는 인덱스의 컬럼이 기존 복합 인덱스의 왼쪽 앞부분과 같으면 이미 덮인 것이다. 예: 기존 <code>(store_id, status, created_at)</code>가 있으면 <code>(store_id)</code>와 <code>(store_id, status)</code>는 추가하지 않는다. 대신 쿼리가 그 인덱스를 타도록 조건을 고친다</li><li>컬럼은 같고 순서만 다른 인덱스는 중복이 아니다. 구동 조건의 등호 컬럼이 앞에 오는 쪽을 고른다</li><li>인덱스는 하나 늘 때마다 그 테이블의 INSERT, UPDATE 비용이 는다. 쓰기가 잦은 테이블이면 이 비용을 "미확정 결정"의 선택지 설명에 적는다</li><li>반대로 기존 인덱스끼리 왼쪽 앞부분이 겹쳐 하나가 불필요해 보여도 이번 작업에서 지우지 않는다. "범위 밖"에 한 줄로 남긴다</li></ul>
+<h4>스펙에 옮기는 것</h4>
+<ul><li>"쿼리와 인덱스" 표의 구동 인덱스: <code>SHOW INDEX</code>의 <code>Key_name</code>과 <code>Seq_in_index</code> 순서의 컬럼 목록</li><li>"EXPLAIN (설계)" 열: <code>type</code>, <code>key</code>, <code>rows</code>, <code>Extra</code> 요지와 쓴 바인딩 값. 고쳐서 다시 봤으면 <code>전 → 후</code></li><li>SQL 코드블록 아래: 문장 점검 결과(<code>해당 없음</code> 또는 걸린 항목과 처리)</li><li>신규 컬럼 DDL: 기존 테이블의 문자셋, collation, 코멘트 관례를 <code>SHOW CREATE TABLE</code>에서 따라 쓴다</li></ul></div></details><details class="ref"><summary>references/decision-interview.md</summary><div class="md"><h3>결정 인터뷰</h3>
+<p>스펙에 조용히 가정된 분기를 사용자 결정으로 바꾸는 절차다. 목표는 <strong>질문 수를 줄이면서 정책 판단은 빠짐없이 받는 것</strong>이다. 질문이 많을수록 사용자는 지치고, 지친 사용자는 "아무거나"로 답한다.</p>
+<h4>1. 질문 전에 거르기</h4>
+<p>"미확정 결정"과 크로스 체크에서 넘어온 항목을 하나씩 아래 순서로 거른다.</p>
+<div class="tw"><table><thead><tr><th>항목 성격</th><th>처리</th></tr></thead><tbody><tr><td>사실 (화면을 쓰는지, 데이터가 있는지, 기존 동작이 어떤지)</td><td>묻지 않는다. 코드, 로그, 문서로 찾는다. 찾을 수 없을 때만 묻는다</td></tr><tr><td>"가정 점검"의 행</td><td><code>성립</code>은 묻지 않는다. <code>충돌</code>은 스펙을 고친다(고치는 방향이 정책이면 질문). <code>모름</code>은 먼저 찾고, 찾아도 안 풀리면서 답에 따라 설계가 갈릴 때만 질문으로 남긴다. 사실만 모르는 것이면 사용자에게 사실 확인을 요청한다</td></tr><tr><td>요청에 없는 경로, 화면, 기존 버그</td><td>묻지 않는다. "범위 밖"이나 "리스크와 주의"에 한 줄로 적는다</td></tr><tr><td>추천이 분명하고 되돌리기 쉬운 결정 (범위에서 빼기, 기존 패턴 따르기)</td><td>묻지 않고 추천안으로 정한다. 결정 기록에 <code>기본값</code>으로 표시하고 보고에 나열한다</td></tr><tr><td>사용자의 정책 판단이 결과를 가르는 것</td><td><strong>질문으로 남긴다</strong></td></tr></tbody></table></div>
+<p>범위를 넓히는 쪽은 기본값이 될 수 없다.</p>
+<p>사용자가 직접 말한 값(기간, 상한, 기본값)은 그대로 쓴다. 다른 값이 낫다고 보면 이유와 대가를 한 줄로 적어 선택지로만 남긴다.</p>
+<h4>2. 라운드 진행</h4>
+<ul><li>앞선 결정에 따라 질문이 바뀌는 것은 뒤 라운드로 미룬다. 지금 답할 수 있는 것만 한 라운드에 묻는다</li><li>한 라운드는 최대 4개. <code>AskUserQuestion</code>으로 묻고, 각 질문의 첫 선택지에 추천안을 두고 <code>(추천)</code>과 이유 한 줄을 붙인다</li><li>질문은 결과가 어떻게 갈리는지를 담는다. "A로 하면 기존 데이터는 그대로, B로 하면 마이그레이션이 필요" 같은 식이다</li><li>답이 새 분기를 만들면 다음 라운드에 넣는다</li></ul>
+<h4>3. 마지막 라운드: 범위 되묻기</h4>
+<p>요청에 없는데 스펙에 들어온 항목이 하나라도 있으면, 마지막 라운드에서 반드시 한 표로 보여 주고 뺄지 묻는다. 그런 항목이 없으면 이 라운드는 하지 않는다.</p>
+<div class="tw"><table><thead><tr><th>항목</th><th>들어온 경로</th><th>요청과의 관계</th></tr></thead><tbody><tr><td>목록 API에 정렬 파라미터 추가</td><td>크로스 체크 지적</td><td>요청은 필터만 말함</td></tr><tr><td>기존 데이터 정리 배치</td><td>내 제안</td><td>요청은 신규 건만 말함</td></tr></tbody></table></div>
+<p>"들어온 경로"는 리뷰 지적, 내 제안, 인터뷰에서 넓어진 결정 중 하나다. 사용자가 범위를 직접 쳐낼 수 있는 유일한 지점이라 가치가 크다.</p>
+<h4>4. 기록</h4>
+<p>결정마다 스펙 본문의 해당 섹션을 고치고, "결정 기록" 표에 한 행을 남긴다.</p>
+<div class="tw"><table><thead><tr><th>#</th><th>질문</th><th>결정</th><th>기각한 선택지와 이유</th><th>구분</th><th>반영 위치</th></tr></thead><tbody></tbody></table></div>
+<ul><li>"구분" 열에 <code>사용자</code>, <code>기본값</code>, <code>구현자 판단</code> 중 하나를 적는다. 사용자가 묶어서 "응"이라고 한 것을 개별 사용자 결정으로 쓰지 않는다</li><li>사용자의 질문("~아닐까?")은 결정이 아니다. 질문으로 남긴다</li><li>번호 칸에는 "미확정 결정"에서 쓰던 D번호를 그대로 적는다. 거르는 단계에서 기본값으로 정한 것과 인터뷰 중에 새로 생긴 결정은 이어지는 번호를 받는다. 번호를 다시 쓰지 않는다</li><li>결정된 항목은 "미확정 결정"에서 지운다. 질문의 출처가 "가정 점검"의 <code>모름</code>이었으면 그 행의 판정을 <code>성립</code>으로, 근거를 결정 번호(D번호)로 바꾼다</li></ul>
+<h4>끝내는 조건</h4>
+<ul><li>남은 질문이 없다</li><li>또는 사용자가 충분하다고 한다. 그러면 즉시 멈추고 남은 항목을 스펙의 "후속 작업" 섹션으로 옮긴다</li></ul></div></details><details class="ref"><summary>references/workspec-template.md</summary><div class="md"><h3>WORK-SPEC 템플릿</h3>
+<p><code>/spec-plan</code>이 만드는 스펙의 구조다. 해당 없는 섹션은 지우고 번호를 당긴다. 빈 표나 빈 체크박스를 남기지 않는다.</p>
+<p>스펙 파일은 req.md가 어디 있든 구현할 레포의 루트에 둔다. <code>spec-reviewer</code>도 그 자리에서 찾는다.</p>
+<p>다른 스킬과 에이전트가 제목으로 섹션을 찾으므로 아래 제목은 바꾸지 않는다.</p>
+<div class="tw"><table><thead><tr><th>제목</th><th>읽는 쪽</th></tr></thead><tbody><tr><td>요구사항 요약, 작업 단계</td><td><code>/spec-build</code> 필수 섹션 검사</td></tr><tr><td>미확정 결정</td><td><code>/spec-build</code> 0단계가 남은 항목을 확인</td></tr><tr><td>결정 기록</td><td><code>/spec-build</code>가 설계 확인 여부 판단</td></tr><tr><td>파일 변경 목록, 소유와 의존 방향</td><td><code>spec-reviewer</code> 대조</td></tr><tr><td>쿼리와 인덱스</td><td><code>spec-reviewer</code> 대조, <code>/spec-build</code> 4-2의 구현 후 EXPLAIN, <code>/self-review</code>의 증거 확인</td></tr><tr><td>테스트 전략</td><td><code>spec-reviewer</code>의 테스트 대조, <code>/spec-build</code>의 테스트 작성</td></tr><tr><td>읽은 범위, 가정 점검</td><td><code>spec-reviewer</code>가 못 읽은 파일의 변경과 확인 안 한 API 호출을 대조, <code>/spec-build</code>가 <code>가정</code> API를 구현 전에 확인</td></tr></tbody></table></div>
+<p>머리의 <code>&gt; 이슈:</code> 줄도 지우지 않는다. 스펙이 여럿일 때 <code>spec-reviewer</code>가 브랜치의 이슈 키와 맞춰 고른다.</p>
+<hr>
+<pre><code># 작업 명세서: {기능명}
+
+&gt; 작성일: {YYYY-MM-DD}
+&gt; 이슈: {이슈 키 또는 없음}
+&gt; 기반 문서: {req.md 경로 또는 "구두 요구사항"}
+
+## 0. 요청 원문과 해석
+
+### 원문
+{요구사항을 그대로}
+
+### 해석
+{내가 이해한 바 1~5문장. 다르게 읽힐 수 있는 지점은 "미확정 결정"으로}
+
+## 1. 요구사항 요약
+
+### 목표
+{1~3문장}
+
+### 기능 요구사항
+- [ ] R1. {기능 1}
+- [ ] R2. {기능 2}
+
+### 범위 밖
+- {이번에 하지 않는 것. 요청에 섞여 있었지만 뺀 것, 후속으로 미룬 것}
+
+## 2. 현재 구조 (코드 확인 결과)
+
+{변경 대상의 현재 호출 흐름. 실제로 읽은 파일 기준. 따를 기존 패턴과 그 위치}
+
+- 이 작업에 걸리는 규칙: {CLAUDE.md와 컨벤션 중 실제로 걸리는 것만}
+- 이력: {되돌린 시도나 박혀 있는 결정. `SHA 한 줄 요약`. 없으면 "찾은 것 없음 (본 경로)"}
+
+### 읽은 범위
+
+| 경로 | 종류 | 상태 | 확인한 것 또는 사유 |
+|------|------|------|-------------------|
+| {경로} | 호출자 / 테스트 / 픽스처 / 설정 / 매퍼 XML / 공개 DTO / 기타 | 읽음 / 예산 부족 / 범위 밖 | {읽었으면 확인한 것, 못 읽었으면 사유} |
+
+여섯 종류(호출자, 테스트, 픽스처, 설정, 매퍼 XML, 공개 DTO) 중 이 작업에 없는 것은 종류만 적고 상태에 "없음"을 쓴다. 빠진 종류가 없어야 한다.
+
+### 가정 점검
+
+스펙이 기대는 가정과 새로 호출할 API마다 한 행. `모름`은 정상 답이다. 근거 없이 다른 판정으로 채우지 않는다.
+
+| 가정 또는 API | 판정 | 근거 (`경로::심볼`, 결정 번호) |
+|--------------|------|------------------------------|
+| {재고 차감은 항상 로트 단위다} | 성립 / 충돌 / 모름 | {StockService::deduct} |
+| {CommonClient.post(String, Object)} | 확인함 / 가정 / 모름 | {OrderSender::send의 사용 예} |
+
+- 가정은 `성립`, `충돌`, `모름`으로 판정한다. 없는 것에 기대는 가정은 일부가 맞아도 `충돌`이다
+- 새로 호출할 API(사내 공통 모듈, Spring과 MyBatis의 버전별 API 포함)는 `확인함`, `가정`, `모름`으로 표시한다. 프로젝트 안의 사용 예나 의존성 소스를 본 것만 `확인함`이다
+- `모름`에 기대는 행은 파일 변경 목록에 넣지 않는다. 찾아서 풀거나, 정책 판단이 필요하면 "미확정 결정"으로 보낸다. `가정`인 API는 구현 전에 확인할 대상이다. `/spec-build`는 스펙이 가정한 메서드가 없거나 시그니처가 다르면 우회하지 않고 묻는다
+
+## 3. 파일 변경 목록
+
+이 표가 제품 코드 구현 범위의 전부다. 행마다 근거에 요구사항 번호(R1)나 결정 번호(D1)를 적는다. 근거를 댈 수 없는 행은 넣지 않는다. 여기 없는 파일, 메서드, 쿼리는 `/spec-build`가 만들지 않는다. 테스트 파일은 적지 않는다. 테스트 범위는 "테스트 전략" 표가 정한다.
+
+### 신규
+| 파일 | 역할 | 근거 |
+|------|------|------|
+| {경로} | {역할. 클래스면 public 메서드 이름까지} | {R1 / D2} |
+
+### 수정
+| 파일 | 변경 내용 | 근거 |
+|------|----------|------|
+| {경로} | {메서드, 쿼리 단위로 무엇을 어떻게} | {R1 / D2} |
+
+## 4. 데이터 모델과 쿼리 (해당 시)
+
+{테이블 변경은 DDL을 직접 쓴다. QA 스키마 조회 결과를 반영하고, 못 했으면 "스키마 미확인"}
+{Entity, DTO 구조}
+
+### 쿼리와 인덱스
+
+신규, 변경 쿼리마다 한 행. 구동 인덱스는 QA `SHOW INDEX`로 확인한 이름만 적는다. 없으면 "없음"으로 적고 인덱스 추가나 조인 순서 변경을 "미확정 결정"으로 보낸다. "EXPLAIN (설계)"는 `/spec-plan`이 스펙의 SQL로, "EXPLAIN (구현 후)"는 `/spec-build`가 구현된 SQL로 채운다. QA에서 돌릴 수 없으면 사유를 적는다: `QA 미생성`(신규 테이블), `QA 미적용 DDL`(새 컬럼이나 인덱스가 아직 없음), `미확인(사유)`.
+
+| 쿼리 (매퍼 id 또는 메서드) | 구동 조건 (WHERE, JOIN 선두 컬럼) | 구동 인덱스 (QA 확인) | EXPLAIN (설계) | EXPLAIN (구현 후) |
+|---------------------------|--------------------------------|----------------------|---------------|------------------|
+| {OrderMapper.findPending} | {o.store_id = ? AND o.status IN (...)} | {idx_order_store_status(store_id, status)} | {type=ref, key=idx_order_store_status, rows=120} | {구현 후 채움} |
+
+스펙에 쓴 SQL 본문은 표 아래에 쿼리별로 코드블록으로 둔다. 설계 EXPLAIN에 쓴 바인딩 값과 동적 SQL 분기, 문장 점검 결과(`해당 없음` 또는 걸린 항목과 처리)도 함께 적는다. 불합격 뒤 고쳐 다시 봤으면 "EXPLAIN (설계)"에 `전 → 후`로 적는다.
+
+## 5. API 설계 (해당 시)
+
+| Method | Endpoint | 설명 | Request | Response |
+|--------|----------|------|---------|----------|
+
+기존 URI는 바꾸지 않는다.
+
+## 6. 핵심 로직 설계
+
+### 소유와 의존 방향
+
+만들거나 고치는 클래스마다 한 행. 새 기능은 다른 기능의 서비스나 전용 DTO에 기대지 않고 저수준(저장소, 이력)만 함께 쓴다. 데이터를 가진 객체가 그 판정도 한다.
+
+| 클래스 | 소유하는 데이터와 판정 | 호출하는 것 | 호출하지 않는 것 |
+|--------|--------------------|------------|-----------------|
+
+### {로직 이름}
+{흐름을 단계로. 분기가 있으면 조건과 결과를 표로}
+
+트랜잭션을 열거나 외부 시스템을 호출하는 신규, 변경 public 메서드와 다른 서비스가 호출하는 쓰기 엔드포인트에는 계약 3줄을 붙인다.
+- 불변식과 순서 제약: {바꾸는 컬럼과 상태, 같은 컬럼을 쓰는 다른 경로, 지켜야 할 순서}
+- 트랜잭션 경계: {커밋 지점을 실행 순서대로. 외부 호출과 비동기 위임이 어느 커밋 사이에 있는지}
+- 실패 시 남는 상태: {각 커밋 지점 직후에 중단되면 DB와 외부 시스템에 남는 것, 재실행 결과. 보상이 없으면 "없음"}
+
+## 7. 미확정 결정
+
+| # | 질문 | 선택지 | 추천과 이유 |
+|---|------|--------|------------|
+| D1 | {두 가지로 읽히는 지점} | A / B | {추천} |
+
+결정되면 본문에 반영하고, 같은 D번호로 "결정 기록"에 옮긴 뒤 여기서 지운다. 번호는 다시 쓰지 않는다. 파일 변경 목록의 근거와 가정 점검이 이 번호를 가리킨다. 남기는 항목은 "후속 작업" 섹션으로 옮긴다.
+
+## 8. 예외 처리 (해당 시)
+
+| 상황 | 예외 클래스 | HTTP | 메시지 |
+|------|-----------|------|--------|
+
+## 9. 테스트 전략
+
+| 대상 | 검증 내용 | 우선순위 |
+|------|----------|---------|
+| {클래스.메서드 또는 시나리오} | {무엇을} | P1 / P2 |
+
+## 10. 배포 순서 (해당 시)
+
+{DDL 선배포, 다른 서비스와의 순서, 순서가 틀리면 생기는 일}
+
+## 11. 작업 단계
+
+`/spec-build`가 이 체크박스를 진행 기록으로 쓴다. 레포가 둘 이상이면 레포 간 의존 여부와 병렬 진행 여부를 적는다.
+
+### Phase 1: 구현
+- [ ] {작업}
+
+### Phase 2: 테스트
+- [ ] {테스트}
+
+### Phase 3: 기계 검증과 마무리
+- [ ] 정적 검사 0건
+- [ ] 쿼리 EXPLAIN 기록 (쿼리가 있을 때)
+- [ ] 슬라이스 테스트
+- [ ] 완료 보고
+
+## 12. 리스크와 주의
+
+- {이 작업 특유의 함정만}
+
+## 후속 작업
+
+- {이번에 정하지 않고 넘긴 결정, 범위 밖으로 뺀 항목 중 이어서 할 것}
+
+## 크로스 체크 결과
+
+| 지점 | 무너지는 조건 | 처리 |
+|------|--------------|------|
+| {요약} | {조건} | 반영 / 미반영 ({사유}) / 범위 밖 |
+
+## 결정 기록
+
+| # | 질문 | 결정 | 기각한 선택지와 이유 | 구분 | 반영 위치 |
+|---|------|------|-------------------|------|----------|
+| D1 | {질문 요약} | {결정} | {한 줄} | 사용자 / 기본값 / 구현자 판단 | {섹션} |</code></pre>
+<hr>
+<h4>규칙</h4>
+<ul><li>크로스 체크 결과는 실제로 실행했을 때만 만든다. 결정 기록은 인터뷰를 건너뛰었어도 "인터뷰 생략 (사용자 확인)" 한 행으로 만든다(번호 칸은 <code>-</code>)</li><li>D번호는 "미확정 결정"에서 처음 붙이고 "결정 기록"으로 옮겨도 그대로 둔다. 구현 중에 새로 생긴 결정은 이어지는 번호를 받는다</li><li>후속 작업이 없으면 섹션을 지운다</li><li>"읽은 범위"와 "가정 점검"은 지우지 않는다. 지우면 조사를 안 했다는 뜻과 구분되지 않는다. 가정이 정말 없으면 표 대신 "없음 (이유)" 한 줄을 쓴다</li><li>섹션은 번호가 아니라 제목으로 참조한다. 해당 없는 섹션을 지우면 번호가 바뀌기 때문이다</li><li>쿼리가 없으면 "쿼리와 인덱스"를, 신규나 수정 클래스가 없으면 "소유와 의존 방향"을 지운다</li><li>일반 체크리스트(CLAUDE.md 준수 항목 나열 등)는 넣지 않는다. 규칙은 CLAUDE.md가 갖고, 스펙은 이 작업 고유의 내용만 갖는다</li></ul></div></details>
+  </details>
+</article>
+<article class="card skill" id="spec-build">
+  <header><h3>/spec-build</h3>
+    <span class="tag">사용자 호출</span>
+    <code class="arg">[WORK-SPEC 경로]</code>
+    <span class="len">290줄, 참조 1개</span></header>
+  <p class="desc">/spec-plan이 만든 WORK-SPEC대로 구현한다. 구현과 테스트는 레포별 백그라운드 에이전트가 하고, 메인은 사용자 질문에 바로 답하며 기계 검증(정적 검사, 쿼리 EXPLAIN, 소비 필드 대조, 슬라이스 테스트)과 셀프 리뷰를 직접 한다. 커밋은 하지 않는다.</p>
+  <div class="cols">
+    
+    <div><h4>단계</h4><ol class="steps"><li>스펙 검증</li><li>진행 기록</li><li>구현 (구현 에이전트)</li><li>테스트 (구현 에이전트)</li><li>기계 검증</li><li>셀프 리뷰</li><li>마무리</li></ol></div>
+  </div>
+  
+  <div class="why"><h4>왜 이렇게 했나</h4><ul><li>기계 검증 넷은 리뷰에서 반복해서 나오던 지적을 사람 대신 기계가 먼저 잡게 하려고 넣었다. 정적 검사는 형식, EXPLAIN은 인덱스, 소비 필드 대조는 null, 슬라이스 테스트는 컨텍스트 깨짐을 맡는다</li><li>슬라이스 테스트를 매번 전부 돌리는 이유: 에이전트는 자기가 고친 클래스의 테스트만 돌리고 통과했다고 보고하기 쉽다. 그런데 공통 예외 처리나 설정에 의존성 하나만 더해도 같은 모듈의 컨트롤러 슬라이스 테스트가 한꺼번에 컨텍스트를 띄우지 못하고, 그동안 다른 실패가 가려진다. 어떤 변경이 컨텍스트를 깨는지는 파일 목록만 보고 가려내기 어려워 조건을 두지 않았다</li><li>구현을 백그라운드 에이전트에 맡기는 이유: 메인이 직접 구현하면 긴 빌드와 테스트 동안 사용자의 질문이 큐에서 기다린다. 기계 검증만은 메인이 직접 하는데, 에이전트의 "통과했다"는 보고를 증거로 쓰지 않기 위해서다</li><li>스펙을 메인만 고치는 이유: 에이전트가 목록에 행을 더할 수 있으면 "목록 밖 파일은 만들지 않는다"는 규칙을 에이전트가 스스로 풀 수 있다</li><li>셀프 리뷰를 별도 스킬로 뺀 이유: 손으로 고친 변경이나 <code>/fix-from-repro</code> 뒤에도 같은 리뷰가 필요하다. 여기에는 결과를 받아 처리하는 일만 남겼다</li><li>커밋을 하지 않는 이유: 무엇을 한 단위로 남길지는 사람이 정한다. <code>hooks/block-git-commit.sh</code>가 같은 경계를 기계로 강제한다</li><li>대조와 판정을 스크립트로 둔 이유: 문서 속 명령 조각은 돌려 보기 전까지 틀린 채 남는다. 스크립트는 <code>scripts/test-skill-scripts.sh</code>가 임시 레포에서 돌려 확인한다</li></ul></div>
+  <details><summary>원문 펼치기</summary><div class="md"><h3>Spec Build</h3>
+<p>WORK-SPEC은 결정 인터뷰까지 거친 계약서다. 이 스킬은 계약서를 해석하지 않고 이행한다. 스펙에 있는 것을 스펙대로 만들고, 스펙과 다르게 해야 하는 상황이 오면 바꾸는 대신 묻는다.</p>
+<p>목표는 <strong>리뷰하는 사람이 코드를 줄 단위로 읽지 않아도 되게 하는 것</strong>이다. 그래서 셀프 리뷰 전에 기계 검증 넷을 직접 돌리고 결과를 남긴다. 사람은 코드 대신 그 증거를 본다.</p>
+<h4>사용법</h4>
+<pre><code>/spec-build WORK-SPEC-{기능명}.md   # 지정 스펙
+/spec-build                          # 구현 레포 루트의 WORK-SPEC-*.md. 여러 개면 묻는다</code></pre>
+<p><strong>스크립트.</strong> 대조와 판정에 쓰는 명령은 이 스킬 폴더의 <code>scripts/</code>에 있다. <code>{스킬 폴더}</code>는 이 SKILL.md가 있는 디렉터리의 절대 경로다: <code>${CLAUDE_SKILL_DIR}</code>. 이 값이 경로로 바뀌어 보이지 않으면(스킬로 부르지 않고 파일로 읽은 경우) 읽은 SKILL.md의 디렉터리를 쓴다. 스크립트는 소스를 읽지 말고 <code>bash {스크립트} --help</code>로 쓰는 법만 본 뒤 그대로 돌린다. 종료 코드 2는 "입력을 쓸 수 없음"이고 통과가 아니다.</p>
+<h4>진행 방식: 메인은 조율, 구현은 백그라운드 에이전트</h4>
+<p>메인 대화는 사용자와 이야기하는 자리로 비워 둔다. 메인이 구현과 테스트를 직접 하면 그동안 사용자의 질문이 큐에서 기다린다. 그래서 2단계(구현)와 3단계(테스트)는 백그라운드 구현 에이전트가 하고, 메인은 나머지를 맡는다.</p>
+<div class="tw"><table><thead><tr><th>누가</th><th>무엇을</th></tr></thead><tbody><tr><td>메인</td><td>0단계 스펙 검증, 에이전트 띄우기와 조율, 사용자 질문 응답, WORK-SPEC 수정, 4단계 기계 검증, 5단계 셀프 리뷰, 6단계 마무리</td></tr><tr><td>구현 에이전트 (레포당 하나)</td><td>자기 레포의 2단계 구현과 3단계 테스트. WORK-SPEC은 고치지 않는다</td></tr></tbody></table></div>
+<ul><li>레포마다 구현 에이전트 하나를 <code>run_in_background</code>로 띄운다. 레포 사이에 코드나 배포 순서 의존이 없으면 한 메시지에서 동시에, 있으면 앞 레포의 완료 알림 뒤에 띄운다. 한 레포에 둘 이상 띄우지 않는다(같은 파일, 같은 빌드를 두고 서로 깨진다)</li><li>브리핑, 멈춤 조건, 에스컬레이션 틀, 보고 형식, 실패 처리표, 작업 트리 대조는 <code>references/implementer-brief.md</code>를 따른다. 띄우기 전에 레포마다 기준선을 남긴다(같은 문서 5절). 이 기준선은 6단계 스테이징에도 쓴다</li><li>WORK-SPEC은 메인만 고친다: Phase 체크박스, 결정 기록, 파일 변경 목록 행 추가. 여러 에이전트가 한 파일을 동시에 고치지 않게 하고, 목록에 행이 생기는 순간을 메인의 결정으로 남기기 위해서다</li><li>메인은 실패한 에이전트의 코드를 직접 고치지 않는다. 고칠 방향을 담아 그 에이전트에 다시 지시한다</li></ul>
+<p><strong>에이전트가 일하는 동안</strong></p>
+<ul><li>사용자의 질문에는 바로 답한다. 코드 상태를 묻는 질문은 파일을 읽어 답하되, 구현 중이라 바뀔 수 있다고 밝힌다</li><li>답이 구현 방향을 바꾸는 결정이면 해당 에이전트에 메시지로 전달하고, 스펙의 결정 기록에 이어지는 D번호로 한 행을 더한다</li><li>에이전트가 멈추면 결정 기록으로 답이 나오는지 먼저 본다. 안 나오면 에스컬레이션 틀로 사용자에게 묻는다. 열린 질문은 하지 않는다</li><li>완료 알림을 기다리는 동안 다른 레포의 진행을 보거나 4단계 준비(쿼리 목록 정리)를 한다. 완료 여부를 짐작해서 보고하지 않는다</li></ul>
+<p>파일이 서너 개인 한 레포 작업은 사용자가 원하면 메인이 직접 해도 된다. 이때도 오래 걸리는 명령은 백그라운드로 돌린다.</p>
+<h4>0. 스펙 검증</h4>
+<ul><li>"요구사항 요약"과 "작업 단계"가 있고 Phase가 비어 있지 않은지 본다. 아니면 <code>/spec-plan</code>을 먼저 하라고 안내하고 끝낸다</li><li><p>"결정 기록" 섹션이 없으면 설계가 사용자 확인을 거치지 않은 상태다. 한 번 묻고, 답을 받기 전에는 코드를 쓰지 않는다</p>
+<pre><code>결정 기록이 없어 설계가 아직 확인되지 않았습니다.
+1. /spec-plan 으로 돌아가 결정 인터뷰를 한다
+2. 그대로 구현한다 (결정할 분기가 없는 단순 작업)
+추천: {번호}. 이유: {스펙에서 본 분기 수나 미확정 결정 유무}</code></pre></li><li>"미확정 결정"에 항목이 남아 있으면 같은 질문에 그 항목을 넣는다</li><li>"가정 점검"에 <code>가정</code>으로 표시된 API가 있으면 목록만 뽑아 브리핑의 "첫 작업" 칸에 넣는다. 확인은 에이전트가 브리핑대로 한다</li></ul>
+<h4>1. 진행 기록</h4>
+<p>스펙의 Phase 체크박스가 진행 기록이다. 메인이 에이전트 보고를 받을 때마다, 또는 직접 항목을 끝낼 때마다 그 자리에서 체크한다. 몰아서 체크하면 중간에 끊겼을 때 어디까지 됐는지 알 수 없다. 보고에는 있는데 작업 트리에 변경이 없는 항목은 체크하지 않는다.</p>
+<h4>2. 구현 (구현 에이전트)</h4>
+<p>스펙의 파일 변경 목록, 데이터 모델, 핵심 로직대로 구현한다.</p>
+<ul><li>수정 전에 대상 파일과 호출자를 다시 읽는다. 스펙을 쓴 뒤 코드가 바뀌었을 수 있다</li><li>스펙과 코드가 충돌하면(가정한 메서드가 없다, 시그니처가 다르다) 우회하지 않고 멈춰 보고한다. 결정 기록의 사용자 결정은 구현 중에 뒤집지 않는다</li><li><strong>파일 변경 목록에 없는 파일, 메서드, 쿼리는 만들지 않는다.</strong> 꼭 필요하면 에이전트는 멈춰 보고하고, 메인이 범위 밖 갈래를 정한다(갈래 정의는 <code>../../agents/spec-reviewer.md</code> "판정"). 가능하게 하는 작업이면 메인이 근거를 단 행을 목록에 더하고 이어 가라고 답한다. 그 밖이면 사용자에게 묻는다. 지나가다 본 개선점은 "후속 제안"에만 적는다</li><li>테스트 파일은 파일 변경 목록에 없다. 범위는 "테스트 전략" 표이고, 그 행을 위한 <code>src/test</code> 아래 파일은 자유롭게 만들고 고친다</li><li>"소유와 의존 방향"의 "호출하지 않는 것"은 import도 하지 않는다. 그 의존 없이 구현이 안 되면 스펙 결함이므로 묻는다</li><li>같은 레포 안의 Phase는 순서대로 한다</li></ul>
+<p>완료 기준: 파일 변경 목록의 모든 행이 처리됐고 Phase 1 체크박스가 모두 체크됐다.</p>
+<h4>3. 테스트 (구현 에이전트)</h4>
+<p>스펙의 테스트 전략대로 P1부터 작성하고 실행한다. 아래 규칙은 4단계에서 다시 확인한다.</p>
+<ul><li>멀티모듈이면 모듈을 지정해 돌린다. <code>{모듈 경로}</code>는 레포 루트 기준 디렉터리(<code>modules/api</code>), <code>{Gradle 경로}</code>는 그 <code>/</code>를 <code>:</code>로 바꾸고 앞에 <code>:</code>를 붙인 이름(<code>:modules:api</code>)이다. 단일 모듈이면 <code>{모듈 경로}</code>는 <code>.</code>이고 <code>{Gradle 경로}</code>는 비운다(<code>./gradlew :test</code>, Maven은 <code>-pl</code>과 <code>-am</code>을 뺀다): <code>./gradlew {Gradle 경로}:test --tests '{클래스}'</code>, <code>./mvnw -pl {모듈 경로} -am test -Dtest='{클래스}' -Dsurefire.failIfNoSpecifiedTests=false</code></li><li><strong>판정은 결과 파일로 한다.</strong> 이번 실행에서 생긴 <code>{모듈 경로}/build/test-results/test/TEST-*.xml</code>(Maven은 <code>{모듈 경로}/target/surefire-reports/TEST-*.xml</code>)의 <code>tests</code>, <code>failures</code>, <code>errors</code>, <code>skipped</code> 합계. 실행 전에 결과 디렉터리를 비워 이전 결과와 섞지 않는다. SKIPPED와 컴파일 실패는 통과가 아니다</li><li><strong>고정 대기 금지.</strong> 결과 확인용 <code>Thread.sleep</code> 대신 기다릴 조건(상태 전이, 이벤트 도착, 건수)을 폴링한다. Awaitility가 있으면 <code>await().atMost(...).until(...)</code>. 지연 자체를 시험하거나(TTL 만료) 경쟁을 재현하려고 늦추는 경우만 예외이고, 그 줄에 이유를 주석으로 남긴다</li><li><strong>응답 필드 단언.</strong> 엔드포인트 슬라이스 테스트는 상태 코드만 보지 않고 소비자가 쓰는 응답 필드마다 <code>jsonPath</code> 단언을 둔다. 공통 응답으로 감싸는 프로젝트면 실제 경로(<code>$.data.{필드}</code>)로 쓴다. 보안 슬라이스 테스트의 401, 403은 상태 코드만으로 된다</li><li>신규 엔드포인트는 역할별 보안 슬라이스 테스트를 같이 쓴다(허용 역할 200, 그 밖의 역할 403, 인증 없음 401)</li><li>실패가 이어질 때의 처리(같은 테스트 세 번 실패는 바로 사용자에게)는 <code>references/implementer-brief.md</code> 4절이다</li></ul>
+<p>완료 기준: P1 테스트가 모두 통과했거나, 실패를 보고하고 사용자 결정을 받았다.</p>
+<h4>4. 기계 검증</h4>
+<p>판단이 아니라 확인이므로 에이전트에 맡기지 않고 메인이 직접 돌린다. 에이전트가 보고한 테스트 결과도 여기서 결과 파일을 다시 읽어 확인한다. 넷 다 끝나야 셀프 리뷰로 간다. 오래 걸리는 4-4는 Bash <code>run_in_background</code>로 먼저 띄우고 기다리는 동안 4-2, 4-3을 한다. <code>{기준}</code>은 <code>../self-review/SKILL.md</code> 1절 "기준 브랜치 정하기"로 정한 원격 추적 이름(<code>origin/main</code>)이고 그대로 쓴다.</p>
+<p><strong>4-1. 정적 검사.</strong> 프로젝트에 있는 것을 쓴다(Checkstyle, Spotless, PMD, ktlint, 팀 스크립트). 이번 변경분에서 0건이 될 때까지 에이전트에 고치게 한다. 남길 이유가 있는 경고는 완료 보고에 사유를 적는다. 도구가 없어도 아래 diff 검사 둘은 돌린다.</p>
+<ul><li><strong>변경 범위 대조.</strong> 변경된 제품 파일을 스펙의 "파일 변경 목록"과 맞춘다. 테스트 파일은 "테스트 전략"이 범위라 양쪽에서 빠진다</p>
+<pre><code>bash "{스킬 폴더}/scripts/scope-check.sh" {스펙 경로} {기준}</code></pre>
+<p>"목록에 없는 변경"은 범위 밖이다. 메인이 갈래를 정해 <code>spec-reviewer</code> "판정"의 조치를 따르고, 가능하게 하는 작업이면 근거를 단 행을 목록에 더한다. "목록에 있는데 안 바뀐 파일"은 누락이니 보고의 "건너뜀"에 사유가 있는지 본다</li><li><p><strong>새 고정 대기.</strong> 이번 변경으로 테스트에 들어온 <code>Thread.sleep</code>을 찾아 3단계 예외(이유 주석)인지 본다</p>
+<pre><code>git diff $(git merge-base {기준} HEAD) -- '*src/test/*' | grep -nE '^\+.*Thread\.sleep'
+git ls-files --others --exclude-standard | grep 'src/test/' | xargs grep -n 'Thread\.sleep'</code></pre></li></ul>
+<p><strong>4-2. 쿼리 EXPLAIN.</strong> 스펙 "쿼리와 인덱스" 표의 행마다 구현된 SQL로 QA에서 실행 계획을 받아 "EXPLAIN (구현 후)" 열에 적는다. 표에 없는 쿼리를 구현했다면 행을 더한다. 접속, 문장 점검, 동적 SQL 바인딩, UPDATE와 DELETE의 EXPLAIN, 불합격 기준은 <code>../spec-plan/references/db-schema.md</code>를 따른다. 여기서 더 보는 것은 셋이다.</p>
+<ul><li>"EXPLAIN (설계)"와 <code>key</code>나 <code>type</code>이 달라졌으면 구현이 쿼리를 바꾼 것이다. 이유를 완료 보고에 적는다</li><li>불합격이면 쿼리나 조인 순서를 고치게 하고 다시 본다. 인덱스 추가가 필요하면 DDL을 넣지 않고 묻는다</li><li>신규 테이블이라 QA에 없으면 스펙 DDL의 인덱스와 구동 조건을 대조하고 "QA 미생성"으로 적는다</li><li>새 컬럼이나 인덱스의 DDL이 QA에 아직 없으면 "QA 미적용 DDL"로 적고, 완료 보고에 "DDL 적용 뒤 EXPLAIN 필요"로 남긴다. DDL은 에이전트가 넣지 않는다</li></ul>
+<p><strong>4-3. 신규 소비 필드 대조.</strong> 이번 변경에서 새로 읽기 시작한 DTO 필드가 있으면, 그 필드를 채우는 경로를 전부 찾는다. 같은 DTO를 쓰는 쿼리가 여럿인데 하나만 고치면 나머지 경로에서 null이 흘러간다.</p>
+<pre><code>grep -rnE 'resultType="[^"]*{DTO명}"|type="[^"]*{DTO명}"' --include='*.xml' .   # 그 DTO를 만드는 쿼리와 resultMap
+grep -rnE 'set{필드명}|AS {필드명}|AS {필드_명}|property="{필드명}"' --include='*.java' --include='*.xml' .</code></pre>
+<p><code>{필드_명}</code>은 snake_case 별칭이다(<code>mapUnderscoreToCamelCase</code>를 켜면 <code>AS order_no</code>가 <code>orderNo</code>를 채운다). resultMap이 나오면 <code>resultMap="{그 id}"</code>를 쓰는 쿼리까지 따라간다.</p>
+<p><strong>4-4. 슬라이스 테스트.</strong> 3단계 테스트는 대부분 스프링 컨텍스트를 띄우지 않아 컨텍스트 구성을 깨는 변경을 잡지 못한다. 변경 내용과 상관없이 매번, 변경한 모듈마다 <code>@WebMvcTest</code> 클래스 전부를 돌린다.</p>
+<pre><code>bash "{스킬 폴더}/scripts/webmvc-tests.sh" {모듈 경로} --gradle   # Maven은 --maven</code></pre>
+<p>출력을 테스트 명령 뒤에 그대로 붙여 돌린다: <code>./gradlew {Gradle 경로}:test {출력}</code>, Maven은 <code>./mvnw -pl {모듈 경로} -am test -Dsurefire.failIfNoSpecifiedTests=false -Dtest={출력}</code>. 종료 코드가 1이면 대상이 없는 것이다. "해당 없음"으로 적고 테스트 명령을 돌리지 않는다(필터 없이 돌리면 모듈의 테스트 전체가 돈다). <code>'*ControllerTest'</code> 같은 와일드카드는 <code>@SpringBootTest</code>가 섞여 실제 DB에 붙을 수 있어 쓰지 않는다.</p>
+<p>통과만 세지 않고 3단계의 응답 필드 단언이 있는지 본다. 이번에 만들거나 바꾼 엔드포인트의 테스트에서, 스펙 응답 정의와 4-3에서 찾은 필드마다 감싼 경로까지 포함해 찾는다. 빠진 필드가 있으면 통과로 세지 않고 테스트 보강을 지시한다.</p>
+<pre><code>grep -nE 'jsonPath\("\$(\.[A-Za-z0-9_]+|\[[0-9*]+\])*\.{필드}' {슬라이스 테스트 파일}</code></pre>
+<ul><li>실패가 이번 변경 때문이면 고치게 한다. 변경 전부터 실패하던 것이면 고치지 않고 보고에 적는다</li><li><strong>기존 실패 확인.</strong> 기준 브랜치를 따로 꺼내 같은 클래스를 돌린다: <code>git worktree add --detach "$(mktemp -d)/base" {기준}</code>, 쓴 뒤 <code>git worktree remove {그 경로}</code>. 작업 트리에서 브랜치를 바꾸지 않는다</li></ul>
+<p>완료 기준: 정적 검사 0건(남긴 경고는 사유 기록), 목록에 없는 변경 중 요청 안 한 동작과 투기적 일반화 0건(또는 사용자 보류), EXPLAIN 열이 모두 채워지고 불합격이 없거나 사용자 결정으로 보류, 신규 소비 필드가 모든 생산 경로에서 채워짐, 슬라이스 테스트 통과 또는 남은 실패가 기존 실패로 확인됨.</p>
+<h4>5. 셀프 리뷰</h4>
+<p><code>../self-review/SKILL.md</code>를 읽고 그 절차대로 돌린다(인자는 <code>{기준}</code>, 스펙은 이 작업의 WORK-SPEC). 리뷰어 고르기, 증거 신선도, 결과 합치기, 보고 파일은 그 문서가 정한다. 레포가 여럿이면 레포마다 돌린다.</p>
+<p>결과를 받아 이 스킬이 하는 일:</p>
+<ul><li><code>spec-reviewer</code>의 이탈과 누락은 에이전트에 고치게 한다. 범위 밖은 리뷰어가 붙인 갈래별 조치를 따르고, 가능하게 하는 작업이면 메인이 목록에 행을 더한다</li><li><code>spec-reviewer</code>의 스펙 결함은 스펙을 고칠지 사용자에게 묻는다</li><li><code>design-critic</code>의 지적과 <code>tx-boundary-audit</code>의 <code>확인</code>은 고치게 하거나 사용자에게 묻는다. <code>의심</code>은 확인 방법과 함께 완료 보고에 적는다</li><li>범위 밖 구조 개선 제안은 반영하지 않고 "후속 제안"에 적는다. 중복을 없애려고 다른 기능의 서비스에 기대라는 제안도 따르지 않는다. 기능 간 결합보다 몇 줄 중복이 낫다</li><li><strong>고친 뒤에는 기계 검증을 다시 돌린다.</strong> 고친 파일이 속한 모듈의 4-1과 4-4, 쿼리를 고쳤으면 4-2, DTO를 고쳤으면 4-3. 완료 보고의 증거가 마지막 수정보다 오래되면 안 된다</li></ul>
+<p>완료 기준: 이탈과 누락 0건, 범위 밖의 요청 안 한 동작과 투기적 일반화 0건, 남은 것은 사용자 결정으로 보류, 다시 돌린 기계 검증 통과.</p>
+<h4>6. 마무리</h4>
+<p>이번 작업이 바꾼 파일만 <code>git add</code>한다. 기준선에 이미 있던 변경은 사용자 것이므로 스테이징하지 않는다. <code>bash "{스킬 폴더}/scripts/baseline.sh" diff</code>가 둘을 나눠 보여 준다(<code>references/implementer-brief.md</code> 5절).</p>
+<ul><li>스테이징 후보: "기준선 뒤에 새로 바뀐 경로" 중 제품 코드와 테스트. WORK-SPEC과 리뷰 문서 같은 산출 문서는 뺀다</li><li>"기준선에 있던 파일 중 달라진 것"은 스테이징하지 않고 완료 보고에 "사용자 변경과 겹침"으로 적는다. 한 파일에 섞인 두 사람의 변경은 사용자가 나눈다</li><li>스테이징 뒤 <code>git status</code>로 확인한다. <strong>커밋은 하지 않는다.</strong> 사용자가 한다</li></ul>
+<pre><code>## 작업 완료
+- 스펙: {경로}
+- 변경: 신규 {N} / 수정 {N} 파일
+- 테스트: {통과}/{전체} (단위 / 슬라이스 구분), 실패가 있으면 내용
+- 기계 검증 ({마지막 실행 시각}): 정적 검사 {0}건 (남긴 경고 {N}: 사유) / EXPLAIN {통과}/{전체} / 소비 필드 대조 {완료 / 해당 없음} / 슬라이스 {통과}/{전체} (기존 실패: 클래스와 원인)
+- 셀프 리뷰: {보고 파일 경로}, 반영 {N} / 보류 {N} (사유)
+- git: staged {N}개, 커밋 대기, 사용자 변경과 겹침 {없음 / 파일}
+- 범위 밖: 없음 / {갈래, 항목, 처리}
+- 후속 제안: 없음 / {항목}
+- 다음 단계: 변경을 확인하고 커밋한 뒤 /pr-draft (커밋된 변경만 PR 본문에 들어간다)</code></pre>
+<h4>왜 이렇게 했나</h4>
+<ul><li>기계 검증 넷은 리뷰에서 반복해서 나오던 지적을 사람 대신 기계가 먼저 잡게 하려고 넣었다. 정적 검사는 형식, EXPLAIN은 인덱스, 소비 필드 대조는 null, 슬라이스 테스트는 컨텍스트 깨짐을 맡는다</li><li>슬라이스 테스트를 매번 전부 돌리는 이유: 에이전트는 자기가 고친 클래스의 테스트만 돌리고 통과했다고 보고하기 쉽다. 그런데 공통 예외 처리나 설정에 의존성 하나만 더해도 같은 모듈의 컨트롤러 슬라이스 테스트가 한꺼번에 컨텍스트를 띄우지 못하고, 그동안 다른 실패가 가려진다. 어떤 변경이 컨텍스트를 깨는지는 파일 목록만 보고 가려내기 어려워 조건을 두지 않았다</li><li>구현을 백그라운드 에이전트에 맡기는 이유: 메인이 직접 구현하면 긴 빌드와 테스트 동안 사용자의 질문이 큐에서 기다린다. 기계 검증만은 메인이 직접 하는데, 에이전트의 "통과했다"는 보고를 증거로 쓰지 않기 위해서다</li><li>스펙을 메인만 고치는 이유: 에이전트가 목록에 행을 더할 수 있으면 "목록 밖 파일은 만들지 않는다"는 규칙을 에이전트가 스스로 풀 수 있다</li><li>셀프 리뷰를 별도 스킬로 뺀 이유: 손으로 고친 변경이나 <code>/fix-from-repro</code> 뒤에도 같은 리뷰가 필요하다. 여기에는 결과를 받아 처리하는 일만 남겼다</li><li>커밋을 하지 않는 이유: 무엇을 한 단위로 남길지는 사람이 정한다. <code>hooks/block-git-commit.sh</code>가 같은 경계를 기계로 강제한다</li><li>대조와 판정을 스크립트로 둔 이유: 문서 속 명령 조각은 돌려 보기 전까지 틀린 채 남는다. 스크립트는 <code>scripts/test-skill-scripts.sh</code>가 임시 레포에서 돌려 확인한다</li></ul></div>
+    <details class="ref"><summary>references/implementer-brief.md</summary><div class="md"><h3>구현 에이전트 브리핑과 실패 처리</h3>
+<p><code>/spec-build</code> 메인이 구현 에이전트를 띄울 때 쓰는 브리핑 틀, 에이전트가 멈췄을 때 올리는 에스컬레이션 틀, 보고 형식, 실패 유형별 처리표, 작업 트리 대조를 모은다.</p>
+<p>브리핑은 에이전트가 받는 맥락의 전부다. 에이전트는 대화를 보지 못하므로 브리핑만 읽고 일을 끝낼 수 있어야 하고, 언제 멈춰야 하는지도 브리핑에 있어야 한다. 정지 조건이 없으면 사람이었다면 물어봤을 자리에서 에이전트가 스스로 정해 버린다.</p>
+<h4>1. 브리핑 틀</h4>
+<p>칸을 비워 두지 않는다. 해당 없는 칸은 "없음"이라고 적는다. 보내기 전에 <code>{...}</code> 자리표시자가 남지 않았는지, 비밀번호나 토큰 값이 들어가지 않았는지 본다(접속 정보는 값 대신 위치만 적는다). diff를 붙여 넣지 않고 파일 경로와 브랜치로 가리킨다.</p>
+<pre><code>## 목표와 완료 상태
+- 스펙: {스펙 절대 경로} (읽기만 한다)
+- 맡은 레포: {레포 절대 경로}, 맡은 Phase: {Phase 번호와 이름}
+- 끝난 상태: {이 Phase의 체크박스 항목이 모두 구현되고 P1 테스트가 결과 파일 기준으로 통과한 상태를 2~3문장으로}
+
+## 첫 작업: 가정 확인
+- {스펙 "가정 점검"에서 `가정`인 API 목록. 없으면 "없음"}
+- 구현 전에 프로젝트 소스나 실제로 쓰는 의존성 버전(`./gradlew dependencies`, `./mvnw dependency:tree`)의 소스에서 시그니처를 확인하고 `경로::심볼`을 보고에 적는다. 확인되지 않으면 그 API에 기대는 항목을 시작하지 않고 멈춘다
+
+## 이미 정한 결정 (다시 따지지 않는다)
+- {스펙 결정 기록의 D번호와 한 줄 요약. 구현 중에 더 나은 방법이 보여도 바꾸지 않고 "후속 제안"에 적는다}
+
+## 버린 경로와 이유
+- {결정 인터뷰나 대화에서 기각한 대안과 이유. 에이전트가 같은 길을 다시 가지 않게 한다}
+
+## 규칙
+- 스펙의 파일 변경 목록 밖 파일, 메서드, 쿼리는 만들지 않는다. 필요하면 멈추고 보고한다. 범위 밖 갈래를 정하고 목록에 행을 더하는 것은 메인이다
+- 테스트 파일은 파일 변경 목록에 없다. 스펙 "테스트 전략" 표의 행을 위한 `src/test` 아래 파일은 자유롭게 만들고 고친다
+- "소유와 의존 방향"의 "호출하지 않는 것"은 import도 하지 않는다
+- 테스트 판정은 이번 실행에서 생긴 결과 파일의 tests, failures, errors, skipped 합계로 한다. SKIPPED와 컴파일 실패는 통과가 아니다
+- 결과 확인용 고정 대기(`Thread.sleep`) 대신 조건을 기다린다. 슬라이스 테스트는 소비자가 쓰는 응답 필드마다 `jsonPath` 단언을 둔다(감싼 응답이면 `$.data.{필드}`처럼 실제 경로)
+- 하지 않는 것: 커밋, WORK-SPEC 수정(체크박스 포함), 다른 레포 수정, 권한 거부나 도구 없음을 다른 방법으로 우회하기
+
+## 멈추고 보고할 때
+아래 중 하나에 닿으면 그 자리에서 작업을 멈추고 "에스컬레이션" 틀로 보고한다. 추측해서 진행하지 않는다.
+1. 스펙에 없는 변경이 필요하다 (가정한 메서드가 없다, 시그니처가 다르다, 목록 밖 파일을 고쳐야 한다, `가정` API를 확인하지 못했다)
+2. 공개 계약을 바꿔야 한다: API 요청과 응답 형식, DB 스키마, 다른 모듈이 쓰는 public 인터페이스
+3. 인증, 권한, 개인정보 처리를 바꿔야 한다
+4. 성능 요구가 있는데 무엇으로 재야 하는지 스펙에 없다
+5. 다른 팀이나 다른 서비스와 맞춰야 진행할 수 있다
+6. 같은 테스트가 세 번 실패했다
+
+## 보고 형식
+{아래 "3. 보고 형식"을 그대로 넣는다}</code></pre>
+<h4>2. 에스컬레이션 틀</h4>
+<p>에이전트가 멈출 때, 그리고 메인이 사용자에게 결정을 물을 때 같은 틀을 쓴다. 열린 질문("어떻게 할까요?")과 추천 없는 선택지는 보내지 않는다. 받는 쪽이 번호 하나로 답할 수 있어야 한다.</p>
+<pre><code>## 멈춤: {스펙 Phase 항목 또는 R/D 번호}
+- 막힌 지점: {파일:줄, 무엇이 스펙과 다른지 한두 줄}
+- 질문: {예, 아니오나 번호로 답할 수 있는 한 문장}
+- 선택지:
+  1. {방법} — 장점: {...} / 단점: {...}
+  2. {방법} — 장점: {...} / 단점: {...}
+- 추천: {번호}. 이유: {한두 줄}
+- 답을 기다리는 동안 막히는 것: {멈춘 Phase 항목, 그 뒤에 이어지는 항목. 막히지 않고 계속할 수 있는 항목이 있으면 함께 적는다}</code></pre>
+<p>메인은 에이전트의 에스컬레이션을 사용자에게 그대로 옮기지 않는다. 결정 기록과 대화 맥락으로 선택지와 추천을 다시 확인하고, 이미 정해진 결정으로 답이 나오면 사용자에게 묻지 않고 에이전트에 바로 답한다.</p>
+<h4>3. 보고 형식</h4>
+<pre><code>## 구현 보고: {레포} {Phase}
+- 바꾼 파일: {경로 — 메서드나 쿼리 id} (신규와 수정 구분)
+- 끝낸 Phase 항목: {메인이 체크할 항목}
+- 가정 확인: 없음 / {API — `경로::심볼`}
+- 건너뜀: 없음 / {항목 — 사유}
+- 테스트: 결과 파일 합계 tests {N}, failures {N}, errors {N}, skipped {N} ({결과 파일 경로})
+- 멈춤: 없음 / {에스컬레이션 틀}
+- 후속 제안 (범위 밖): 없음 / {항목}</code></pre>
+<p>"건너뜀"은 못 했거나 일부러 하지 않은 항목을 드러내는 칸이다. 시간이 부족했다, 판단이 애매했다, 테스트를 못 돌렸다 같은 것도 여기 적는다. 이 칸이 없으면 못 한 일이 보고에서 조용히 빠진다.</p>
+<h4>4. 실패 유형별 처리</h4>
+<p>메인은 실패한 에이전트의 코드를 직접 고치지 않는다. 무엇이 틀렸고 어떻게 고칠지를 담은 지시를 같은 에이전트에 보낸다(에이전트가 이미 끝났으면 새 에이전트에 이전 보고와 함께 보낸다). 메인이 고치기 시작하면 메인 대화가 다시 구현에 묶이고, 어느 변경이 누구 것인지도 흐려진다.</p>
+<div class="tw"><table><thead><tr><th>유형</th><th>처리</th></tr></thead><tbody><tr><td>컴파일 실패나 테스트 실패가 처음 보고되거나 메인 재확인에서 처음 드러남</td><td>실패 내용(결과 파일의 메시지, 컴파일 오류 줄)을 담아 같은 에이전트에 한 번만 다시 지시한다. 또 실패하면 사용자에게 묻는다</td></tr><tr><td>에이전트가 같은 테스트로 세 번 실패해 멈춤 ("멈추고 보고할 때" 6)</td><td>다시 지시하지 않는다. 이미 세 번 시도한 것이므로 바로 에스컬레이션 틀로 사용자에게 묻는다 (건너뛰고 진행, 수정 방향 지정, 중단)</td></tr><tr><td>목록 밖 파일이 필요함 ("멈추고 보고할 때" 1)</td><td>메인이 범위 밖 갈래를 정한다(정의는 <code>../../../agents/spec-reviewer.md</code> "판정"). 가능하게 하는 작업이면 파일 변경 목록에 근거를 단 행을 더하고 에이전트에 이어 가라고 답한다. 그 밖이면 사용자에게 묻는다</td></tr><tr><td>그 밖의 스펙 충돌 ("멈추고 보고할 때" 1~5)</td><td>재시도하지 않는다. 결정 기록으로 답이 나오면 에이전트에 답하고, 아니면 사용자에게 묻는다. 답은 스펙 결정 기록에 한 행으로 남긴다</td></tr><tr><td>권한 거부, 필요한 도구나 명령 없음</td><td>우회하지 않는다. 다른 명령, 스크립트, 다른 에이전트로 같은 일을 하지 않고 무엇이 막혔는지 사용자에게 보고한다</td></tr><tr><td>시간 초과, 중단</td><td>같은 에이전트에 메시지로 이어 보내 재개한다. 이미 체크한 Phase 항목은 다시 하지 않는다. 재개 전에 아래 5절 대조로 중간까지 쓴 파일을 확인해 지시에 적는다</td></tr></tbody></table></div>
+<h4>5. 기준선과 작업 트리 대조</h4>
+<p>에이전트의 "바꾼 파일"을 믿지 않고 작업 트리와 맞춰 본다. 같은 기준선으로 마무리 단계의 스테이징 대상도 고른다. <code>{스킬 폴더}</code>는 <code>spec-build</code> 스킬의 디렉터리다.</p>
+<ol><li><p>에이전트를 띄우기 전에 그 레포에서 기준선을 남긴다. 원래 있던 변경을 에이전트 것으로 착각하지 않기 위해서다</p>
+<pre><code>bash "{스킬 폴더}/scripts/baseline.sh" save</code></pre></li><li><p>보고를 받으면 기준선 뒤로 바뀐 것을 본다</p>
+<pre><code>bash "{스킬 폴더}/scripts/baseline.sh" diff</code></pre>
+<ul><li>"기준선 뒤에 새로 바뀐 경로": 이번 작업이 만든 변경이다</li><li>"기준선에 있던 파일 중 달라진 것": 사용자가 고치던 파일을 이번 작업이 또 건드렸다</li></ul></li><li>보고에 없는 파일이 2에 나오면 범위 밖으로 본다. 에이전트에 사유를 묻고, 위 표의 "목록 밖 파일이 필요함"처럼 처리한다. <code>src/test</code> 아래 파일은 "테스트 전략" 행에 대응하면 범위 안이다</li><li>보고에는 있는데 2에 없으면 보고가 틀린 것이다. 그 항목의 Phase 체크박스를 체크하지 않는다</li></ol>
+<p>기준선은 레포 밖 임시 폴더에 레포 경로별로 남는다. 한 작업에서 에이전트를 여러 번 띄워도 <code>save</code>는 처음 한 번만 한다. 다시 저장하면 앞 에이전트의 변경이 "원래 있던 것"으로 바뀐다.</p></div></details>
+  </details>
+</article>
+<article class="card skill" id="self-review">
+  <header><h3>/self-review</h3>
+    <span class="tag">사용자 호출</span>
+    <code class="arg">[기준 브랜치]</code>
+    <span class="len">184줄</span></header>
+  <p class="desc">PR을 올리기 전에 지금 브랜치의 변경(커밋, 작업 트리, 새 파일)을 리뷰한다. 변경 종류에 맞는 리뷰어만 골라 병렬로 돌리고, 남아 있는 테스트와 EXPLAIN 결과가 지금 코드의 근거인지 먼저 가린 뒤, 지적을 리뷰어별로 합쳐 레포 밖 보고 파일로 남긴다. /spec-build 뒤, /fix-from-repro 뒤, 손으로 고친 뒤 어디서든 쓴다. 코드는 고치지 않는다.</p>
+  <div class="cols">
+    
+    <div><h4>단계</h4><ol class="steps"><li>범위</li><li>증거 점검 (리뷰 전)</li><li>리뷰어 고르기</li><li>합치기</li><li>보고</li></ol></div>
+  </div>
+  <div class="not"><h4>하지 않는 것</h4><ul><li>코드, 테스트, 스펙 수정. 고칠 것을 찾아도 고치지 않는다</li><li>커밋, 스테이징, push</li><li>테스트나 EXPLAIN을 다시 돌려 STALE을 지우기. 다시 돌릴지는 부른 쪽이 정한다</li><li>리뷰어가 없는 관점을 위해 범용 리뷰어를 즉석에서 만들기</li><li>리뷰어 사이의 순위 다시 매기기, 실패 시나리오 없는 지적 살리기</li><li>레포 안에 보고 파일 쓰기</li></ul></div>
+  <div class="why"><h4>왜 이렇게 했나</h4><ul><li>리뷰어를 셋으로 둔 이유: 성능, 보안, 컨벤션 같은 범용 관점은 Claude Code 내장 <code>/code-review</code>, <code>/security-review</code>와 겹친다. 이 레포가 더할 수 있는 것은 스펙 대조, 적대적 설계 리뷰, 트랜잭션 경계처럼 그 도구들이 보지 않는 축이다</li><li>리뷰어를 변경 종류로 고르는 이유: 트랜잭션이 없는 변경에 트랜잭션 감사를 돌리면 "해당 없음"으로 채운 표가 진짜 지적을 가린다</li><li>증거 점검을 리뷰 앞에 둔 이유: 리뷰어가 "테스트 통과"를 전제로 판단하는데, 그 통과가 마지막 수정 전 것이면 판단 전체가 틀린 전제 위에 선다</li><li>리뷰어 사이에서 순위를 다시 매기지 않는 이유: 판정 체계가 다른 결과를 한 줄로 세우면 각 리뷰어가 붙인 근거의 무게가 사라진다. 대신 두 리뷰어가 따로 찾은 지점만 앞으로 올린다</li><li><code>/spec-build</code>는 이 문서를 읽어 5단계로 쓴다. <code>disable-model-invocation</code>을 켜 두어 모델이 스스로 부르지 않으므로, 스킬 도구 대신 파일을 읽어 같은 절차를 따른다</li><li>STALE과 PARTIAL 규칙은 <code>../pr-draft/references/evidence-by-change.md</code> 한 곳에 두었다. 같은 근거를 스킬마다 다르게 판정하지 않게 하려는 것이다</li></ul></div>
+  <details><summary>원문 펼치기</summary><div class="md"><h3>Self Review</h3>
+<p>변경이 어떻게 만들어졌든 PR 전에 한 번 거치는 리뷰다. 리뷰어를 늘리는 대신 이 레포에 있는 리뷰어 중 변경에 맞는 것만 부르고, 나머지 관점은 이미 있는 기계 검사에 맡긴다. 리뷰 결과보다 먼저 "지금 손에 있는 테스트 결과가 지금 코드의 것인가"를 가린다. 오래된 통과 기록 위에서 한 리뷰는 안심만 준다.</p>
+<p>이 스킬은 판정과 보고만 한다. 고치는 일은 사용자가 따로 요청하거나, 부른 스킬(<code>/spec-build</code> 5단계)이 맡는다.</p>
+<p><strong>스크립트.</strong> 기계로 가리는 판정은 이 스킬 폴더의 <code>scripts/</code>에 있다. <code>{스킬 폴더}</code>는 이 SKILL.md가 있는 디렉터리의 절대 경로다: <code>${CLAUDE_SKILL_DIR}</code>. 이 값이 경로로 바뀌어 보이지 않으면(<code>/spec-build</code>가 이 문서를 파일로 읽은 경우) 읽은 SKILL.md의 디렉터리를 쓴다. 소스를 읽지 말고 <code>bash {스크립트} --help</code>로 쓰는 법만 본 뒤 그대로 돌린다. 종료 코드 2는 "입력을 쓸 수 없음"이고 통과가 아니다.</p>
+<h4>사용법</h4>
+<pre><code>/self-review            # 기준 브랜치 자동
+/self-review develop    # 기준 브랜치 지정</code></pre>
+<h4>1. 범위</h4>
+<h5>기준 브랜치 정하기</h5>
+<p>다른 스킬도 이 규칙을 그대로 쓴다. <code>{기준}</code>은 언제나 <code>origin/main</code> 같은 원격 추적 이름이다. 오래된 로컬 브랜치를 기준으로 잡으면 남이 머지한 변경까지 diff에 섞인다.</p>
+<ol><li><code>git fetch origin</code></li><li>인자가 있으면 그것. <code>origin/</code>이 없으면 앞에 붙인다(<code>develop</code> → <code>origin/develop</code>)</li><li>없으면 <code>git symbolic-ref --short refs/remotes/origin/HEAD</code> (<code>origin/xxx</code>를 돌려준다. 실패하면 다음으로)</li><li><code>origin/main</code>이 있으면 그것, 없으면 <code>origin/master</code></li><li>다 없으면 묻는다</li></ol>
+<h5>범위</h5>
+<p>merge-base부터 커밋된 것, 커밋되지 않은 것, 새 파일 전부다.</p>
+<pre><code>git diff --stat "$(git merge-base {기준} HEAD)"
+{ git diff --name-only "$(git merge-base {기준} HEAD)"; git ls-files --others --exclude-standard; } | sort -u</code></pre>
+<p>두 번째 명령의 출력이 변경 파일 목록이다. 셸 변수는 다음 명령으로 이어지지 않으므로 값을 변수에 담아 두지 않는다.</p>
+<ul><li>변경이 없으면 "리뷰할 변경 없음"으로 끝낸다</li><li>현재 브랜치가 기준과 같은 브랜치(예: <code>main</code>에서 <code>origin/main</code> 기준)면 아직 push하지 않은 커밋과 작업 트리만 범위에 든다. 그 사실을 보고 첫 줄에 적는다</li><li>레포가 여럿인 작업이면 레포마다 따로 돌리고 보고 파일도 따로 만든다</li></ul>
+<p><strong>스펙 찾기.</strong> WORK-SPEC은 언제나 구현 레포 루트(<code>git rev-parse --show-toplevel</code>)에 있다. 이 대화에서 쓰던 것이 있으면 그것, 없으면 루트의 <code>WORK-SPEC*.md</code>. 여럿이면 브랜치 이름의 이슈 키로 고르고, 못 고르면 묻는다. 없으면 스펙이 없는 작업이다.</p>
+<h4>2. 증거 점검 (리뷰 전)</h4>
+<p>리뷰어를 띄우기 전에, 이 변경에 대해 이미 있는 실행 결과를 모아 지금 코드의 근거인지 가린다. 어느 세션, 어느 스킬이 만든 기록인지는 따지지 않는다. 표시(유효, STALE, PARTIAL, 시각 모름)와 판정 규칙은 <code>../pr-draft/references/evidence-by-change.md</code> 한 곳을 따른다.</p>
+<div class="tw"><table><thead><tr><th>찾는 것</th><th>어디서</th></tr></thead><tbody><tr><td>테스트 결과</td><td>변경된 모듈의 <code>build/test-results/test/TEST-*.xml</code>, <code>target/surefire-reports/TEST-*.xml</code></td></tr><tr><td>EXPLAIN 결과</td><td>WORK-SPEC "쿼리와 인덱스" 표의 "EXPLAIN (구현 후)" 열, 대화에서 돌린 EXPLAIN</td></tr><tr><td>그 밖의 실행</td><td>대화에서 돌린 정적 검사, API 호출 결과, <code>fix-from-repro</code> 보고</td></tr></tbody></table></div>
+<p>테스트 결과의 STALE은 결과 파일마다 파일 시각으로 가린다. 모듈에 오래된 XML이 남아 있어도 새로 돈 결과까지 STALE로 치지 않는다.</p>
+<pre><code>bash "{스킬 폴더}/scripts/evidence-freshness.sh" {기준}</code></pre>
+<p>결과 파일마다 <code>유효 후보</code>나 <code>STALE</code>이 한 줄씩 나온다. 종료 코드 2는 결과 파일이 하나도 없다는 뜻이다. 스크립트가 보는 것은 시각뿐이다.</p>
+<ul><li><code>유효 후보</code>를 유효로 올리려면 합계를 그 결과 파일에서 읽고, 다뤄야 할 모듈이 다 돌았는지 본다(PARTIAL 규칙)</li><li>스크립트는 결과 파일을 같은 모듈의 변경하고만 비교한다. 그 모듈이 의존하는 다른 모듈이 결과 뒤에 바뀌었으면 <code>유효 후보</code>로 나와도 STALE로 내린다</li></ul>
+<p>유효만 근거로 센다. STALE, PARTIAL, 시각 모름은 보고의 "근거로 치지 않은 실행"에 출처, 이유와 함께 적고, 리뷰어에게도 근거로 넘기지 않는다. 다시 돌리지는 않는다. 다시 돌릴지는 사용자나 부른 스킬이 정한다.</p>
+<h4>3. 리뷰어 고르기</h4>
+<div class="tw"><table><thead><tr><th>리뷰어</th><th>언제</th><th>넘기는 것</th></tr></thead><tbody><tr><td><code>design-critic</code> 에이전트</td><td>항상</td><td>"구현 뒤 모드"라고 밝힌다(대상은 스펙이 아니라 diff다). <code>{기준}</code>, 변경 파일 목록, 스펙이 있으면 설계 의도를 읽는 용도로 스펙 경로</td></tr><tr><td><code>spec-reviewer</code> 에이전트</td><td>이 작업의 WORK-SPEC이 있을 때</td><td>스펙 경로, <code>{기준}</code></td></tr><tr><td><code>tx-boundary-audit</code> 스킬</td><td>변경 파일에 <code>@Transactional</code>이 있거나, 변경된 클래스를 <code>@Transactional</code> 클래스가 쓸 때</td><td><code>{기준}</code>. 범용 에이전트를 띄워 그 안에서 스킬을 실행하게 한다</td></tr></tbody></table></div>
+<p><code>tx-boundary-audit</code> 조건은 기계로 가린다.</p>
+<pre><code>bash "{스킬 폴더}/scripts/tx-related.sh" {기준}</code></pre>
+<p>"직접"은 변경 파일에 <code>@Transactional</code>이 있는 경우, "간접"은 변경된 클래스를 <code>@Transactional</code> 클래스가 쓰는 경우다. 종료 코드 1이면 둘 다 빈 것이다. 부르지 않고 보고에 "트랜잭션 관련 변경 없음"으로 적는다.</p>
+<p>고른 리뷰어는 <strong>한 메시지에서 병렬로</strong> 띄운다. 각 리뷰어에게 2단계에서 유효로 판정한 실행 결과만 근거로 넘긴다.</p>
+<p><strong>따로 리뷰어를 두지 않는 관점.</strong> 범용 성능, 보안, 테스트, 컨벤션 리뷰어는 만들지 않는다. 이미 있는 장치를 쓰고, 돌렸는지만 보고에 적는다.</p>
+<div class="tw"><table><thead><tr><th>관점</th><th>쓰는 것</th></tr></thead><tbody><tr><td>쿼리 성능</td><td><code>../spec-plan/references/db-schema.md</code>의 쿼리 문장 점검과 EXPLAIN</td></tr><tr><td>테스트</td><td><code>../spec-build/SKILL.md</code> 4-4의 슬라이스 테스트와 <code>jsonPath</code> 단언 확인, 같은 문서 3단계의 결과 파일 판정</td></tr><tr><td>컨벤션, 형식</td><td>프로젝트의 정적 검사(Checkstyle, Spotless, PMD, ktlint). 정적 검사가 못 보는 프로젝트 관례는 <code>design-critic</code>의 일관성 각도가 본다</td></tr><tr><td>보안</td><td>Claude Code 내장 <code>/security-review</code>. 필요하면 사용자에게 돌리라고 안내한다</td></tr></tbody></table></div>
+<h4>4. 합치기</h4>
+<ul><li><strong>리뷰어별로 묶는다.</strong> 리뷰어 사이에서 순위를 다시 매기지 않는다. 판정 체계가 서로 달라(이탈과 누락, 무너지는 지점, 확인과 의심) 한 줄로 세우면 근거가 섞인다</li><li><strong>같은 위치는 합친다.</strong> 두 리뷰어가 같은 파일:라인을 지적했으면 한 항목으로 두고 출처를 둘 다 적는다</li><li><strong>두 리뷰어가 따로 짚은 것을 맨 앞에 둔다.</strong> 서로 다른 축에서 같은 지점을 찾았다는 것이 가장 강한 신호다</li><li><strong>리뷰어 규칙을 그대로 적용한다.</strong> 실패 시나리오("이대로 머지되면 무엇이 어긋나는가", "누가 무엇을 잃는가")를 한 문장으로 쓰지 못한 지적은 빼고, 뺀 수만 센다. 철회한 지적은 철회로 둔다</li><li>리뷰어가 낸 "미확인", "미확인 가정", <code>의심</code>은 지적이 아니라 "확인하지 못한 것"으로 모은다</li></ul>
+<p><strong>반드시 고칠 것</strong>으로 올리는 기준:</p>
+<div class="tw"><table><thead><tr><th>리뷰어</th><th>반드시 고칠 것</th><th>사람이 정할 것</th></tr></thead><tbody><tr><td><code>spec-reviewer</code></td><td>이탈, 누락, 범위 밖 중 요청 안 한 동작과 투기적 일반화</td><td>스펙 결함</td></tr><tr><td><code>design-critic</code></td><td>"무너지는 지점" 표의 항목</td><td>되돌릴 수 없는 결정에 걸린 항목</td></tr><tr><td><code>tx-boundary-audit</code></td><td><code>확인</code></td><td>없음 (<code>의심</code>은 확인하지 못한 것)</td></tr></tbody></table></div>
+<p>범위 밖의 가능하게 하는 작업은 언급만 하고 고칠 것에 넣지 않는다.</p>
+<h4>5. 보고</h4>
+<p>보고 파일은 레포 밖에 쓴다. 레포에 두면 다음 커밋에 섞인다.</p>
+<pre><code>D="${SELF_REVIEW_DIR:-$HOME/self-review}"; mkdir -p "$D"
+echo "$D/$(basename "$(git rev-parse --show-toplevel)")-$(git branch --show-current | tr '/' '-').md"</code></pre>
+<p>출력된 경로가 보고 파일이다. 같은 이름의 파일이 있으면 덮어쓴다. 이전 회차와 비교가 필요하면 사용자가 복사해 둔다.</p>
+<pre><code># 셀프 리뷰: {레포} {브랜치}
+
+- 기준: {기준} ({merge-base 짧은 SHA}), 변경 파일 {N}개, 리뷰 시각 {YYYY-MM-DD HH:MM}
+- 스펙: {경로 / 없음}
+- 리뷰어: design-critic / spec-reviewer ({부름 / 스펙 없음}) / tx-boundary-audit ({부름 / 트랜잭션 관련 변경 없음})
+
+## 근거로 치지 않은 실행
+| 실행 | 표시 | 이유 |
+|---|---|---|
+
+## 반드시 고칠 것
+| # | 출처 | 파일:라인 | 무엇 | 안 고치면 |
+|---|---|---|---|---|
+{두 리뷰어가 따로 짚은 것 먼저}
+
+## 사람이 정할 것
+{스펙 결함, 되돌리기 어려운 결정. 항목과 선택지}
+
+## 리뷰어별 결과
+### design-critic
+{원 보고의 표와 상세. 철회한 지적 포함}
+### spec-reviewer
+### tx-boundary-audit
+
+## 확인하지 못한 것
+{리뷰어별 미확인, 의심. 무엇을 보면 판정되는지}
+
+## 돌리지 않은 관점
+{쿼리 성능, 보안, 정적 검사 중 이번에 돌리지 않은 것과 돌리는 방법}</code></pre>
+<p>터미널에는 짧게 쓴다.</p>
+<pre><code>셀프 리뷰: {보고 파일 경로}
+- design-critic {N}건 / spec-reviewer {N}건 (스펙 결함 {N}) / tx-boundary-audit 확인 {N} 의심 {N}
+- 반드시 고칠 것: {파일:라인 — 한 줄} ...
+- 확인하지 못한 것: {N}건 ({가장 중요한 하나})
+- 근거로 치지 않은 실행: 없음 / {실행 — STALE, PARTIAL, 시각 모름}</code></pre>
+<h4>하지 않는 것</h4>
+<ul><li>코드, 테스트, 스펙 수정. 고칠 것을 찾아도 고치지 않는다</li><li>커밋, 스테이징, push</li><li>테스트나 EXPLAIN을 다시 돌려 STALE을 지우기. 다시 돌릴지는 부른 쪽이 정한다</li><li>리뷰어가 없는 관점을 위해 범용 리뷰어를 즉석에서 만들기</li><li>리뷰어 사이의 순위 다시 매기기, 실패 시나리오 없는 지적 살리기</li><li>레포 안에 보고 파일 쓰기</li></ul>
+<h4>왜 이렇게 했나</h4>
+<ul><li>리뷰어를 셋으로 둔 이유: 성능, 보안, 컨벤션 같은 범용 관점은 Claude Code 내장 <code>/code-review</code>, <code>/security-review</code>와 겹친다. 이 레포가 더할 수 있는 것은 스펙 대조, 적대적 설계 리뷰, 트랜잭션 경계처럼 그 도구들이 보지 않는 축이다</li><li>리뷰어를 변경 종류로 고르는 이유: 트랜잭션이 없는 변경에 트랜잭션 감사를 돌리면 "해당 없음"으로 채운 표가 진짜 지적을 가린다</li><li>증거 점검을 리뷰 앞에 둔 이유: 리뷰어가 "테스트 통과"를 전제로 판단하는데, 그 통과가 마지막 수정 전 것이면 판단 전체가 틀린 전제 위에 선다</li><li>리뷰어 사이에서 순위를 다시 매기지 않는 이유: 판정 체계가 다른 결과를 한 줄로 세우면 각 리뷰어가 붙인 근거의 무게가 사라진다. 대신 두 리뷰어가 따로 찾은 지점만 앞으로 올린다</li><li><code>/spec-build</code>는 이 문서를 읽어 5단계로 쓴다. <code>disable-model-invocation</code>을 켜 두어 모델이 스스로 부르지 않으므로, 스킬 도구 대신 파일을 읽어 같은 절차를 따른다</li><li>STALE과 PARTIAL 규칙은 <code>../pr-draft/references/evidence-by-change.md</code> 한 곳에 두었다. 같은 근거를 스킬마다 다르게 판정하지 않게 하려는 것이다</li></ul></div>
+    
+  </details>
+</article>
+<article class="card skill" id="tx-boundary-audit">
+  <header><h3>/tx-boundary-audit</h3>
+    <span class="tag">자동 호출 가능</span>
+    <code class="arg">[클래스, 메서드, 또는 기준 브랜치]</code>
+    <span class="len">111줄</span></header>
+  <p class="desc">변경된 Spring 코드의 트랜잭션 경계를 고정된 항목으로 점검하고 파일:라인 근거 표로 보고한다. 자기 호출로 프록시를 우회하는 곳, 트랜잭션 안의 외부 호출(SQS, SES, HTTP, ES), 락이 커밋보다 먼저 풀리는 순서, REQUIRES_NEW의 커넥션 점유, MyBatis와 JPA의 트랜잭션 매니저와 flush 시점, 예외와 롤백을 본다. @Transactional이 걸린 코드를 바꿨거나 "트랜잭션 경계 봐줘" 요청에 사용한다. 코드는 고치지 않는다.</p>
+  <div class="cols">
+    <div><h4>원칙</h4><ol><li>설명이 아니라 감사다.</li><li>확인과 의심을 나눈다.</li><li>고치지 않는다.</li></ol></div>
+    <div><h4>단계</h4><ol class="steps"><li>범위 정하기</li><li>트랜잭션 지도</li><li>점검 항목</li><li>판정</li><li>보고</li></ol></div>
+  </div>
+  <div class="not"><h4>하지 않는 것</h4><ul><li>코드 수정</li><li>트랜잭션 일반론 설명</li><li>변경 범위 밖 코드의 감사 (지도를 그리려고 읽는 것은 괜찮다)</li><li>확인하지 않은 지점을 <code>확인</code>으로 쓰기</li></ul></div>
+  <div class="why"><h4>왜 이렇게 했나</h4><ul><li>트랜잭션을 어떻게 쓰는지 설명하는 문서는 변경된 코드가 그 규칙을 어겼는지 알려 주지 않는다. 그래서 이 스킬은 설명 대신 diff를 입력으로 받아 고정 항목의 감사 표를 낸다</li><li>T3(락 해제와 커밋 순서), T6(MyBatis와 JPA 혼용), T2의 SQS, SES 항목은 분산 락과 두 매퍼를 함께 쓰는 스택에서 놓치기 쉬운 지점이라 항목으로 넣었다</li></ul></div>
+  <details><summary>원문 펼치기</summary><div class="md"><h3>Tx Boundary Audit</h3>
+<p>트랜잭션 버그는 테스트가 통과해도 남는다. 단위 테스트는 프록시를 거치지 않고, 동시 요청을 만들지 않고, 외부 시스템이 실패하는 순간을 재현하지 않기 때문이다. 이 스킬은 코드 리뷰에서 매번 다시 떠올려야 하는 질문을 고정된 항목으로 만들어, 변경분에 대해 하나씩 근거를 붙여 답한다.</p>
+<p><strong>원칙 세 가지</strong></p>
+<ol><li><strong>설명이 아니라 감사다.</strong> 트랜잭션 일반론을 쓰지 않는다. 이 변경의 어느 줄이 어느 항목에 걸리는지만 쓴다.</li><li><strong>확인과 의심을 나눈다.</strong> 코드만으로 성립하는 것은 <code>확인</code>, 런타임 설정(데이터소스 라우팅, 프록시 모드, 풀 크기)에 달린 것은 <code>의심</code>과 확인 방법을 적는다.</li><li><strong>고치지 않는다.</strong> 대안은 한 줄 힌트까지만. 고칠지와 어떻게 고칠지는 사람이 정한다.</li></ol>
+<h4>쓰지 않을 때</h4>
+<ul><li>트랜잭션이 없는 변경 (조회 화면, 순수 계산, 설정)</li><li>프레임워크를 안 쓰는 배치 스크립트나 수동 커넥션 관리 코드. 항목이 맞지 않는다</li></ul>
+<h4>1. 범위 정하기</h4>
+<p>인자가 클래스나 메서드면 그것만 본다. 없으면 커밋되지 않은 변경까지 포함한 diff에서 고른다.</p>
+<pre><code>git diff --name-only $(git merge-base {기준} HEAD)
+git ls-files --others --exclude-standard</code></pre>
+<p><code>{기준}</code>은 <code>origin/main</code> 같은 원격 추적 이름이다. 인자로 받지 않았으면 <code>../self-review/SKILL.md</code> 1절 "기준 브랜치 정하기"로 정한다.</p>
+<p>변경된 메서드마다 트랜잭션 안에서 실행되는지 판단하려면 위로 따라가야 한다. 변경 메서드 자체에 <code>@Transactional</code>이 없어도 호출자가 트랜잭션을 열었으면 그 안이다. 호출자를 grep으로 진입점(컨트롤러, 리스너, 스케줄러)까지 따라간다.</p>
+<h4>2. 트랜잭션 지도</h4>
+<p>점검 전에 변경 범위의 트랜잭션 구조를 한 번 그린다. 항목 판정은 이 지도를 근거로 한다.</p>
+<pre><code>OrderController.cancel                          (트랜잭션 없음)
+└─ OrderCancelService.cancel                    @Transactional (REQUIRED, txManager=기본)
+   ├─ lock: redisson "order:{id}"               획득 L42 / 해제 L58 (finally)
+   ├─ OrderMapper.updateStatus                  MyBatis
+   ├─ StockService.restore                      @Transactional(REQUIRES_NEW)
+   └─ sqsClient.sendMessage                     외부 호출 L55</code></pre>
+<p>함께 확인할 설정:</p>
+<ul><li>트랜잭션 매니저 빈이 몇 개인지, 어느 것이 <code>@Primary</code>인지 (<code>PlatformTransactionManager</code> 빈 정의 grep)</li><li>데이터소스가 여럿인지, <code>readOnly</code>로 리더와 라이터를 나누는 라우팅이 있는지 (<code>AbstractRoutingDataSource</code> grep). 있으면 <code>LazyConnectionDataSourceProxy</code>로 감쌌는지도 본다. 감싸지 않으면 <code>readOnly</code> 표시가 서기 전에 커넥션을 가져와 라우팅이 언제나 라이터를 고른다</li><li>MyBatis <code>SqlSessionFactory</code>가 JPA와 같은 데이터소스를 쓰는지</li></ul>
+<h4>3. 점검 항목</h4>
+<div class="tw"><table><thead><tr><th>#</th><th>항목</th><th>무엇을 찾나</th><th>왜 문제인가</th></tr></thead><tbody><tr><td>T1</td><td>자기 호출</td><td>같은 클래스 안에서 <code>@Transactional</code> 메서드를 직접 부르는 곳. <code>private</code>, <code>final</code> 메서드의 <code>@Transactional</code></td><td>프록시를 거치지 않아 전파 설정(REQUIRES_NEW 등)과 롤백 설정이 무시된다</td></tr><tr><td>T2</td><td>트랜잭션 안의 외부 호출</td><td>트랜잭션 범위 안의 SQS 발행, SES 발송, HTTP 클라이언트(RestTemplate, WebClient, Feign), ES 색인, 메시지 발행</td><td>롤백돼도 외부로 이미 나간다. 외부 응답을 기다리는 동안 커넥션과 락을 잡고 있다</td></tr><tr><td>T3</td><td>락과 커밋 순서</td><td>분산 락(Redisson 등)의 획득, 해제와 트랜잭션 경계의 위치. 락 해제가 <code>@Transactional</code> 메서드 안의 <code>finally</code>에 있는지. <code>SELECT ... FOR UPDATE</code>가 트랜잭션 밖에서 실행되는지</td><td>분산 락이 커밋보다 먼저 풀리면, 다음 요청이 커밋 전 데이터를 읽고 같은 일을 또 한다. 순서는 락 획득, 트랜잭션 시작, 커밋, 락 해제여야 한다. <code>FOR UPDATE</code>의 행 락은 커밋 때 풀려 이 순서 문제가 없지만, 트랜잭션 밖(자동 커밋)에서 실행되면 문장이 끝나자마자 풀려 락 구실을 못 한다</td></tr><tr><td>T4</td><td>REQUIRES_NEW</td><td><code>propagation = REQUIRES_NEW</code>를 쓰는 호출</td><td>바깥 트랜잭션이 커넥션을 쥔 채 안쪽이 하나 더 가져간다. 이 경로를 타는 동시 요청 수가 풀 크기 이상이면 모두 바깥 커넥션만 쥔 채 안쪽 커넥션을 기다리다 멈춘다(교착). 안쪽 커밋은 바깥이 롤백돼도 남는다</td></tr><tr><td>T5</td><td>readOnly</td><td><code>readOnly = true</code> 안의 쓰기(바깥이 <code>readOnly</code>로 연 트랜잭션에 참여한 쓰기 포함). 라우팅이 있으면 방금 쓴 값을 <code>readOnly</code> 조회로 바로 읽는 곳, 읽기만 하는데 <code>readOnly</code>가 없어 라이터로 가는 곳</td><td><code>readOnly</code> 안의 쓰기는 리더로 가 실패하거나, JPA가 flush를 건너뛰어 예외 없이 사라진다. 쓰고 바로 리더에서 읽으면 복제 지연으로 방금 쓴 값이 안 보인다</td></tr><tr><td>T6</td><td>MyBatis와 JPA 혼용</td><td>같은 트랜잭션에서 JPA로 저장한 뒤 MyBatis로 같은 테이블을 읽거나 쓰는 곳. 트랜잭션 매니저와 데이터소스가 같은지</td><td>JPA 변경은 flush 전까지 DB에 없어서 MyBatis가 옛 값을 읽는다. 매니저가 다르면 한 트랜잭션처럼 보여도 따로 커밋된다</td></tr><tr><td>T7</td><td>예외와 롤백</td><td>체크 예외를 던지는 <code>@Transactional</code> 메서드(<code>rollbackFor</code> 없음). 트랜잭션 안에서 예외를 잡고 삼키는 곳</td><td>체크 예외는 기본으로 롤백되지 않는다. 안쪽 <code>REQUIRED</code> 메서드의 예외를 바깥에서 삼키면 rollback-only 표시가 남아 커밋 시점에 <code>UnexpectedRollbackException</code>이 난다</td></tr><tr><td>T8</td><td>커밋 뒤 실행</td><td><code>@TransactionalEventListener</code>의 phase, <code>AFTER_COMMIT</code> 리스너 안의 DB 쓰기, <code>TransactionSynchronization</code>, 트랜잭션 안에서 부르는 <code>@Async</code></td><td>트랜잭션 밖에서 발행하면 리스너가 실행되지 않는다(<code>fallbackExecution</code> 없을 때). <code>AFTER_COMMIT</code> 리스너의 쓰기는 이미 커밋이 끝난 트랜잭션에 얹혀 커밋되지 않는다(새 트랜잭션이 필요하다). <code>@Async</code>는 트랜잭션을 이어받지 않는다</td></tr><tr><td>T9</td><td>범위 크기</td><td>루프 안의 대량 처리, 페이징 없는 전체 처리가 한 트랜잭션인 곳</td><td>언두 로그와 락이 길어지고, 중간 실패 시 전부 롤백된다</td></tr></tbody></table></div>
+<p>항목마다 변경 범위 안에서 걸리는 지점을 찾고, 지점마다 코드를 읽어 성립하는지 확인한다. 성립하지 않으면 버린다.</p>
+<h4>4. 판정</h4>
+<div class="tw"><table><thead><tr><th>판정</th><th>의미</th></tr></thead><tbody><tr><td>확인</td><td>코드만으로 문제가 성립한다. 파일:라인과 문제가 되는 순서를 적는다</td></tr><tr><td>의심</td><td>런타임 설정이나 데이터에 달렸다. 무엇을 보면 확정되는지 적는다</td></tr><tr><td>해당 없음</td><td>이 변경에 그 항목이 없다</td></tr></tbody></table></div>
+<p>확인 항목에는 재현 방법을 한 줄 단다. 예: "두 스레드가 같은 주문으로 cancel을 동시에 부르면 둘 다 재고를 복원한다." 이 줄은 <code>/fix-from-repro</code>로 회귀 테스트를 만들 때 그대로 쓸 수 있다.</p>
+<h4>5. 보고</h4>
+<pre><code>## 트랜잭션 경계 감사
+
+범위: {클래스 또는 diff 기준}
+트랜잭션 매니저: {N개, 기본은 X} / 라우팅: {있음 / 없음} / MyBatis 데이터소스: {JPA와 같음 / 다름}
+
+### 트랜잭션 지도
+{2단계의 트리}
+
+### 결과
+
+| # | 항목 | 판정 | 파일:라인 | 문제가 되는 순서 | 재현 또는 확인 방법 |
+|---|---|---|---|---|---|
+
+### 의심 항목 확인 방법
+{항목별로 무엇을 보면 확정되는지}
+
+### 해당 없음
+{T번호만 나열}</code></pre>
+<p>대안은 결과 표 아래에 항목별 한 줄 힌트만 쓴다(예: "T2: SQS 발행을 <code>@TransactionalEventListener(phase = AFTER_COMMIT)</code>으로 옮기는 안"). 대안의 대가(커밋 뒤 발행 실패 시 유실)도 같이 적는다.</p>
+<h4>하지 않는 것</h4>
+<ul><li>코드 수정</li><li>트랜잭션 일반론 설명</li><li>변경 범위 밖 코드의 감사 (지도를 그리려고 읽는 것은 괜찮다)</li><li>확인하지 않은 지점을 <code>확인</code>으로 쓰기</li></ul>
+<h4>왜 이렇게 했나</h4>
+<ul><li>트랜잭션을 어떻게 쓰는지 설명하는 문서는 변경된 코드가 그 규칙을 어겼는지 알려 주지 않는다. 그래서 이 스킬은 설명 대신 diff를 입력으로 받아 고정 항목의 감사 표를 낸다</li><li>T3(락 해제와 커밋 순서), T6(MyBatis와 JPA 혼용), T2의 SQS, SES 항목은 분산 락과 두 매퍼를 함께 쓰는 스택에서 놓치기 쉬운 지점이라 항목으로 넣었다</li></ul></div>
+    
+  </details>
+</article>
+<article class="card skill" id="pr-draft">
+  <header><h3>/pr-draft</h3>
+    <span class="tag">사용자 호출</span>
+    <code class="arg">[기준 브랜치]</code>
+    <span class="len">277줄, 참조 2개</span></header>
+  <p class="desc">현재 브랜치의 변경을 분석해 PR 제목과 본문을 만든다. 다이어그램을 반드시 넣고, 검증 증거와 되돌리기 난이도를 함께 적는다. 본문은 레포 밖 파일로 저장하고 클립보드에 넣는다. PR 생성, push, 리뷰어 지정은 하지 않는다.</p>
+  <div class="cols">
+    
+    <div><h4>단계</h4><ol class="steps"><li>변경 수집</li><li>제목</li><li>본문</li><li>출력</li></ol></div>
+  </div>
+  <div class="not"><h4>하지 않는 것</h4><ul><li><code>gh pr create</code>, <code>git push</code>, 리뷰어 지정</li><li>레포 안에 본문 파일 만들기</li><li>돌리지 않은 검증, STALE, PARTIAL, 시각 모름 기록을 "확인한 것"에 쓰기</li><li>커밋하기. 커밋이 없으면 멈춘다</li><li>기준선 없는 효과 수치 쓰기("리뷰 시간 30% 단축" 등). 전후를 실제로 잰 값만 쓴다</li></ul></div>
+  <div class="why"><h4>왜 이렇게 했나</h4><ul><li>"확인한 것"과 "머지 위험"을 고정 섹션으로 둔 이유: 리뷰어가 먼저 묻는 두 가지(무엇으로 확인했나, 머지하면 무엇이 되돌리기 어렵나)를 diff에서 찾게 두지 않으려는 것이다</li><li>머지 위험은 변경 크기가 아니라 되돌릴 수 있는지로 본다. 한 줄짜리 변경도 코드 밖으로 나간 것(스키마, 저장된 데이터, 외부 계약, 공유 상태, 검색 인덱스)은 revert로 돌아오지 않는다. 기준은 <code>references/merge-risk.md</code>다</li><li>전후 비교에서 <code>TD</code>를 쓰는 규칙은 같은 그림을 <code>LR</code>과 <code>TD</code>로 렌더링해 크기를 비교해 정했다(<code>LR</code> 402x840 세로, <code>TD</code> 749x403 좌우)</li></ul></div>
+  <details><summary>원문 펼치기</summary><div class="md"><h3>PR Draft</h3>
+<p>리뷰어는 코드를 읽기 전에 무엇이 왜 바뀌었는지, 어떻게 확인했는지, 잘못되면 얼마나 아픈지를 먼저 알아야 한다. 이 스킬은 그 세 가지를 본문 앞쪽에 둔다.</p>
+<p>PR 생성, push, 리뷰어 지정은 하지 않는다. 사용자가 GitHub 웹에서 직접 만든다.</p>
+<h4>1. 변경 수집</h4>
+<p><code>{기준}</code>은 <code>../self-review/SKILL.md</code> 1절 "기준 브랜치 정하기"로 정한 원격 추적 이름(<code>origin/main</code> 등)이고 그대로 쓴다. 커밋은 사람이 한다. 이 스킬은 커밋이 끝난 뒤에 쓴다.</p>
+<p>병렬로 모은다.</p>
+<ul><li><code>git branch --show-current</code></li><li><code>git log {기준}..HEAD --oneline</code></li><li><code>git diff {기준}...HEAD --stat</code>과 전체 diff</li><li><code>git diff {기준}...HEAD --shortstat</code> (본문의 "파일 N개(+A / -D)")</li><li><code>git status --short</code></li><li>셀프 리뷰 보고 <code>${SELF_REVIEW_DIR:-$HOME/self-review}/{레포명}-{브랜치명의 / 를 - 로}.md</code>가 있으면 읽는다. 남은 "반드시 고칠 것"은 "머지 위험"에, "근거로 치지 않은 실행"은 "확인한 것"에서 빼거나 부족한 점으로 적는 데 쓴다</li><li>이슈 키는 브랜치 이름에서 <code>[A-Z]+-[0-9]+</code>로 찾는다. 이슈 링크 형식은 레포의 기존 PR이나 CLAUDE.md에서 찾고, 없으면 키만 쓴다</li></ul>
+<p>사전 확인:</p>
+<ul><li>현재 브랜치가 <code>{기준}</code>의 브랜치면 "작업 브랜치에서 실행해야 합니다"라고 알리고 멈춘다</li><li><code>git log {기준}..HEAD</code>가 비면 "변경을 먼저 커밋해야 합니다"라고 알리고 멈춘다. 묻지 않는다</li><li>커밋 안 된 변경이 있으면 "본문에 반영되지 않습니다. 진행할까요?"로 한 번 묻는다</li></ul>
+<h5>지운 줄 따로 보기</h5>
+<p>추가된 코드보다 지운 줄이 리뷰에서 덜 보인다. <code>git diff {기준}...HEAD</code>의 <code>-</code> 줄과 <code>git diff {기준}...HEAD --diff-filter=D --name-only</code>로 아래를 찾아 "머지 위험"의 근거로 쓴다.</p>
+<ul><li>지운 요청 매핑(<code>@GetMapping</code>, <code>@PostMapping</code> 등)과 지운 MyBatis 문(<code>&lt;select id&gt;</code>, <code>&lt;update id&gt;</code> 등). 다른 서비스나 화면이 아직 부를 수 있다</li><li>지운 설정 키. 다른 코드나 다른 프로필이 아직 읽을 수 있다</li><li>새로 생긴 설정 키 목록. 운영 프로필이나 배포 환경 변수에 아직 없을 수 있다</li><li>지운 인덱스(<code>DROP INDEX</code>, 엔티티의 <code>@Index</code>). 조회 성능이 조용히 떨어진다</li><li>대상 코드는 남았는데 지워진 테스트 파일이나 <code>@Test</code> 메서드</li></ul>
+<h4>2. 제목</h4>
+<p>레포의 기존 PR 제목 관례를 따른다(<code>gh pr list --state merged --limit 5</code>로 확인할 수 있으면). 관례를 모르면 브랜치 이름을 그대로 쓴다.</p>
+<h4>3. 본문</h4>
+<p>레포에 <code>.github/PULL_REQUEST_TEMPLATE.md</code>가 있으면 그 제목 구조를 지키고, 아래 섹션의 내용을 그 안에 채운다. 없으면 아래 형식을 쓴다.</p>
+<pre><code>## 한눈에
+
+&gt; {이 PR로 누가 무엇을 할 수 있게 됐는지 한두 문장. 화면과 사용자 관점으로}
+
+`{기능 추가 / 버그 수정 / 리팩터링 / 성능 개선}`, `파일 N개(+A / -D)`, {이슈 링크}
+
+## 배경
+
+{왜 필요했는지 1~3문장}
+
+## 무엇이 바뀌었나
+
+| 구분 | 바뀌기 전 | 바뀐 뒤 |
+|---|---|---|
+| {화면이나 기능 단위} | {이전 동작} | {바뀐 동작} |
+
+## 동작 흐름
+
+```mermaid
+{다이어그램}
+```
+
+{이 그림이 말하는 것 한 줄}
+
+## 확인한 것
+
+| 확인 | 방법 | 결과 |
+|---|---|---|
+| {무엇을} | {테스트 클래스, API 호출, 화면, EXPLAIN} | {통과 N건, 응답, type=ref} |
+
+## 머지 위험
+
+- 되돌리기: {코드만 되돌리면 끝 / 코드 밖으로 나간 것: DB 스키마, 저장된 데이터, 외부 계약, 공유 상태, 검색 인덱스 중 해당}
+- 롤백 메모: {나간 것이 있을 때만. 곳마다 남는 것, 옛 코드가 만나면 생기는 일, 처리}
+- 조용히 틀릴 수 있는 곳: {파일과 이유 한 줄씩, 최대 5개}
+- 지운 것과 새 설정 키: {1단계 점검 결과}
+- 영향 범위: {바뀌는 화면, API, 배치, 다른 서비스}
+- 배포 순서: {없음 / 순서와 틀리면 생기는 일}
+
+## 변경 상세
+
+&lt;details&gt;
+&lt;summary&gt;변경 파일 N개&lt;/summary&gt;
+
+| 구분 | 파일 |
+|---|---|
+| {역할 묶음} | `A.java`, `B.java` |
+
+&lt;/details&gt;</code></pre>
+<p>섹션 규칙:</p>
+<ul><li>"한눈에" 인용은 기획자와 QA가 이것만 읽어도 알 수 있게 쓴다. 클래스명이나 테이블명을 넣지 않는다</li><li>"무엇이 바뀌었나"는 3~7행. 신규 기능이라 "바뀌기 전"이 비면 그 열을 뺀다</li><li><strong>"확인한 것"에는 유효한 실행만 쓴다.</strong> 세션과 상관없이 관련 파일을 마지막으로 고친 뒤에 돌린 것이면 쓰고, 출처(결과 파일, 만든 스킬의 보고, 대화)를 방법 칸에 남긴다. STALE, PARTIAL, 시각 모름은 쓰지 않는다. 표시 규칙은 <code>references/evidence-by-change.md</code>가 정한다. 하나도 없으면 섹션을 지우지 말고 "확인 전"이라고 쓴다</li><li>변경 종류마다 가져올 증거가 정해져 있다(버그 수정은 <code>fix-from-repro</code>의 RED, GREEN, 되돌림 확인, 쿼리는 EXPLAIN 설계와 구현 후, 엔드포인트는 <code>jsonPath</code> 단언이 있는 슬라이스 테스트 등). 표는 <code>references/evidence-by-change.md</code>를 본다. 모자라면 "확인한 것"에 부족한 점을 그대로 적는다</li><li>"머지 위험"의 되돌리기는 변경 크기가 아니라 코드 밖으로 무엇이 나갔는지로 판정한다. 다섯 곳(DB 스키마, 저장된 데이터, 외부 계약, 공유 상태, 검색 인덱스)의 찾을 것, 되돌릴 수 있게 나누는 법, 롤백 메모 형식은 <code>references/merge-risk.md</code>를 본다. 롤백 메모의 "처리"를 못 쓰겠으면 본문을 쓰기 전에 PR을 나누자고 제안한다</li><li>"조용히 틀릴 수 있는 곳"은 심각도(돈, 재고, 개인정보, 코드 밖으로 나가는 다섯 곳)가 높고 틀려도 예외 없이 값만 어긋나는 파일을 고른다. 고르는 기준은 <code>references/merge-risk.md</code>. 해당이 없으면 줄을 뺀다. "지운 것과 새 설정 키"도 없으면 뺀다</li><li>"변경 상세"는 파일을 역할별로 묶고 경로는 뺀다. 5개 이하면 <code>&lt;details&gt;</code> 없이 표만 둔다</li><li>본문은 존댓말로 쓴다. 커밋 메시지를 그대로 붙이지 않고 최종 변경으로 요약한다</li></ul>
+<h5>다이어그램은 필수다</h5>
+<p>모든 본문에 mermaid 다이어그램을 최소 하나 넣는다. 변경이 사소해 보여도 넣는다. 사소한지는 리뷰어가 판단한다. "무엇이 바뀌었나" 표를 다시 그리지 말고 표로 안 보이는 것(분기, 순서, 전후 구조)을 그린다.</p>
+<div class="tw"><table><thead><tr><th>변경 성격</th><th>다이어그램</th></tr></thead><tbody><tr><td>데이터 구조나 저장 방식</td><td>전후 비교 <code>flowchart</code></td></tr><tr><td>처리 순서나 분기 추가</td><td><code>flowchart TD</code></td></tr><tr><td>여러 시스템이 얽힘</td><td><code>sequenceDiagram</code></td></tr><tr><td>테이블 신설이나 관계 변경</td><td><code>erDiagram</code></td></tr><tr><td>상태 전이 규칙</td><td><code>stateDiagram-v2</code></td></tr></tbody></table></div>
+<p>큰 PR은 2~3개를 넣되 <strong>각 그림이 다른 질문에 답해야 한다</strong>(구조가 어떻게 바뀌었나, 처리 순서가 어떻게 되나, 실패하면 어떻게 되나).</p>
+<p>작성 주의:</p>
+<ul><li>한글 라벨에 <code>(</code>, <code>)</code>, <code>:</code>, <code>,</code>가 있으면 큰따옴표로 감싼다: <code>A["재시도 (최대 3회)"]</code>. 안 감싸면 GitHub에서 파싱 오류가 난다</li><li>노드는 10개 안팎</li><li>그림 바로 아래에 한 줄 캡션</li></ul>
+<p><strong>전후 비교는 좌우로 놓는다.</strong> 직관과 반대라 아래대로 쓴다.</p>
+<ol><li>바깥은 <code>flowchart LR</code>이 아니라 <code>flowchart TD</code>로 쓰고 각 <code>subgraph</code> 안에 <code>direction TB</code>를 넣는다. 연결되지 않은 subgraph는 흐름 방향과 수직으로 배치되기 때문이다</li><li>subgraph를 역순으로 선언한다. <code>AFTER</code>를 먼저 써야 화면 왼쪽에 "변경 전"이 온다</li><li>두 subgraph를 엣지로 잇지 않는다. 이으면 배치가 다시 바뀐다</li></ol>
+<pre><code>flowchart TD
+    subgraph AFTER["변경 후"]
+        direction TB
+        A2["..."] --&gt; B2["..."]
+    end
+    subgraph BEFORE["변경 전"]
+        direction TB
+        A1["..."] --&gt; B1["..."]
+    end</code></pre>
+<h5>줄바꿈</h5>
+<p>GitHub PR 본문은 한 번의 개행도 줄바꿈으로 보여 준다. 한 문단, 한 bullet, 한 표 행은 반드시 한 줄로 쓴다. <code>&lt;details&gt;</code>, <code>&lt;summary&gt;</code>, 표의 앞뒤에는 빈 줄을 둔다. 없으면 안쪽 표가 렌더링되지 않는다.</p>
+<h4>4. 출력</h4>
+<p>터미널 화면에서 본문을 복사하면 화면 폭에 맞춰 들어간 줄바꿈과 들여쓰기가 섞인다. 그래서 본문은 파일에서 클립보드로 보낸다.</p>
+<ol><li>본문을 <code>${PR_DRAFT_DIR:-$HOME/pr-draft}/{레포명}-{브랜치명}.md</code>에 저장한다. 브랜치명의 <code>/</code>는 <code>-</code>로 바꾼다(<code>feat/x</code>가 하위 폴더가 되지 않게). 레포 안에 두지 않는다. 같은 이름은 덮어쓴다. 파일에는 바깥 코드펜스 없이 본문만 쓴다</li><li>클립보드에 넣는다. macOS는 <code>pbcopy &lt; {파일}</code>, Linux는 <code>xclip -selection clipboard &lt; {파일}</code> 또는 <code>wl-copy &lt; {파일}</code>이다. 클립보드 명령이 없으면 파일 경로만 알린다</li><li>화면에는 제목(한 줄 코드블록), 확인용 본문(백틱 4개 코드블록, 복사용이 아니라고 한 줄), 파일 경로만 보여 준다</li><li>수정 요청이 오면 파일을 고치고 클립보드를 다시 채운 뒤 바뀐 부분만 보여 준다</li></ol>
+<p>여러 레포에 걸친 작업이면 레포마다 파일을 만들고, 각 "배경" 끝에 "함께 배포할 PR: {레포} <code>{브랜치}</code>"와 배포 순서를 적는다. 클립보드는 하나라서 배포 순서대로 하나씩 넣고 "다음"이라고 하면 다음 것을 넣는다.</p>
+<h4>하지 않는 것</h4>
+<ul><li><code>gh pr create</code>, <code>git push</code>, 리뷰어 지정</li><li>레포 안에 본문 파일 만들기</li><li>돌리지 않은 검증, STALE, PARTIAL, 시각 모름 기록을 "확인한 것"에 쓰기</li><li>커밋하기. 커밋이 없으면 멈춘다</li><li>기준선 없는 효과 수치 쓰기("리뷰 시간 30% 단축" 등). 전후를 실제로 잰 값만 쓴다</li></ul>
+<h4>왜 이렇게 했나</h4>
+<ul><li>"확인한 것"과 "머지 위험"을 고정 섹션으로 둔 이유: 리뷰어가 먼저 묻는 두 가지(무엇으로 확인했나, 머지하면 무엇이 되돌리기 어렵나)를 diff에서 찾게 두지 않으려는 것이다</li><li>머지 위험은 변경 크기가 아니라 되돌릴 수 있는지로 본다. 한 줄짜리 변경도 코드 밖으로 나간 것(스키마, 저장된 데이터, 외부 계약, 공유 상태, 검색 인덱스)은 revert로 돌아오지 않는다. 기준은 <code>references/merge-risk.md</code>다</li><li>전후 비교에서 <code>TD</code>를 쓰는 규칙은 같은 그림을 <code>LR</code>과 <code>TD</code>로 렌더링해 크기를 비교해 정했다(<code>LR</code> 402x840 세로, <code>TD</code> 749x403 좌우)</li></ul></div>
+    <details class="ref"><summary>references/evidence-by-change.md</summary><div class="md"><h3>변경 종류별 증거</h3>
+<p>실행 기록을 근거로 칠지 정하는 규칙은 이 파일 한 곳에 둔다. <code>pr-draft</code>, <code>self-review</code>, <code>qa-evidence</code>가 같은 표시와 같은 규칙을 쓴다. "확인함", "정상 동작"처럼 결과만 있는 줄은 증거가 아니다.</p>
+<h4>근거 표시</h4>
+<p>어느 세션에서 돌렸는지, 어느 스킬이 만든 산출물인지는 묻지 않는다. 그 기록이 걸린 파일을 마지막으로 고친 뒤에 돌렸는지로만 가린다. 쓸 때는 출처(결과 파일 경로, 만든 스킬의 보고, 대화의 실행)를 함께 적는다.</p>
+<div class="tw"><table><thead><tr><th>표시</th><th>조건</th><th>쓰임</th></tr></thead><tbody><tr><td>유효</td><td>그 기록이 걸린 파일(제품 코드, 테스트, 매퍼, 설정)을 마지막으로 고친 뒤에 돌렸고, 합계를 결과 파일이나 끝까지 읽은 출력에서 얻었다</td><td>근거로 쓴다</td></tr><tr><td>STALE</td><td>그 기록이 걸린 파일 중 하나라도 실행 뒤에 바뀌었다</td><td>근거가 아니다. 다시 돌린 결과가 생길 때만 쓴다</td></tr><tr><td>PARTIAL</td><td>통과 여부가 파이프 뒤 종료 코드(<code>./gradlew test | tee log</code>의 <code>$?</code>는 <code>tee</code>의 것)에서만 나왔거나, 출력을 끝까지 읽지 않았거나, 다뤄야 할 모듈 중 일부만 돌았다</td><td>근거가 아니다. 그 실행 안에서 결과 파일 합계를 직접 읽은 모듈이 있으면 그 모듈만 따로 유효로 판정하고, 나머지 범위는 확인 전으로 둔다</td></tr><tr><td>시각 모름</td><td>실행 시각을 알 수 없다(스펙 표의 EXPLAIN 기록에 시각이 없고 대화에도 없다)</td><td>근거가 아니다</td></tr></tbody></table></div>
+<ul><li>테스트 결과는 <code>TEST-*.xml</code>의 <code>tests</code>, <code>failures</code>, <code>errors</code>, <code>skipped</code> 합계로 적는다. <code>BUILD SUCCESSFUL</code>과 종료 코드는 근거가 아니다. SKIPPED는 통과가 아니다</li><li>테스트 결과의 STALE은 결과 파일마다 가린다. 각 <code>TEST-*.xml</code>을 그 모듈의 변경 파일과 비교해, 결과보다 나중에 바뀐 파일이 하나라도 있으면 STALE이다. 그 모듈이 의존하는 다른 모듈이 나중에 바뀐 경우도 STALE이다. 오래된 XML이 남아 있다고 새로 돈 결과까지 STALE로 치지 않는다. 시각 비교는 <code>self-review/scripts/evidence-freshness.sh</code>가 한다</li><li>DB 값(행 수, 분포)은 사용자가 QA에서 조회해 공유한 것만 쓴다. 에이전트는 데이터를 직접 조회하지 않는다</li><li>붙이는 로그와 응답에서 토큰, 인증 헤더, 고객 정보를 지운다</li></ul>
+<h4>변경 종류별로 가져올 것</h4>
+<div class="tw"><table><thead><tr><th>변경</th><th>가져오는 곳</th><th>결과 칸에 쓰는 모양</th></tr></thead><tbody><tr><td>버그 수정</td><td><code>fix-from-repro</code> 보고</td><td><code>RED: {실패 메시지} → GREEN: 재현 1/1, 관련 클래스 N/N</code>, <code>수정 제외 시 RED 확인</code> 또는 불가 사유</td></tr><tr><td>새 엔드포인트, 응답 변경</td><td><code>spec-build</code> 슬라이스 테스트</td><td><code>슬라이스 N/N</code>, 소비 필드마다 <code>jsonPath</code> 단언 있음, 보안 테스트 <code>200/403/401</code></td></tr><tr><td>쿼리 추가나 WHERE, JOIN 변경</td><td>스펙 "쿼리와 인덱스" 표</td><td><code>설계 type=ref key=idx_x rows=120 → 구현 후 같음</code>. 달라졌으면 이유</td></tr><tr><td>기존 DTO의 새 필드를 읽기 시작</td><td><code>spec-build</code> 4-3 소비 필드 대조</td><td>그 DTO를 만드는 쿼리 N개 중 N개가 필드를 채움</td></tr><tr><td>예외 처리, 필터, 보안 설정</td><td>모듈의 <code>@WebMvcTest</code> 전체</td><td><code>슬라이스 N/N</code> (기존 실패가 있으면 클래스 이름)</td></tr><tr><td>성능</td><td>쿼리면 EXPLAIN 전후, 시간은 사용자가 잰 값</td><td><code>rows 120000 → 120</code>. 시간은 도구, 데이터 규모, 반복 횟수와 함께. 사용자가 안 쟀으면 "시간 미측정"</td></tr><tr><td>DDL, 데이터 보정</td><td>스펙 DDL, 사용자가 공유한 QA 결과</td><td>온라인 적용 여부(<code>ALGORITHM=INPLACE</code> 등), 대상 행 수, QA에서 걸린 시간</td></tr><tr><td>동작 그대로인 구조 정리</td><td>기준 브랜치와 작업 브랜치의 같은 테스트</td><td>두 브랜치의 결과 파일 합계가 같음</td></tr><tr><td>설정 키 추가나 변경</td><td>프로필 파일, 배포 환경 변수</td><td>키가 들어간 프로필 이름. 들어가지 않은 환경도 그대로 적는다</td></tr></tbody></table></div>
+<h4>모자랄 때</h4>
+<p>위 모양을 못 갖췄으면 줄을 지우지 말고 결과 칸에 빠진 것을 적는다. 예: <code>GREEN 3/3, 되돌림 확인 불가 (테스트가 수정으로 생긴 메서드를 불러 컴파일 실패)</code>. 방법 칸에는 리뷰어가 그대로 다시 돌릴 수 있는 명령이나 호출을 적는다.</p></div></details><details class="ref"><summary>references/merge-risk.md</summary><div class="md"><h3>머지 위험 판정</h3>
+<p><code>git revert</code>는 저장소의 코드만 되돌린다. 배포가 끝나면 코드 밖으로 먼저 나간 것이 생기고, 되돌린 옛 코드는 그것과 같이 돌아야 한다. 그래서 이 판정의 질문은 "얼마나 많이 바꿨나"가 아니라 "코드 밖으로 무엇이 나갔고, 옛 코드가 그것을 만나면 어떻게 되나"다.</p>
+<h4>코드 밖으로 나가는 다섯 곳</h4>
+<p>변경 파일과 diff를 아래 다섯 곳에 대 본다. 하나도 걸리지 않으면 "코드만 되돌리면 끝"이다. 걸리는지 애매하면 걸린다고 보고 롤백 메모를 쓴다.</p>
+<h5>DB 스키마</h5>
+<ul><li>찾을 것: 마이그레이션 파일의 <code>ALTER</code>, <code>DROP</code>, <code>RENAME</code>, <code>NOT NULL</code> 추가, 타입 축소, JPA 엔티티의 컬럼과 <code>@Index</code> 변경, MyBatis <code>resultMap</code>과 조회 컬럼 목록 변경</li><li>코드 revert로 안 돌아가는 이유: 스키마는 배포와 따로 적용되고 코드를 되돌려도 그대로다. 롤링 배포 중에는 옛 인스턴스와 새 인스턴스가 같은 스키마를 본다. 컬럼을 지우거나 이름을 바꾸면 옛 인스턴스의 <code>resultMap</code>과 엔티티 매핑이 그 자리에서 깨진다</li><li>되돌릴 수 있게: 컬럼 추가와 양쪽 쓰기를 먼저 배포하고, 읽는 쪽을 옮기는 배포, 옛 컬럼을 지우는 배포로 나눈다. 앞의 두 배포는 옛 코드가 새 스키마에서도 돈다</li><li>롤백 메모에 쓸 것: 옛 코드가 새 스키마에서 도는지(추가만 했으면 돈다), 안 돈다면 스키마를 먼저 되돌리는 DDL과 걸리는 락</li></ul>
+<h5>저장된 데이터</h5>
+<ul><li>찾을 것: 데이터 보정 스크립트, WHERE 없는 <code>UPDATE</code>와 <code>DELETE</code>, 값의 의미를 바꾸는 쓰기(상태 코드 추가, 금액 단위, 시간대), 새 enum 값을 DB에 저장하기 시작하는 코드</li><li>코드 revert로 안 돌아가는 이유: 이미 쓴 행은 남는다. 지운 행은 원본이 없다. 옛 코드가 모르는 상태 값이나 enum을 읽으면 <code>IllegalArgumentException</code>이 나거나 분기에서 조용히 빠진다</li><li>되돌릴 수 있게: 보정 전에 대상 행을 백업 테이블로 복사한다. 새 상태 값은 읽는 쪽이 먼저 알게 배포하고 쓰는 쪽을 나중에 켠다</li><li>롤백 메모에 쓸 것: 되돌린 뒤 남는 행(어떤 조건의 행인지), 옛 코드가 그 행을 읽으면 생기는 일, 복원 방법(백업 테이블, 또는 복원하지 않고 앞으로 고치는 방법)</li></ul>
+<h5>외부 계약 (API 응답, SQS 메시지)</h5>
+<ul><li>찾을 것: 응답 DTO 필드의 제거, 이름 변경, 타입 변경, 요청 필수값 추가, 지운 요청 매핑, SQS 메시지 클래스와 직렬화 설정 변경, 큐 이름 변경</li><li>코드 revert로 안 돌아가는 이유: 앱은 업데이트 전까지 옛 버전이 남고, 프론트와 다른 서비스는 우리 배포와 따로 움직인다. 큐에는 이미 보낸 메시지가 남아 있다. 새 형식으로 보낸 뒤 되돌리면 옛 소비자가 새 형식 메시지를 받는다</li><li>되돌릴 수 있게: 필드는 지우지 않고 추가한 뒤 소비자가 옮겼는지 확인하고 지운다. 메시지는 소비자가 옛 형식과 새 형식을 둘 다 읽게 먼저 배포하고 생산자를 나중에 바꾼다. 형식 차이가 크면 새 큐를 쓴다</li><li>롤백 메모에 쓸 것: 되돌릴 때 큐에 남는 메시지의 형식과 옛 소비자가 그걸 읽는지, 이미 새 필드를 쓰기 시작한 소비자 목록</li></ul>
+<h5>공유 상태 (Redis 키, 락)</h5>
+<ul><li>찾을 것: 키 이름 형식, 직렬화 방식, TTL, 락 키를 만드는 규칙, 락 대기와 임대 시간 변경</li><li>코드 revert로 안 돌아가는 이유: 새 형식으로 쓴 값은 TTL 동안 남고, 옛 코드는 그 값을 역직렬화하지 못하거나 다른 키를 본다. 롤링 배포 중 옛 인스턴스와 새 인스턴스가 다른 키로 락을 잡으면 둘 다 획득에 성공해 상호 배제가 깨진다</li><li>되돌릴 수 있게: 캐시는 키에 버전을 붙여 옛 키와 새 키가 섞이지 않게 한다. 락 키 규칙을 바꿀 때는 한동안 옛 키와 새 키를 둘 다 잡거나, 해당 작업을 멈추고 한 번에 배포한다</li><li>롤백 메모에 쓸 것: 남는 키 패턴과 TTL, 지워야 하면 지울 패턴, 락이면 배포 중 겹치는 구간에 그 작업을 멈출지</li></ul>
+<h5>검색 인덱스 (Elasticsearch)</h5>
+<ul><li>찾을 것: 매핑과 분석기 변경, 인덱스 이름과 별칭, 색인 문서에 넣는 필드 변경</li><li>코드 revert로 안 돌아가는 이유: 기존 필드의 타입과 분석기는 바꿀 수 없어 새 인덱스로 재색인해야 하고, 별칭을 옮긴 뒤에는 옛 인덱스에 그동안의 쓰기가 없다</li><li>되돌릴 수 있게: 새 인덱스를 만들어 재색인하고 별칭만 옮긴다. 옛 인덱스는 롤백 판단이 끝날 때까지 지우지 않는다</li><li>롤백 메모에 쓸 것: 별칭을 되돌릴 대상 인덱스, 그 사이 빠진 쓰기를 다시 넣는 방법</li></ul>
+<p>설정 키와 의존성 버전은 코드와 같이 되돌아가므로 다섯 곳에 넣지 않는다. 새 설정 키가 배포 환경에 먼저 있어야 하면 본문의 "배포 순서"에 적는다.</p>
+<h4>롤백 메모</h4>
+<p>걸린 곳마다 세 줄이다.</p>
+<ul><li>남는 것: 코드를 되돌린 뒤에도 남는 스키마, 행, 메시지, 키, 인덱스</li><li>옛 코드가 만나면: 옛 코드가 그것을 읽거나 쓸 때 생기는 일. "아무 일 없음"이면 이유를 붙인다</li><li>처리: 그대로 둔다(이유), 정리 명령, 되돌리지 않고 앞으로 고치는 방법 중 하나</li></ul>
+<p>"처리"를 못 쓰겠으면 위 "되돌릴 수 있게"대로 PR을 나누자고 제안한다. 본문에 "코드만 되돌리면 끝"이라고 적었는데 변경 파일이 다섯 곳 중 하나에 걸리면 본문을 고친다.</p>
+<h4>조용히 틀릴 수 있는 곳</h4>
+<p>리뷰어는 바뀐 줄이 많은 파일에 눈이 간다. 위험한 건 틀려도 예외 없이 값만 어긋나는 파일이다. 변경 파일마다 두 가지를 본다.</p>
+<ul><li>심각도: 돈, 재고, 개인정보, 위 다섯 곳 중 하나에 닿는가</li><li>드러나는 방식: 틀리면 바로 예외나 5xx가 나는가, 값만 쌓이는가</li></ul>
+<p>심각도가 높고 드러나지 않는 순으로 최대 5개를 적는다. 예: 금액 반올림, 재고 수량 계산, 처리 시간보다 짧을 수 있는 락 임대 시간, 트랜잭션 커밋 전에 보내는 SQS 메시지. 문서, 테스트, 서식만 바뀐 파일은 뺀다. 각 줄에는 파일, 어긋날 수 있는 값, 그것을 잡을 테스트나 알림이 지금 있는지를 쓴다.</p></div></details>
+  </details>
+</article>
+<article class="card skill" id="qa-evidence">
+  <header><h3>/qa-evidence</h3>
+    <span class="tag">사용자 호출</span>
+    <code class="arg">[이슈 키]</code>
+    <span class="len">185줄, 참조 2개</span></header>
+  <p class="desc">작업 이슈의 QA 체크리스트를 만들고, 지금 코드 기준으로 유효한 근거가 있는 항목만 체크한다. 확인된 항목만 승인 뒤 트래커 댓글로 올리고, 완료 상태 전환도 승인 뒤에만 한다.</p>
+  <div class="cols">
+    <div><h4>원칙</h4><ol><li>실제로 확인한 것만 체크한다.</li><li>댓글에는 ✅ 항목만 올린다.</li><li>티켓 본문은 고치지 않는다.</li></ol></div>
+    <div><h4>단계</h4><ol class="steps"><li>준비</li><li>체크 항목 만들기</li><li>근거 수집과 판정</li><li>댓글 등록</li><li>완료 상태 전환</li></ol></div>
+  </div>
+  <div class="not"><h4>하지 않는 것</h4><ul><li>이슈 본문 수정</li><li>근거 없는 ✅, STALE, PARTIAL, 시각 모름 기록으로 매긴 ✅</li><li>⬜ ➖ 항목을 댓글에 올리기</li><li>사람이 남긴 질문이나 반론을 에이전트 판단으로 처리된 것으로 치기</li><li>기준선 없는 효과 수치("QA 시간 절반 단축" 등)를 댓글이나 보고에 쓰기</li><li>승인 없는 상태 전환, QA 완료 외 다른 상태로의 전환</li></ul></div>
+  <div class="why"><h4>왜 이렇게 했나</h4><p>근거 없는 체크가 섞이면 체크리스트 전체를 다시 확인해야 해서, 근거 표를 판정과 분리하고 미확인이 하나라도 있으면 전환을 막았다.</p></div>
+  <details><summary>원문 펼치기</summary><div class="md"><h3>QA Evidence</h3>
+<p>AI가 "확인했습니다"라고 쓰는 것과 실제로 확인한 것은 다르다. 이 스킬은 체크리스트의 체크 하나하나에 근거를 요구한다.</p>
+<p><strong>원칙 세 가지. 이걸 어기면 체크리스트가 의미를 잃는다.</strong></p>
+<ol><li><strong>실제로 확인한 것만 체크한다.</strong> 근거(무엇으로 확인했는지)가 없는 항목은 ⬜ 미확인으로 둔다. 코드를 읽고 "될 것 같다"고 판단한 것은 확인이 아니다.</li><li><strong>댓글에는 ✅ 항목만 올린다.</strong> ⬜ 미확인과 ➖ 해당 없음은 터미널 보고에만 남긴다.</li><li><strong>티켓 본문은 고치지 않는다.</strong> QA 결과는 댓글로 남긴다. 작성자와 시각이 남고, 재QA는 새 댓글로 이력이 쌓인다.</li></ol>
+<h4>사용법</h4>
+<pre><code>/qa-evidence PROJ-123   # 이슈 키 지정
+/qa-evidence            # 현재 브랜치 이름에서 이슈 키를 찾는다</code></pre>
+<h4>0. 준비</h4>
+<p>이슈 키는 인자, 브랜치 이름(<code>git branch --show-current</code>에서 <code>[A-Z]+-[0-9]+</code>), 사용자 입력 순으로 정한다.</p>
+<p>트래커는 세션에 연결된 MCP로 다룬다. 지연 로딩 도구는 한 번의 ToolSearch로 필요한 것을 모두 불러오고, 파라미터 이름은 불러온 스키마를 따른다. Jira는 <code>references/jira.md</code>를 본다. 연결된 트래커가 없으면 댓글 본문을 텍스트로 출력하고 끝낸다.</p>
+<h4>1. 체크 항목 만들기</h4>
+<p>이슈 본문, 수용 기준, 기존 댓글을 읽는다. 기존 댓글에 이전 QA 체크리스트가 있으면, 거기서 ✅로 올라간 항목은 이미 기록된 것이므로 다시 판정하거나 다시 올리지 않는다. 이번 회차의 판정 대상은 새로 생긴 항목, 이전에 올라가지 않은 항목(미확인이었던 것), 이번 변경으로 다시 확인해야 하는 항목이다.</p>
+<p>기존 댓글에 사람이 남긴 질문이나 반론이 있으면, 에이전트가 이미 답이 됐다고 보거나 틀린 지적이라고 봐도 처리된 것으로 치지 않는다. 터미널 보고에 "답이 필요한 댓글"로 남겨 사용자가 답하게 한다.</p>
+<p>항목 출처(위에서부터 우선):</p>
+<ol><li>이슈 본문의 요구사항과 수용 기준</li><li>대화에서 쓰고 있는 작업 문서(스펙, 작업 메모)의 요구사항과 결정</li><li>QA 시나리오 문서가 있으면 그 시나리오</li><li>변경 범위에서 나오는 회귀 확인. 커밋되지 않은 변경까지 본다: <code>git diff --stat $(git merge-base {기준} HEAD)</code>와 <code>git ls-files --others --exclude-standard</code>. <code>{기준}</code>은 <code>../self-review/SKILL.md</code> 1절 "기준 브랜치 정하기"로 정한 원격 추적 이름이고 그대로 쓴다</li></ol>
+<p>항목은 <strong>기능 단위 한 줄</strong>로 쓴다. 클래스나 메서드 이름이 아니라 기획자와 QA가 읽고 이해할 수 있는 동작으로 적는다.</p>
+<ul><li>좋음: "주문을 취소하면 재고가 원래대로 돌아간다"</li><li>나쁨: "<code>OrderCancelService.cancel()</code> 호출 확인"</li></ul>
+<h4>2. 근거 수집과 판정</h4>
+<p>근거는 대화, 결과 파일, 다른 스킬의 보고(<code>self-review</code>, <code>fix-from-repro</code>, <code>pr-draft</code>)에서 가져온다. 어느 세션 것인지는 따지지 않고, 유효인지만 가린다.</p>
+<div class="tw"><table><thead><tr><th>근거 종류</th><th>예</th></tr></thead><tbody><tr><td>실행</td><td>로컬이나 QA 서버 API 응답, 화면 확인, 브라우저 점검 결과</td></tr><tr><td>로그</td><td>처리 로그에서 확인한 줄</td></tr><tr><td>DB 확인</td><td>사용자가 QA에서 조회해 대화에 공유한 결과. 에이전트는 데이터를 직접 조회하지 않는다</td></tr><tr><td>테스트</td><td>실행한 테스트 클래스와 결과 파일 합계</td></tr><tr><td>리뷰</td><td>셀프 리뷰(<code>/self-review</code> 등) 결과에서 반영한 항목</td></tr></tbody></table></div>
+<p>판정은 셋뿐이다.</p>
+<div class="tw"><table><thead><tr><th>표시</th><th>의미</th></tr></thead><tbody><tr><td>✅ 확인</td><td>유효한 근거가 있다</td></tr><tr><td>⬜ 미확인</td><td>유효한 근거가 없다. 왜 못 했는지 적는다 (QA 서버 미배포, 데이터 없음, STALE 등)</td></tr><tr><td>➖ 해당 없음</td><td>이번 변경과 무관하다. 이유를 적는다</td></tr></tbody></table></div>
+<p>실행 기록의 표시(유효, STALE, PARTIAL, 시각 모름)와 규칙은 <code>../pr-draft/references/evidence-by-change.md</code> 한 곳을 따른다. 유효만 ✅의 근거가 되고, 나머지는 ⬜로 두고 그 표시를 이유로 적는다. 근거의 형태도 같은 파일의 변경 종류별 표에 맞아야 한다(버그 수정이면 전후 두 출력, 성능이면 측정 방법이 붙은 전후 수치).</p>
+<p>근거를 대화에서 찾을 수 없는 항목은 묻지 않고 ⬜로 둔다. 묻지 않고 ✅로 채우지 않는다.</p>
+<p>근거는 판정용이다. 댓글에는 항목 문장만 쓰고, 항목별 근거는 터미널 보고에 표로 보여 사용자가 판정을 검토하게 한다.</p>
+<h4>3. 댓글 등록</h4>
+<p>판정이 끝나면 댓글을 등록한다. 형식은 <code>references/comment-template.md</code>를 따른다.</p>
+<ul><li>댓글에는 ✅ 항목만 넣는다.</li><li>✅가 한 건도 없으면 등록하지 않고 터미널 보고만 한다.</li><li>등록 전에 매번 댓글 초안과 항목별 근거 표를 보여 주고 승인을 받는다. 댓글은 알림이 나가고 되돌리기 어려운 외부 행위다.</li></ul>
+<p>등록 뒤 터미널 보고:</p>
+<pre><code>PROJ-123: QA 체크 8건, ✅ 6 / ⬜ 1 / ➖ 1, ✅ 6건 댓글 등록</code></pre>
+<ol><li>댓글 URL</li><li>항목별 판정 근거 표 (댓글에는 들어가지 않는다)</li><li>댓글에서 뺀 ⬜ ➖ 항목과 이유. ⬜ 항목에는 <code>U1</code>, <code>U2</code>처럼 번호를 붙인다. 확인되면 다음 회차 <code>/qa-evidence</code>가 새 댓글로 올린다</li><li>답이 필요한 댓글(사람이 남긴 질문이나 반론). 없으면 뺀다</li></ol>
+<p>터미널 보고는 세션이 끝나면 사라지므로, ⬜ 목록을 <code>${QA_EVIDENCE_DIR:-$HOME/qa-evidence}/{이슈 키}.md</code>에도 쓴다. 한 줄에 하나씩 <code>U2 | 주문을 취소하면 재고가 돌아간다 | QA 서버 미배포</code>처럼 번호, 항목 문장, 미확인 이유를 적는다. 댓글 등록 여부와 상관없이 판정이 끝나면 덮어쓰고, ⬜가 없으면 "미확인 없음" 한 줄로 덮어쓴다. 레포 안에 두지 않는다. 새 세션에서도 <code>/fix-from-repro U2</code>가 이 파일로 항목을 찾는다. 번호는 회차마다 새로 매기고 파일도 덮어쓰므로, 번호를 받은 쪽은 이전에 본 항목 문장과 대조해 같은 항목인지 확인한다. 번호가 바뀌었을 수 있으면 번호가 아니라 문장으로 찾는다.</p>
+<h4>4. 완료 상태 전환</h4>
+<p>댓글 등록 뒤에만 진행한다.</p>
+<ol><li>⬜ 미확인이 <strong>한 건이라도 있으면 전환을 제안하지 않는다.</strong> 미확인 목록만 보고하고 끝낸다. 사용자가 그래도 넘기라고 명시할 때만 전환한다.</li><li>가능한 전환 목록을 받아 QA 완료에 해당하는 것을 이름으로 찾는다. 이름이나 ID를 하드코딩하지 않는다.</li><li>찾지 못하면 전환 가능한 목록을 그대로 보여 주고 멈춘다. 비슷한 이름을 골라 누르지 않는다.</li><li>찾았으면 "PROJ-123을 {현재 상태}에서 {전환 이름}으로 넘길까요?"로 승인을 받고 전환한다.</li></ol>
+<h4>하지 않는 것</h4>
+<ul><li>이슈 본문 수정</li><li>근거 없는 ✅, STALE, PARTIAL, 시각 모름 기록으로 매긴 ✅</li><li>⬜ ➖ 항목을 댓글에 올리기</li><li>사람이 남긴 질문이나 반론을 에이전트 판단으로 처리된 것으로 치기</li><li>기준선 없는 효과 수치("QA 시간 절반 단축" 등)를 댓글이나 보고에 쓰기</li><li>승인 없는 상태 전환, QA 완료 외 다른 상태로의 전환</li></ul>
+<h4>참조 파일</h4>
+<ul><li><code>references/comment-template.md</code>: 댓글 형식</li><li><code>references/jira.md</code>: Jira 체크박스(ADF taskList)와 전환 호출 예시</li></ul>
+<h4>왜 이렇게 했나</h4>
+<p>근거 없는 체크가 섞이면 체크리스트 전체를 다시 확인해야 해서, 근거 표를 판정과 분리하고 미확인이 하나라도 있으면 전환을 막았다.</p></div>
+    <details class="ref"><summary>references/comment-template.md</summary><div class="md"><h3>QA 댓글 형식</h3>
+<pre><code>QA 진행한 내용 공유드립니다.
+
+QA 체크리스트
+✅ 주문을 취소하면 재고가 원래대로 돌아간다
+✅ 이미 출고된 주문은 취소가 막힌다</code></pre>
+<p>구성은 인사 한 줄, "QA 체크리스트" 제목, ✅ 항목 목록이다. 항목은 동작 문장 하나로 끝내고 근거를 붙이지 않는다.</p>
+<p>넣지 않는 것:</p>
+<ul><li>⬜ 미확인, ➖ 해당 없음 항목</li><li>환경 줄, 항목별 근거("단위 테스트로 확인" 등), 테스트 통과 건수 섹션</li><li>"완료로 넘기겠습니다" 같은 마무리 문장</li><li>클래스명, 파일 경로, 내부 결정 번호</li><li>멘션 (요청받았을 때만)</li></ul>
+<p>말투는 존댓말이다. 사용자 명의로 나가는 글이면 봇 서명을 넣지 않는다. 팀이 AI 작성 표기를 요구하면 그 규칙을 따른다.</p>
+<p>트래커가 체크박스를 지원하면 체크박스로 올린다. Jira는 <code>jira.md</code>를 본다.</p></div></details><details class="ref"><summary>references/jira.md</summary><div class="md"><h3>Jira에서 쓰기</h3>
+<h4>도구</h4>
+<p>Atlassian MCP 기준으로 필요한 도구는 다섯 개다. 한 번의 ToolSearch로 함께 불러온다.</p>
+<ul><li>접근 가능한 사이트 조회 (<code>cloudId</code> 얻기)</li><li>이슈 조회</li><li>댓글 등록</li><li>가능한 전환 목록 조회</li><li>전환 실행</li></ul>
+<p>도구 이름과 파라미터 이름은 연결된 MCP 서버마다 다를 수 있다. 불러온 스키마를 따르고 추측하지 않는다.</p>
+<h4>체크박스 댓글 (ADF taskList)</h4>
+<p>마크다운으로 쓰면 체크박스가 아니라 글자로 보인다. <code>contentFormat: "adf"</code>로 <code>taskList</code>를 쓰고 항목은 모두 <code>DONE</code>이다. <code>localId</code>는 노드마다 고유하면 된다.</p>
+<pre><code>{
+  "type": "doc",
+  "version": 1,
+  "content": [
+    {"type": "paragraph", "content": [{"type": "text", "text": "QA 진행한 내용 공유드립니다."}]},
+    {"type": "heading", "attrs": {"level": 4}, "content": [{"type": "text", "text": "QA 체크리스트"}]},
+    {"type": "taskList", "attrs": {"localId": "list1"}, "content": [
+      {"type": "taskItem", "attrs": {"localId": "t1", "state": "DONE"}, "content": [
+        {"type": "text", "text": "주문을 취소하면 재고가 원래대로 돌아간다"}
+      ]},
+      {"type": "taskItem", "attrs": {"localId": "t2", "state": "DONE"}, "content": [
+        {"type": "text", "text": "이미 출고된 주문은 취소가 막힌다"}
+      ]}
+    ]}
+  ]
+}</code></pre>
+<p><code>taskItem</code>의 content는 inline(text) 노드다. paragraph로 감싸지 않는다.</p>
+<p>ADF 등록이 실패하면 마크다운으로 우회하지 않는다. 먼저 이슈의 댓글 목록을 다시 읽어 실제로 등록되지 않았는지 확인한다(응답만 실패하고 등록은 된 경우가 있다). 등록되지 않았으면 오류 메시지를 보고 ADF를 고쳐 한 번만 다시 시도하고, 또 실패하면 멈추고 사용자에게 알린다.</p>
+<h4>전환</h4>
+<p>전환 목록을 받아 QA 완료에 해당하는 이름을 찾는다. 이름은 팀 워크플로마다 다르다(예: <code>QA Completed</code>, <code>QA 완료</code>). 후보가 하나로 좁혀지지 않으면 목록을 보여 주고 고르게 한다. 워크플로마다 현재 상태에서 갈 수 있는 전환이 다르므로 ID를 저장해 두고 재사용하지 않는다.</p></div></details>
+  </details>
+</article>
+<article class="card skill" id="fix-from-repro">
+  <header><h3>/fix-from-repro</h3>
+    <span class="tag">사용자 호출</span>
+    <code class="arg">[이슈 키 또는 버그 설명]</code>
+    <span class="len">229줄, 참조 2개</span></header>
+  <p class="desc">보고된 버그를 재현 테스트로 먼저 고정하고, 지금 코드에서 실패하는지 확인한 뒤 고친다. 고친 다음에는 수정만 되돌려 테스트가 다시 실패하는지 확인하고 회귀 테스트로 남긴다.</p>
+  <div class="cols">
+    <div><h4>원칙</h4><ol><li>RED를 보기 전에는 고치지 않는다.</li><li>수정만 되돌려 다시 RED를 본다.</li><li>판정은 결과 파일로 한다.</li></ol></div>
+    <div><h4>단계</h4><ol class="steps"><li>시작 전 작업 트리 확인</li><li>재현 조건 확보</li><li>재현 테스트 위치 고르기</li><li>RED 확인</li><li>수정과 GREEN</li><li>수정만 되돌려 다시 RED</li><li>보고</li></ol></div>
+  </div>
+  <div class="not"><h4>하지 않는 것</h4><ul><li>RED 없이 수정 먼저 하기</li><li>재현이 안 된다고 단언을 약하게 고쳐 통과시키기</li><li>테스트를 <code>@Disabled</code> 처리하거나 지우기</li><li>버그와 무관한 리팩터링</li><li>의도 확인 없이 기존 동작 뒤집기</li><li>결과 확인용 고정 sleep</li><li>커밋, push</li></ul></div>
+  <div class="why"><h4>왜 이렇게 했나</h4><ul><li>수정을 되돌려 다시 실패를 보는 단계: 실패하던 테스트가 통과로 바뀐 것만으로는 그 테스트가 이 수정을 지킨다는 뜻이 아니다. 수정만 뺐을 때 다시 실패해야 한다.</li><li>결과 파일 판정: <code>test</code> 태스크가 꺼진 레포는 빌드가 성공해도 테스트가 한 건도 돌지 않는다. 빌드 성공 문구로는 이 차이가 안 보여서 정한 규칙이다.</li><li>슬라이스 테스트 전체 실행: 단위 테스트가 모두 통과하는 동안 컨텍스트가 깨진 채 가려질 수 있어서다. 사례는 <code>spec-build</code>의 "왜 이렇게 했나"에 있다.</li></ul></div>
+  <details><summary>원문 펼치기</summary><div class="md"><h3>Fix From Repro</h3>
+<p>버그를 고치기 전에 그 버그를 잡는 테스트부터 만든다. 테스트가 지금 코드에서 실패하지 않으면 버그를 고정한 게 아니다. 고친 뒤 수정만 되돌렸을 때 다시 실패하지 않으면, 그 테스트는 이 수정을 지키지 못한다.</p>
+<p>원인을 모르는 버그는 이 스킬의 대상이 아니다. 재현 루프부터 만들어야 하는 깊은 디버깅은 이 스킬 밖에서 한다. 이 스킬은 증상과 재현 조건이 보이는 QA 버그를 짧게 닫는 용도다.</p>
+<p><strong>원칙 세 가지</strong></p>
+<ol><li><strong>RED를 보기 전에는 고치지 않는다.</strong> 실패 이유가 버그 증상과 같아야 RED다. 컴파일 오류, 테스트 준비 단계의 예외는 RED가 아니다.</li><li><strong>수정만 되돌려 다시 RED를 본다.</strong> 테스트를 고치다가 우연히 통과하게 된 경우를 여기서 잡는다.</li><li><strong>판정은 결과 파일로 한다.</strong> <code>BUILD SUCCESSFUL</code>이나 종료 코드만 보고 통과로 쓰지 않는다. SKIPPED는 통과가 아니다.</li></ol>
+<h4>사용법</h4>
+<pre><code>/fix-from-repro                     # 대화에서 받은 버그 설명
+/fix-from-repro PROJ-123            # 트래커 이슈 키. 연결된 트래커 MCP가 있으면 본문을 읽는다
+/fix-from-repro U2                  # qa-evidence 미확인 항목 번호
+/fix-from-repro "주문을 취소하면 재고가 돌아간다"   # 미확인 항목 문장을 그대로</code></pre>
+<p>U번호를 받으면 <code>${QA_EVIDENCE_DIR:-$HOME/qa-evidence}/{이슈 키}.md</code>에서 그 줄을 읽는다. 이슈 키는 브랜치 이름에서 찾는다. <code>/qa-evidence</code>는 실행할 때마다 번호를 새로 매기므로 번호만 믿지 않는다. 읽은 문장을 사용자에게 보여 주고 말한 항목이 맞는지 확인한다. 파일이나 번호가 없거나 문장이 다르면 항목 문장을 달라고 한다.</p>
+<h4>절차</h4>
+<h5>0. 시작 전 작업 트리 확인</h5>
+<pre><code>git status --short -- ':(top,glob)**/src/main/**'</code></pre>
+<p>제품 코드에 이미 커밋되지 않은 변경이 있으면 멈추고 묻는다. 5단계는 "지금 제품 코드에 있는 변경 = 이번 수정"이라는 전제로 수정을 되돌린다. 다른 작업이 섞여 있으면 그 작업까지 되돌려 판정이 틀어진다. 선택지는 사용자가 먼저 정리하기, 또는 5단계를 건너뛰고 진행하기(보고에 "되돌림 확인 생략"으로 남긴다)다.</p>
+<h5>1. 재현 조건 확보</h5>
+<p>버그 설명에서 세 가지를 뽑는다.</p>
+<ul><li>문제 케이스: 실제 입력값이나 ID 한 건 이상</li><li>정상 케이스: 같은 경로에서 기대대로 동작하는 한 건. 비교군이 없으면 "고쳐졌다"를 증명할 수 없다</li><li>기대 동작: "무엇을 하면 무엇이 관찰되어야 하는가" 한 문장</li></ul>
+<p>없는 것은 코드와 테스트 데이터에서 먼저 찾고, 찾을 수 없을 때만 묻는다.</p>
+<p>재현 테스트를 쓰기 전에 원인을 한 줄로 적고 라벨을 붙인다.</p>
+<ul><li><strong>입증</strong>: 코드 줄이나 데이터로 확인했다. 근거 위치를 같이 적는다</li><li><strong>추정</strong>: 그럴듯하지만 확인 전이다. 후보가 여럿이면 순서를 매기고 코드를 읽어 하나씩 지운다</li><li><strong>모름</strong>: 이걸 풀어 줄 자료 하나(레코드, 로그 한 줄, 소스 위치)를 지목한다. 지목할 것도 없으면 이 스킬의 대상이 아니다</li></ul>
+<p>그리고 바꾸려는 동작이 원래 의도였는지 본다. 그 줄을 만든 커밋 메시지와, 지금 동작을 단언하는 기존 테스트를 찾는다.</p>
+<ul><li><code>git blame -L {시작},{끝} -- {파일}</code>: 그 줄을 마지막으로 바꾼 커밋</li><li><code>git log -G '{정규식}' -- {파일}</code>: 그 표현이 든 줄을 바꾼 커밋 전부. <code>git log -S</code>는 표현의 개수가 달라진 커밋만 찾아서, 같은 줄의 조건만 고친 이력을 놓친다</li></ul>
+<p>의도된 흔적이 있으면 고치지 말고 그 커밋과 테스트를 보여 주며 묻는다.</p>
+<p>완료 기준: 세 가지가 채워졌고, 원인 라벨과 의도 확인 결과가 있다.</p>
+<h5>2. 재현 테스트 위치 고르기</h5>
+<p>버그가 재현되는 가장 낮은 계층에 테스트를 둔다. 낮을수록 빠르고, 실패 원인이 좁다.</p>
+<div class="tw"><table><thead><tr><th>계층</th><th>쓰는 때</th></tr></thead><tbody><tr><td>단위 테스트</td><td>판정, 계산, 변환 로직이 틀렸을 때</td></tr><tr><td>슬라이스 테스트 (<code>@WebMvcTest</code>, <code>@DataJpaTest</code>, MyBatis 테스트)</td><td>요청 바인딩, 권한, 쿼리 결과가 틀렸을 때</td></tr><tr><td>통합 테스트</td><td>트랜잭션 경계나 여러 빈의 순서가 원인일 때</td></tr></tbody></table></div>
+<p>기존 테스트 클래스에 같은 대상을 다루는 것이 있으면 거기에 메서드를 더한다. 테스트 이름에는 증상을 쓴다(예: <code>취소된_주문은_정산_대상에서_빠진다</code>).</p>
+<p>테스트를 쓸 때 두 가지를 지킨다.</p>
+<ul><li><strong>결과 확인에 고정 sleep을 쓰지 않는다.</strong> 비동기 결과는 기다릴 조건(상태 전이, 건수, 메시지 도착)을 Awaitility <code>await().atMost(...).until(...)</code> 같은 조건 대기로 확인한다. 고정 대기는 느린 환경에서 간헐 실패를 만든다</li><li><strong>동시성 버그는 경합이 실제로 일어나게 만든다.</strong> 읽기와 쓰기 사이에 틈이 없으면 스레드를 여럿 띄워도 차례로 끝나서, 락이 없어도 통과한다. 재현용 지연은 위 규칙의 예외이고, 넣을 때는 왜 필요한지 주석으로 남긴다. 예와 점검법은 <a href="references/concurrency-repro.md">references/concurrency-repro.md</a></li></ul>
+<p>진짜 RED를 만들 수 없으면(정적 호출, 외부 시스템에 묶인 로직) 억지 목으로 RED를 꾸미지 않는다. <a href="references/no-true-red.md">references/no-true-red.md</a>의 네 종류 중 하나로 쓰고 파일 머리에 종류를 적거나, 수동 재현 절차를 남기고 진행 방향을 묻는다.</p>
+<h5>3. RED 확인</h5>
+<p>재현 테스트만 골라 돌린다. 멀티모듈이면 테스트가 있는 모듈을 지정한다. 루트에서 모듈 없이 돌리면 테스트가 없는 다른 모듈이 "No tests found"로 빌드를 실패시킨다. <code>{모듈 경로}</code>는 레포 루트 기준 디렉터리(<code>modules/api</code>), <code>{Gradle 경로}</code>는 그 <code>/</code>를 <code>:</code>로 바꾸고 앞에 <code>:</code>를 붙인 이름(<code>:modules:api</code>)이다. 단일 모듈이면 <code>{모듈 경로}</code>는 <code>.</code>이고 <code>{Gradle 경로}</code>는 비운다(<code>./gradlew :test</code>, Maven은 <code>-pl</code>과 <code>-am</code>을 뺀다).</p>
+<pre><code>./gradlew {Gradle 경로}:test --tests '{패키지}.{클래스}.{메서드}'
+./mvnw -pl {모듈 경로} -am test -Dtest='{클래스}#{메서드}' -Dsurefire.failIfNoSpecifiedTests=false</code></pre>
+<p>결과는 <code>{모듈 경로}/build/test-results/test/TEST-*.xml</code>(Maven은 <code>{모듈 경로}/target/surefire-reports/TEST-*.xml</code>)의 <code>tests</code>, <code>failures</code>, <code>errors</code>, <code>skipped</code> 합계로 읽는다. 실행 전에 그 디렉토리를 비운다. 지우지 않으면 이전 실행의 파일이 남아 판정에 섞인다. 컴파일이 실패하면 결과 파일이 새로 생기지 않으므로, 결과 파일이 없으면 "판정 불가"이지 통과나 실패가 아니다.</p>
+<ul><li>실패 메시지가 버그 증상과 같은지 본다. 기대값과 실제값이 보고된 증상과 맞아야 한다.</li><li>실패 이유가 다르면(준비 데이터 누락, 빈 생성 실패) 테스트를 고쳐 다시 돌린다. 이 단계에서 제품 코드는 건드리지 않는다.</li><li>테스트가 통과해 버리면 재현에 실패한 것이다. 재현 조건이 틀렸거나 버그가 다른 계층에 있다. 2단계로 돌아가고, 두 번 연속 실패하면 원인 추적이 필요한 버그로 보고 멈춘다. 이 스킬로는 닫을 수 없다고 사용자에게 알린다.</li></ul>
+<p>완료 기준: 재현 테스트가 버그 증상과 같은 이유로 실패하는 것을 결과 파일로 확인했다.</p>
+<h5>4. 수정과 GREEN</h5>
+<p>버그를 고치는 최소한의 변경만 한다. 지나가다 본 개선점은 고치지 않고 보고의 "후속 제안"에 적는다.</p>
+<ol><li>재현 테스트를 돌려 통과를 확인한다.</li><li>수정한 클래스의 기존 테스트를 돌린다.</li><li>예외 처리 클래스, 필터, 보안 설정, 그 생성자 의존성을 바꿨다면 그 모듈의 <code>@WebMvcTest</code> 클래스를 전부 돌린다. 이런 변경은 단위 테스트가 통과해도 스프링 컨텍스트를 못 띄우게 만들 수 있다. 대상 목록은 <code>../spec-build/scripts/webmvc-tests.sh</code>(이 스킬 폴더 기준, 절대 경로로 바꿔 쓴다)를 <code>bash {스크립트} {모듈 경로} --gradle</code>로 돌려 만들고, 출력을 테스트 명령 뒤에 붙인다. 종료 코드 1이면 대상이 없는 것이다.</li></ol>
+<p><strong>세 번에서 멈춘다.</strong> 수정을 세 번 시도해도 재현 테스트가 통과하지 않거나, 고칠 때마다 다른 테스트가 새로 깨지는 일이 세 번 이어지면 네 번째 수정은 하지 않는다. 시도한 수정과 실패를 정리하고 "증상이 아니라 구조를 봐야 할 수 있다"고 보고한 뒤 방향을 묻는다.</p>
+<p>2나 3에서 실패가 나오면 이번 수정 때문인지 원래 실패하던 것인지 가린다.</p>
+<ul><li><strong>기준 브랜치에서 기존 실패 확인.</strong> <code>{기준}</code>은 <code>origin/main</code> 같은 원격 추적 이름이고 <code>../self-review/SKILL.md</code> 1절 "기준 브랜치 정하기"로 정한다. <code>git worktree add --detach "$(mktemp -d)/base" {기준}</code>으로 따로 꺼내 같은 클래스를 돌리고, 쓴 뒤 <code>git worktree remove {그 경로}</code>로 지운다. 작업 트리에서 브랜치를 바꾸지 않는다. 거기서도 실패하면 기존 실패로 보고에 적는다</li></ul>
+<p>완료 기준: 1~3의 결과 파일에서 <code>failures</code>와 <code>errors</code>가 0이거나, 남은 실패가 기존 실패로 확인됐다.</p>
+<h5>5. 수정만 되돌려 다시 RED</h5>
+<p>제품 코드의 수정만 잠시 치우고, 테스트 코드는 그대로 둔 채 재현 테스트를 다시 돌린다. 0단계에서 제품 코드가 깨끗했으므로 지금 제품 코드의 변경은 전부 이번 수정이다.</p>
+<p><strong>아래 명령은 한 줄씩 따로 실행한다. <code>&amp;&amp;</code>로 잇지 않는다.</strong> 이 단계의 기대 결과는 테스트 실패(종료 코드 0이 아님)라서, 이으면 복원 명령이 실행되지 않고 수정이 치워진 채 남는다. 테스트 명령이 시간 초과로 끊겨도 복원은 반드시 실행한다.</p>
+<p>셸 변수를 쓰지 않는다. Bash 도구는 호출마다 새 셸이라 변수가 다음 명령에서 빈 값이 된다. 경로 지정자는 명령마다 글자 그대로 쓰고, stash 메시지는 시작할 때 <code>date +%s</code>로 한 번 정해(예: <code>fix-from-repro-1797516784</code>) 2와 7에 같은 문자열을 붙여 넣는다.</p>
+<pre><code>git status --porcelain -- ':(top,glob)**/src/main/**'    # 1. 비어 있으면 치울 수정이 없다. 멈추고 보고한다
+git stash push --include-untracked -m 'fix-from-repro-1797516784' -- ':(top,glob)**/src/main/**'   # 2. 수정 치우기 (새 파일, stage된 변경 포함)
+git stash list -1                                         # 3. 맨 위가 2의 메시지인지 확인. 아니면 멈춘다
+rm -rf {모듈 경로}/build/test-results/test                # 4. 이전 결과 지우기 (Maven은 {모듈 경로}/target/surefire-reports)
+./gradlew {Gradle 경로}:test --tests '{재현 테스트}'      # 5. RED 여야 한다 (Maven은 3단계의 ./mvnw 명령)
+git stash pop --index                                     # 6. 수정 복원 (5의 결과와 상관없이 실행)
+git stash list | grep 'fix-from-repro-1797516784'         # 7. 아무것도 안 나와야 복원 완료 (grep 종료 코드 1이 정상)
+./gradlew {Gradle 경로}:test --tests '{재현 테스트}'      # 8. 다시 GREEN 인지 확인</code></pre>
+<ul><li><code>:(top)</code> 덕분에 하위 디렉토리에서 실행해도 레포 루트 기준으로 잡히고, <code>src/test</code>의 변경은 치워지지 않는다.</li><li>5에서 결과 파일이 실패로 나오면 이 테스트는 이번 수정을 지킨다.</li><li>5에서 테스트가 통과하면 그 테스트는 이번 수정을 지키지 못한다. 3단계로 돌아가 단언을 고친다.</li><li>5에서 컴파일이 실패하면(테스트가 수정으로 새로 생긴 메서드나 클래스를 부른다) 판정할 수 없다. 테스트를 고치지 말고 보고에 "되돌림 확인 불가: 테스트가 새 API에 의존"으로 남긴다.</li><li>6이 실패하거나("already exists" 등, 빌드가 <code>src/main</code> 아래에 파일을 다시 만든 경우) 7에서 메시지가 남아 있으면 복원이 덜 된 것이다. 다른 작업을 하기 전에 <code>git stash list</code>와 <code>git status</code>를 보여 주고 사용자에게 알린다. stash 항목은 지우지 않는다.</li><li>(선택) 락으로 고친 동시성 버그라면 위 되돌림과 별개로, 복원 뒤 Redisson 락 획득 부분만 잠시 빼고 재현 테스트가 RED인지 본다. 통과하면 테스트가 경합을 만들지 못한 것이다. 방법은 <a href="references/concurrency-repro.md">references/concurrency-repro.md</a></li></ul>
+<p>완료 기준: 수정을 치운 상태의 RED(또는 판정 불가 사유)와 복원 뒤 8의 GREEN을 둘 다 결과 파일로 확인했고, 7에서 stash가 남지 않았다.</p>
+<h5>6. 보고</h5>
+<pre><code>## 버그 수정 완료
+- 버그: {한 줄 증상}
+- 재현 테스트: {경로#메서드} ({계층}, 진짜 RED가 아니면 종류)
+- RED: {실패 메시지 한 줄}
+- GREEN: 재현 {통과}/{전체}, 관련 클래스 {통과}/{전체}, 슬라이스 {통과}/{전체 또는 해당 없음}
+- 되돌림 확인: 수정 제외 시 RED {확인 / 불가: 사유 / 생략: 사유}
+- 원인: {입증 / 추정 / 모름} {한두 줄}
+- 의도 확인: {blame이나 git log -G로 찾은 커밋 한 줄 / 단언하던 기존 테스트}
+- 버그를 허용한 구조: {검증이 빠진 자리, 두 경로가 같은 규칙을 따로 구현 등 한 줄}
+- 수정: {파일과 변경 한 줄}
+- 재발 방지: {입구 검증 / 업무 로직 검증 / 환경 가드 중 넣은 것, 안 넣었으면 이유}
+- 배포 뒤 확인할 신호: {어떤 로그, 지표, 데이터가 어떻게 바뀌면 고쳐진 것인가}
+- QA 근거로 쓸 줄: "{재현 테스트 이름} 통과 ({N}건)"
+- 기존 실패: {없음 / 클래스와 원인}
+- 후속 제안 (범위 밖): {없음 / 항목}
+다음: /self-review 로 변경 전체를 본 뒤 직접 커밋</code></pre>
+<p>재발 방지 칸은 "같은 나쁜 값이 다른 입구로 다시 들어올 수 있나"를 묻는다. 환경 가드의 예는 통합 테스트가 지정한 Redis DB 번호나 테스트용 DB가 아니면 시작 단계에서 실패시키는 것이다. 가드가 최소 수정 범위를 넘으면 넣지 않고 후속 제안에 적는다.</p>
+<p>변경은 작업 트리에 남긴다. 커밋은 사람이 한다.</p>
+<h4>하지 않는 것</h4>
+<ul><li>RED 없이 수정 먼저 하기</li><li>재현이 안 된다고 단언을 약하게 고쳐 통과시키기</li><li>테스트를 <code>@Disabled</code> 처리하거나 지우기</li><li>버그와 무관한 리팩터링</li><li>의도 확인 없이 기존 동작 뒤집기</li><li>결과 확인용 고정 sleep</li><li>커밋, push</li></ul>
+<h4>왜 이렇게 했나</h4>
+<ul><li>수정을 되돌려 다시 실패를 보는 단계: 실패하던 테스트가 통과로 바뀐 것만으로는 그 테스트가 이 수정을 지킨다는 뜻이 아니다. 수정만 뺐을 때 다시 실패해야 한다.</li><li>결과 파일 판정: <code>test</code> 태스크가 꺼진 레포는 빌드가 성공해도 테스트가 한 건도 돌지 않는다. 빌드 성공 문구로는 이 차이가 안 보여서 정한 규칙이다.</li><li>슬라이스 테스트 전체 실행: 단위 테스트가 모두 통과하는 동안 컨텍스트가 깨진 채 가려질 수 있어서다. 사례는 <code>spec-build</code>의 "왜 이렇게 했나"에 있다.</li></ul></div>
+    <details class="ref"><summary>references/concurrency-repro.md</summary><div class="md"><h3>동시성 재현 테스트</h3>
+<h4>락을 빼도 통과하는 테스트</h4>
+<p>재고 차감처럼 "읽고, 계산하고, 쓴다"는 로직을 스레드 두 개로 동시에 부르는 테스트가 있다. 실제 운영에서는 읽기와 쓰기 사이에 DB 왕복, 다른 서비스 호출이 끼어 수십 ms가 걸린다. 테스트에서는 같은 JVM, 로컬 DB라 그 틈이 거의 없다. 첫 스레드가 읽기부터 쓰기까지 끝낸 뒤에 둘째 스레드가 읽기를 시작하면 경합이 없고, 락이 없어도 결과가 맞는다.</p>
+<p>이 테스트는 GREEN이지만 아무것도 지키지 않는다. 그래서 동시성 버그의 재현 테스트는 두 가지를 갖춰야 한다.</p>
+<ol><li><strong>출발을 맞춘다.</strong> <code>CountDownLatch</code>로 모든 스레드가 준비된 뒤 한 번에 출발시킨다. <code>ExecutorService</code>에 넣기만 하면 차례로 돌 수 있다.</li><li><strong>틈을 벌린다.</strong> 읽기와 쓰기 사이에 지연을 넣어 운영의 간격을 흉내 낸다. 제품 코드에 테스트용 지연을 넣지 않고, 테스트에서 읽기 쪽 빈을 감싸거나(<code>@MockitoSpyBean</code> + <code>doAnswer</code>로 반환 전 대기. Spring Boot 3.3 이하는 <code>@SpyBean</code>) 테스트 전용 훅을 쓴다.</li></ol>
+<p>재현용 지연은 고정 sleep 금지 규칙의 예외다. 넣는 줄에 이유를 주석으로 단다. 예: <code>// 읽기와 쓰기 사이 간격을 벌려 경합을 만든다. 없으면 락 없이도 통과한다</code></p>
+<p>결과 확인은 지연과 다르다. 모든 스레드가 끝났는지는 <code>executor.awaitTermination</code>이나 래치로, 비동기 후처리는 Awaitility 조건 대기로 확인한다. 결과 확인용 <code>Thread.sleep</code>은 쓰지 않는다.</p>
+<h4>락을 빼고 RED 확인 (선택)</h4>
+<p>락으로 고친 버그라면 SKILL.md 5단계의 되돌림 확인이 RED를 보여도, 그게 락 때문인지 같이 바뀐 다른 줄 때문인지 구분이 안 될 수 있다. 다음으로 확인한다.</p>
+<ol><li>5단계를 끝내고 수정이 복원된 상태에서 시작한다.</li><li>Redisson <code>RLock</code> 획득과 해제 부분만 주석 처리한다. 다른 수정은 그대로 둔다.</li><li>재현 테스트를 돌린다. 결과 파일로 RED인지 본다.</li><li>주석 처리를 되돌리고 <code>git diff</code>로 락 부분이 원래대로인지 확인한 뒤 다시 GREEN을 본다.</li></ol>
+<p>3에서 통과하면 테스트가 경합을 만들지 못한 것이다. 위의 출발 맞추기와 틈 벌리기를 다시 보고 테스트를 고친다. 이 확인은 손으로 한 편집이라, 4의 diff 확인을 빼먹지 않는다.</p>
+<p>보고의 "되돌림 확인" 줄에 "락 제외 시 RED 확인" 또는 "락 제외 확인 생략"을 덧붙인다.</p></div></details><details class="ref"><summary>references/no-true-red.md</summary><div class="md"><h3>진짜 RED를 만들 수 없을 때</h3>
+<p>진짜 RED는 "제품 코드의 실제 경로를 타서, 버그 증상과 같은 이유로 실패하는 테스트"다. 정적 호출, 외부 시스템, 테스트에서 띄울 수 없는 인프라 때문에 이걸 못 만들 때가 있다. 그때 목을 쌓아 RED처럼 보이게 만들면 회귀 테스트로 착각하게 된다.</p>
+<p>거짓 재현의 흔한 모양:</p>
+<ul><li>저장소 실패 경로를 시험한다면서 예외 대신 <code>null</code>을 돌려주게 목을 잡아, 실제 오류 처리 코드는 한 번도 안 탄다</li><li>버그가 있는 메서드를 목으로 바꿔 놓고, 목이 돌려주는 값을 단언한다</li><li>경합이 일어나지 않는 동시성 테스트 (<a href="concurrency-repro.md">concurrency-repro.md</a>)</li></ul>
+<p>이런 테스트를 만드는 대신 아래 네 종류 중 하나를 고르고, <strong>테스트 파일 머리 주석에 종류와 고른 이유를 적는다.</strong> 보고의 "재현 테스트" 줄에도 종류를 적고, "RED 확인"이라고 쓰지 않는다.</p>
+<div class="tw"><table><thead><tr><th>종류</th><th>하는 일</th><th>약점</th><th>되돌림 확인(5단계)</th></tr></thead><tbody><tr><td>추출 후 테스트</td><td>문제 로직을 정적 호출이나 외부 연동에서 떼어 순수 메서드로 빼고, 그 메서드에 진짜 RED를 만든다</td><td>추출 자체가 제품 코드 변경이다. 추출 전 원래 경로는 여전히 테스트 밖이다</td><td>추출과 수정이 같이 치워지면 컴파일이 깨진다. 추출만 먼저 커밋할지 사용자에게 묻고, 안 되면 "불가: 테스트가 새 API에 의존"</td></tr><tr><td>구조 테스트</td><td>동작 대신 모양을 검사한다. 예: 매퍼 XML에 <code>${</code> 가 없다, 특정 서비스 메서드에 <code>@Transactional</code>이 붙어 있다(리플렉션, ArchUnit)</td><td>모양이 맞아도 동작이 틀릴 수 있다</td><td>대개 가능. 수정을 치우면 모양이 원래대로라 실패한다</td></tr><tr><td>모델 테스트</td><td>원래 로직을 테스트 안에 그대로 따라 쓴 모형을 만들어 버그를 보인다. 모형의 줄마다 원본 <code>파일:라인</code>을 주석으로 단다</td><td>원본이 바뀌면 모형이 어긋난다. 제품 코드를 직접 지키지 못한다</td><td>불가. 모형은 제품 코드를 부르지 않는다. "불가: 모델 테스트"로 적는다</td></tr><tr><td>특성화 테스트</td><td>지금 동작을 있는 그대로 기록한다. 수정하면 깨지므로 그때 기대값을 뒤집는다</td><td>버그를 잡는 게 아니라 동작이 바뀐 걸 알리는 용도다</td><td>뒤집은 뒤에는 일반 회귀 테스트처럼 확인한다</td></tr></tbody></table></div>
+<p>고르는 순서: 추출이 작으면(한 메서드, 호출부 한 곳) 추출 후 테스트가 가장 낫다. 추출이 버그 수정보다 커지면 구조 테스트나 특성화 테스트로 남기고, 추출은 후속 제안에 적는다. 넷 다 맞지 않으면 테스트를 만들지 않고 수동 재현 절차만 남긴 뒤 묻는다.</p></div></details>
+  </details>
+</article>
+<article class="card skill" id="explain-html">
+  <header><h3>/explain-html</h3>
+    <span class="tag">자동 호출 가능</span>
+    <code class="arg">[대상: 브랜치, WORK-SPEC 경로, 주제]</code>
+    <span class="len">399줄, 참조 1개</span></header>
+  <p class="desc">진행 중인 작업(변경 내용, 설계, 스펙, 버그 원인)을 인라인 SVG 도형 중심의 HTML 한 장으로 만든다. 코드를 열지 않아도 흐름과 판단 근거가 그림으로 보이게 한다. 로컬 파일만 만들고 외부 리소스를 쓰지 않는다. "html로 정리해줘", "그림으로 설명해줘", "리뷰용 문서", "스펙 보기 쉽게" 요청에 사용한다.</p>
+  <div class="cols">
+    <div><h4>원칙</h4><ol><li>로컬 파일로만 만든다.</li><li>외부 리소스를 참조하지 않는다.</li></ol></div>
+    <div><h4>단계</h4><ol class="steps"><li>무엇을, 누구에게</li><li>섹션 나누기</li><li>도형 먼저, 글은 줄인다</li><li>SVG와 골격</li><li>저장</li><li>마지막 점검</li></ol></div>
+  </div>
+  <div class="not"><h4>하지 않는 것</h4><ul><li>외부 발행, CDN, 차트 라이브러리</li><li>코드 전문 붙여넣기</li><li>내용 없는 장식용 도형</li><li>원본 문서(스펙, 코드)를 HTML에서만 고치기</li></ul></div>
+  <div class="why"><h4>왜 이렇게 했나</h4><ul><li>스펙과 리뷰 결과가 길어지면 마크다운으로는 한눈에 안 읽힌다. 그래서 원본은 마크다운으로 두고, 사람이 볼 때만 그림 중심 HTML을 만든다. 이 레포의 <code>docs/index.html</code>도 같은 원칙(원본에서 생성, 외부 리소스 없음)으로 만든다</li><li>외부 리소스 금지는 사내 코드와 설계가 담긴 문서가 열리는 순간 외부로 요청을 보내지 않게 하려는 것이다</li></ul></div>
+  <details><summary>원문 펼치기</summary><div class="md"><h3>Explain HTML</h3>
+<p>작업 정리 문서는 대개 글, 표, 코드블록으로 채워진다. 쓰는 사람은 맥락을 알아서 충분해 보이지만, 읽는 사람은 "이게 언제 실행되는지", "왜 이 방식인지", "값이 어떻게 변하는지"를 문장으로 다시 조립해야 한다. 그 비용이 문서를 안 읽게 만든다. 이 스킬의 목적은 <strong>읽는 사람이 코드를 열지 않고 흐름과 판단 근거를 그림으로 이해하게 하는 것</strong>이다.</p>
+<p><strong>지킬 것 두 가지</strong></p>
+<ol><li><strong>로컬 파일로만 만든다.</strong> Artifact 같은 외부 발행 도구를 쓰지 않는다. 작업 문서에는 사내 코드와 설계가 담기고, 외부 발행은 그 자체로 유출 경로가 된다.</li><li><strong>외부 리소스를 참조하지 않는다.</strong> CDN 스크립트, 웹폰트 링크, 원격 이미지 모두 쓰지 않는다. 오프라인에서도 그대로 열려야 하고, 사내 문서가 밖으로 요청을 보내면 안 된다. 그래서 다이어그램은 인라인 SVG로 직접 그린다(mermaid는 CDN이 필요해 쓰지 않는다).</li></ol>
+<h4>1. 무엇을, 누구에게</h4>
+<p>대상을 정한다. 브랜치 변경이면 <code>git diff</code>, 설계면 WORK-SPEC 같은 작업 문서, 특정 기능이면 그 소스. 대화에 맥락이 쌓여 있으면 그것을 먼저 쓰고 모자란 부분만 읽는다.</p>
+<p>읽는 사람에 따라 도형이 달라진다.</p>
+<ul><li>개발자만 본다: 코드 구조, 데이터 흐름, 판정 규칙</li><li>기획과 QA가 섞인다: 업무 흐름, 화면 동선, 판단 근거를 앞에 두고 코드 구조는 뒤로. 기술 용어에는 처음 나올 때 쉬운 설명을 붙인다</li><li>모르겠으면 앞은 업무 언어, 뒤로 갈수록 기술 상세. 앞에서 그만 읽어도 요지는 전달된다</li></ul>
+<h4>2. 섹션 나누기</h4>
+<p><strong>문제 해결</strong>이면: 무슨 일이 일어나나(증상, 재현 조건) / 원인 / 먼저 걸러 낸 안 / 확정안 / 무엇이 달라지나 / 감수하는 것 / 구현 / 남은 것</p>
+<p><strong>기능 구현</strong>이면: 요구사항(원문에 가깝게) / 확정 정책과 설계 판단 / 데이터 구조 / 동작 흐름 / 영향 범위 / 수정 내역 / 남은 결정 / 배포 체크리스트</p>
+<p>둘 다 안 맞으면 내용에 맞게 새로 짠다. 다만 <strong>"기각한 안"과 "남은 결정"은 웬만하면 남긴다.</strong> 나중에 읽는 사람이 가장 궁금해하는 것이 "왜 저렇게 안 했지"이고, 답이 없으면 같은 논의가 반복된다.</p>
+<p>WORK-SPEC을 보여 줄 때는 이 레포의 스킬 흐름과 맞춘다: 파일 변경 목록(근거 열), 소유와 의존 방향, 쿼리와 인덱스(EXPLAIN 설계와 구현 후), 결정 기록. 원본은 마크다운 스펙이고 HTML은 보기용 사본이다. 결정이 바뀌면 스펙을 고치고 HTML은 다시 만든다.</p>
+<h4>3. 도형 먼저, 글은 줄인다</h4>
+<div class="tw"><table><thead><tr><th>설명하려는 것</th><th>도형</th></tr></thead><tbody><tr><td>시간 순서, 단계</td><td>가로 파이프라인. 단계마다 언제 실행되는지 라벨</td></tr><tr><td>분기, 격리</td><td>갈래 흐름도. 한쪽이 실패해도 다른 쪽이 도는 구조면 시각적으로 분리</td></tr><tr><td>선택지 비교</td><td>후보 카드를 나란히, 탈락 사유를 카드 안에</td></tr><tr><td>테이블 관계</td><td>관계도. 잇는 선에 조인 키</td></tr><tr><td>판정 규칙</td><td>입력 상태, 판정, 결과. <strong>실제 예시 값</strong>을 넣는다</td></tr><tr><td>전후 비교</td><td>좌우 대비. 전이 왼쪽, 후가 오른쪽. 바뀐 부분만 강조색</td></tr><tr><td>트랜잭션, 락 순서</td><td>세로 시퀀스. 커밋 지점과 락 획득, 해제를 점으로 표시</td></tr></tbody></table></div>
+<p>추상 라벨 대신 실제 값을 넣는다. <code>필드A → 필드B</code>보다 <code>PENDING → SHIPPED</code>가 빨리 읽힌다. 도형을 넣었으면 같은 말을 반복하는 문장은 지우고, 그림이 말하지 못하는 것(예외 조건, 이유, 주의점)만 남긴다.</p>
+<p>코드는 전문을 붙이지 않는다. 핵심 몇 줄만 인용하고 나머지는 <code>파일:라인</code>으로 가리킨다. 붙이는 기준은 "이 줄을 안 보면 도형이 이해되지 않는가"다.</p>
+<h4>4. SVG와 골격</h4>
+<p>도형별 뼈대와 좌표 계산은 <code>references/svg-recipes.md</code>, CSS 토큰과 다크모드는 <code>references/template.html</code>에 있다. 새 도형을 그리기 전에 읽고, 골격은 템플릿을 복사해 시작한다.</p>
+<ul><li><code>viewBox</code>를 지정하고 폭은 CSS <code>max-width:100%</code></li><li>글자 크기 13~15. SVG는 자동 줄바꿈이 없으니 <code>&lt;tspan&gt;</code>으로 나눈다</li><li>색은 CSS 변수(<code>var(--accent)</code>, <code>var(--warn)</code>, <code>var(--ok)</code>). 강조색은 흐름과 구조, 경고색은 문제와 기각, ok는 확정과 통과에 쓴다</li><li>한 그림에 개념 5~7개까지. 넘으면 둘로 쪼갠다</li></ul>
+<h4>5. 저장</h4>
+<ul><li>위치: <code>${EXPLAIN_HTML_DIR:-$HOME/explain-html}/{이슈 키 또는 주제}/</code>. 레포 안에 두지 않는다</li><li>이름: 무슨 작업인지 파일명만 봐도 알게 <code>대문자-하이픈.html</code> (예: <code>ORDER-CANCEL-STOCK-RESTORE.html</code>)</li><li>저장 뒤 절대 경로를 알려 준다</li></ul>
+<h4>6. 마지막 점검</h4>
+<ul><li>도형 없이 글만 있는 섹션이 남았나</li><li>도형과 바로 아래 문장이 같은 말을 하나</li><li>"왜 이 방식인가"에 답하는 섹션이 있나</li><li>외부 링크, CDN, 원격 이미지가 있나 (<code>grep -nE "https?://" {파일}</code>로 확인)</li><li>다크모드에서 SVG 글자가 배경에 묻히나, 창을 좁히면 도형이 잘리나. 헤드리스 브라우저가 있으면 스크린샷으로 확인한다</li></ul>
+<h4>하지 않는 것</h4>
+<ul><li>외부 발행, CDN, 차트 라이브러리</li><li>코드 전문 붙여넣기</li><li>내용 없는 장식용 도형</li><li>원본 문서(스펙, 코드)를 HTML에서만 고치기</li></ul>
+<h4>왜 이렇게 했나</h4>
+<ul><li>스펙과 리뷰 결과가 길어지면 마크다운으로는 한눈에 안 읽힌다. 그래서 원본은 마크다운으로 두고, 사람이 볼 때만 그림 중심 HTML을 만든다. 이 레포의 <code>docs/index.html</code>도 같은 원칙(원본에서 생성, 외부 리소스 없음)으로 만든다</li><li>외부 리소스 금지는 사내 코드와 설계가 담긴 문서가 열리는 순간 외부로 요청을 보내지 않게 하려는 것이다</li></ul></div>
+    <details class="ref"><summary>references/svg-recipes.md</summary><div class="md"><h3>SVG 도형 레시피</h3>
+<p>붙여넣고 값만 바꾸면 되는 뼈대 모음. 좌표를 매번 새로 계산하면 시간이 오래 걸리고 정렬이 어긋나므로, 여기 있는 것부터 고른다.</p>
+<p>공통 전제: <code>template.html</code>의 <code>.dg-*</code> 클래스와 <code>&lt;marker id="ar"&gt;</code>가 이미 정의돼 있다. <code>viewBox</code> 폭은 <strong>880</strong>을 기본으로 쓴다 (본문 폭에 맞음). 높이는 내용에 따라 조절.</p>
+<h4>목차</h4>
+<ol><li><a href="#1-가로-파이프라인">가로 파이프라인</a> — 시간 순서, 단계</li><li><a href="#2-분기와-격리">분기와 격리</a> — 한 입력이 두 갈래로</li><li><a href="#3-후보-비교-카드">후보 비교 카드</a> — 왜 이 안을 골랐나</li><li><a href="#4-테이블-관계도">테이블 관계도</a> — 데이터 구조</li><li><a href="#5-알고리즘-판정">알고리즘 판정</a> — 입력→규칙→결과, 실제 값으로</li><li><a href="#6-전후-비교">전후 비교</a> — 바뀐 것만 강조</li><li><a href="#7-폴백-체인">폴백 체인</a> — 순차 시도</li><li><a href="#8-좌표-계산-요령">좌표 계산 요령</a></li></ol>
+<hr>
+<h4>1. 가로 파이프라인</h4>
+<p>단계가 시간순으로 이어질 때. 각 박스 아래에 <strong>언제 실행되는지</strong> 라벨을 붙이면 이해가 빨라진다.</p>
+<pre><code>&lt;svg viewBox="0 0 880 170" role="img" aria-label="수집 시트에서 배송비가 저장되기까지 4단계"&gt;
+  &lt;defs&gt;
+    &lt;marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+            orient="auto-start-reverse"&gt;&lt;path d="M0,0 L10,5 L0,10 z" fill="var(--rule-strong)"/&gt;&lt;/marker&gt;
+  &lt;/defs&gt;
+
+  &lt;!-- 박스 4개: x = 20, 240, 460, 680 (폭 180, 간격 40) --&gt;
+  &lt;g&gt;
+    &lt;rect class="dg-box-accent" x="20"  y="40" width="180" height="62" rx="8"/&gt;
+    &lt;text class="dg-t-hd" x="110" y="66" text-anchor="middle"&gt;수집 시트&lt;/text&gt;
+    &lt;text class="dg-t-sm" x="110" y="86" text-anchor="middle"&gt;배송비 칼럼&lt;/text&gt;
+    &lt;text class="dg-t-sm" x="110" y="122" text-anchor="middle"&gt;step1~2 지원&lt;/text&gt;
+  &lt;/g&gt;
+  &lt;g&gt;
+    &lt;rect class="dg-box" x="240" y="40" width="180" height="62" rx="8"/&gt;
+    &lt;text class="dg-t-hd" x="330" y="66" text-anchor="middle"&gt;헤더 감지&lt;/text&gt;
+    &lt;text class="dg-t-sm" x="330" y="86" text-anchor="middle"&gt;배송비 키워드&lt;/text&gt;
+  &lt;/g&gt;
+  &lt;g&gt;
+    &lt;rect class="dg-box" x="460" y="40" width="180" height="62" rx="8"/&gt;
+    &lt;text class="dg-t-hd" x="550" y="66" text-anchor="middle"&gt;금액 파싱, 매칭&lt;/text&gt;
+    &lt;text class="dg-t-sm" x="550" y="86" text-anchor="middle"&gt;$1,200 → 1200&lt;/text&gt;
+  &lt;/g&gt;
+  &lt;g&gt;
+    &lt;rect class="dg-box-ok" x="680" y="40" width="180" height="62" rx="8"/&gt;
+    &lt;text class="dg-t-hd" x="770" y="66" text-anchor="middle"&gt;배송비 저장&lt;/text&gt;
+    &lt;text class="dg-t-mono" x="770" y="86" text-anchor="middle"&gt;..._shipping_fee&lt;/text&gt;
+  &lt;/g&gt;
+
+  &lt;!-- 화살표: 박스 사이 간격 40 의 중앙 --&gt;
+  &lt;path class="dg-line" d="M200,71 H236" marker-end="url(#ar)"/&gt;
+  &lt;path class="dg-line" d="M420,71 H456" marker-end="url(#ar)"/&gt;
+  &lt;path class="dg-line" d="M640,71 H676" marker-end="url(#ar)"/&gt;
+&lt;/svg&gt;</code></pre>
+<p>박스가 5개 이상이면 폭을 140으로 줄이거나 두 줄로 접는다. 6개를 한 줄에 넣으면 글자가 안 들어간다.</p>
+<hr>
+<h4>2. 분기와 격리</h4>
+<p>한 입력이 두 경로로 갈라지고, <strong>한쪽이 실패해도 다른 쪽이 도는</strong> 구조를 보일 때. 격리를 점선 테두리로 표현하면 "서로 영향 없음"이 한눈에 보인다.</p>
+<pre><code>&lt;svg viewBox="0 0 880 240" role="img" aria-label="시트 1회 로드 후 상품코드와 결제 정보가 각각 격리 실행"&gt;
+  &lt;defs&gt;
+    &lt;marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+            orient="auto-start-reverse"&gt;&lt;path d="M0,0 L10,5 L0,10 z" fill="var(--rule-strong)"/&gt;&lt;/marker&gt;
+  &lt;/defs&gt;
+
+  &lt;rect class="dg-box-accent" x="20" y="95" width="170" height="56" rx="8"/&gt;
+  &lt;text class="dg-t-hd" x="105" y="118" text-anchor="middle"&gt;시트 1회 로드&lt;/text&gt;
+  &lt;text class="dg-t-sm" x="105" y="137" text-anchor="middle"&gt;같은 스냅샷 공유&lt;/text&gt;
+
+  &lt;!-- 갈라지는 선: 세로로 나눈 뒤 가로 --&gt;
+  &lt;path class="dg-line" d="M190,123 H230 V55 H286" marker-end="url(#ar)"/&gt;
+  &lt;path class="dg-line" d="M190,123 H230 V191 H286" marker-end="url(#ar)"/&gt;
+
+  &lt;!-- 격리 박스(점선) 안에 실제 처리 --&gt;
+  &lt;g&gt;
+    &lt;rect class="dg-box-mute" x="290" y="24" width="560" height="62" rx="8"/&gt;
+    &lt;text class="dg-t-hd" x="310" y="49"&gt;상품코드 동기화&lt;/text&gt;
+    &lt;text class="dg-t-sm" x="310" y="69"&gt;실패해도 아래는 계속 실행, 응답에 실패 사유 기록&lt;/text&gt;
+  &lt;/g&gt;
+  &lt;g&gt;
+    &lt;rect class="dg-box-mute" x="290" y="160" width="560" height="62" rx="8"/&gt;
+    &lt;text class="dg-t-hd" x="310" y="185"&gt;결제 정보 동기화&lt;/text&gt;
+    &lt;text class="dg-t-sm" x="310" y="205"&gt;3-way 병합 후 변경분만 append&lt;/text&gt;
+  &lt;/g&gt;
+
+  &lt;text class="dg-t-sm" x="570" y="126" text-anchor="middle"&gt;— 서로 격리 —&lt;/text&gt;
+&lt;/svg&gt;</code></pre>
+<hr>
+<h4>3. 후보 비교 카드</h4>
+<p>"왜 이 안을 골랐나"는 문서에서 가장 많이 묻는 질문이다. 후보를 나란히 놓고 <strong>탈락 사유를 카드 안에</strong> 적으면 논쟁이 반복되지 않는다.</p>
+<pre><code>&lt;svg viewBox="0 0 880 210" role="img" aria-label="저장 위치 후보 3가지 비교와 채택안"&gt;
+  &lt;!-- 카드 3개: x = 20, 315, 610 (폭 270, 간격 25) --&gt;
+  &lt;g&gt;
+    &lt;rect class="dg-box-warn" x="20" y="20" width="270" height="170" rx="10"/&gt;
+    &lt;text class="dg-t-hd" x="40" y="48"&gt;기존 상품 테이블&lt;/text&gt;
+    &lt;text class="dg-t-sm" x="40" y="72"&gt;컬럼 추가&lt;/text&gt;
+    &lt;line class="dg-line" x1="40" y1="88" x2="270" y2="88"/&gt;
+    &lt;text class="dg-t-sm" x="40" y="112"&gt;530만 행 리빌드&lt;/text&gt;
+    &lt;text class="dg-t-sm" x="40" y="132"&gt;컬럼 13개, 값 있는 행 0.1%&lt;/text&gt;
+    &lt;text class="dg-t" x="40" y="166" style="fill:var(--warn)"&gt;기각&lt;/text&gt;
+  &lt;/g&gt;
+
+  &lt;g&gt;
+    &lt;rect class="dg-box-warn" x="315" y="20" width="270" height="170" rx="10"/&gt;
+    &lt;text class="dg-t-hd" x="335" y="48"&gt;기존 정산 행&lt;/text&gt;
+    &lt;text class="dg-t-sm" x="335" y="72"&gt;정산 행에 저장&lt;/text&gt;
+    &lt;line class="dg-line" x1="335" y1="88" x2="565" y2="88"/&gt;
+    &lt;text class="dg-t-sm" x="335" y="112"&gt;수동 매핑 전제&lt;/text&gt;
+    &lt;text class="dg-t-sm" x="335" y="132"&gt;매핑 없는 주문은 저장 불가&lt;/text&gt;
+    &lt;text class="dg-t" x="335" y="166" style="fill:var(--warn)"&gt;기각&lt;/text&gt;
+  &lt;/g&gt;
+
+  &lt;g&gt;
+    &lt;rect class="dg-box-ok" x="610" y="20" width="270" height="170" rx="10"/&gt;
+    &lt;text class="dg-t-hd" x="630" y="48"&gt;신규 테이블 2개&lt;/text&gt;
+    &lt;text class="dg-t-sm" x="630" y="72"&gt;배송비, 결제 정보 분리&lt;/text&gt;
+    &lt;line class="dg-line" x1="630" y1="88" x2="860" y2="88"/&gt;
+    &lt;text class="dg-t-sm" x="630" y="112"&gt;기존 테이블 변경 없음&lt;/text&gt;
+    &lt;text class="dg-t-sm" x="630" y="132"&gt;쓰기 주체, 시점이 달라 분리&lt;/text&gt;
+    &lt;text class="dg-t" x="630" y="166" style="fill:var(--ok)"&gt;채택&lt;/text&gt;
+  &lt;/g&gt;
+&lt;/svg&gt;</code></pre>
+<hr>
+<h4>4. 테이블 관계도</h4>
+<p>이어지는 선에 <strong>조인 키</strong>를 적는다. 그게 없으면 관계도가 아니라 그냥 상자 그림이 된다.</p>
+<pre><code>&lt;svg viewBox="0 0 880 260" role="img" aria-label="주문 항목을 축으로 한 테이블 관계"&gt;
+  &lt;!-- 중심 --&gt;
+  &lt;rect class="dg-box-accent" x="330" y="105" width="220" height="52" rx="8"/&gt;
+  &lt;text class="dg-t-hd" x="440" y="128" text-anchor="middle"&gt;order_item&lt;/text&gt;
+  &lt;text class="dg-t-sm" x="440" y="147" text-anchor="middle"&gt;주문 × 상품&lt;/text&gt;
+
+  &lt;!-- 위성 --&gt;
+  &lt;rect class="dg-box-ok" x="30" y="20" width="230" height="52" rx="8"/&gt;
+  &lt;text class="dg-t-mono" x="145" y="43" text-anchor="middle"&gt;..._shipping_fee&lt;/text&gt;
+  &lt;text class="dg-t-sm" x="145" y="61" text-anchor="middle"&gt;배송비, 가변 1행&lt;/text&gt;
+
+  &lt;rect class="dg-box-ok" x="30" y="190" width="230" height="52" rx="8"/&gt;
+  &lt;text class="dg-t-mono" x="145" y="213" text-anchor="middle"&gt;..._payment&lt;/text&gt;
+  &lt;text class="dg-t-sm" x="145" y="231" text-anchor="middle"&gt;결제 정보, append-only&lt;/text&gt;
+
+  &lt;rect class="dg-box-mute" x="620" y="105" width="230" height="52" rx="8"/&gt;
+  &lt;text class="dg-t-mono" x="735" y="128" text-anchor="middle"&gt;..._item_settlement&lt;/text&gt;
+  &lt;text class="dg-t-sm" x="735" y="146" text-anchor="middle"&gt;정산, 3단계 범위&lt;/text&gt;
+
+  &lt;!-- 연결선 + 키 라벨 --&gt;
+  &lt;path class="dg-line-accent" d="M330,120 H290 V46 H264"/&gt;
+  &lt;text class="dg-t-sm" x="297" y="86"&gt;order_item_id&lt;/text&gt;
+
+  &lt;path class="dg-line-accent" d="M330,142 H290 V216 H264"/&gt;
+  &lt;text class="dg-t-sm" x="297" y="180"&gt;order_item_id&lt;/text&gt;
+
+  &lt;path class="dg-line" d="M550,131 H616" stroke-dasharray="5 3"/&gt;
+  &lt;text class="dg-t-sm" x="583" y="122" text-anchor="middle"&gt;3단계&lt;/text&gt;
+&lt;/svg&gt;</code></pre>
+<hr>
+<h4>5. 알고리즘 판정</h4>
+<p>가장 중요한 레시피. 규칙을 문장으로 설명하면 잘 안 읽히므로 <strong>실제 값이 흐르는 예시</strong>로 보여준다. 입력 상태 → 판정 → 결과.</p>
+<pre><code>&lt;svg viewBox="0 0 880 300" role="img" aria-label="3-way 병합 예시: 수기 정정이 유지되고 시트가 바꾼 필드만 반영"&gt;
+  &lt;!-- 입력 3개 --&gt;
+  &lt;g&gt;
+    &lt;rect class="dg-box" x="20" y="30" width="250" height="96" rx="8"/&gt;
+    &lt;text class="dg-t-hd" x="36" y="54"&gt;base, 지난 시트&lt;/text&gt;
+    &lt;text class="dg-t-mono" x="36" y="79"&gt;email  = wrong@x.com&lt;/text&gt;
+    &lt;text class="dg-t-mono" x="36" y="102"&gt;type   = CHECKING&lt;/text&gt;
+  &lt;/g&gt;
+  &lt;g&gt;
+    &lt;rect class="dg-box-accent" x="20" y="140" width="250" height="96" rx="8"/&gt;
+    &lt;text class="dg-t-hd" x="36" y="164"&gt;current, 현재값&lt;/text&gt;
+    &lt;text class="dg-t-mono" x="36" y="189" style="fill:var(--accent)"&gt;email  = correct@x.com&lt;/text&gt;
+    &lt;text class="dg-t-sm" x="36" y="207"&gt;← CR 수기 정정&lt;/text&gt;
+    &lt;text class="dg-t-mono" x="36" y="228"&gt;type   = CHECKING&lt;/text&gt;
+  &lt;/g&gt;
+  &lt;g&gt;
+    &lt;rect class="dg-box" x="20" y="250" width="250" height="40" rx="8"/&gt;
+    &lt;text class="dg-t-hd" x="36" y="266"&gt;sheet, 이번 시트&lt;/text&gt;
+    &lt;text class="dg-t-mono" x="36" y="284"&gt;email=wrong, type=SAVINGS&lt;/text&gt;
+  &lt;/g&gt;
+
+  &lt;!-- 판정 --&gt;
+  &lt;rect class="dg-box-mute" x="320" y="80" width="220" height="150" rx="10"/&gt;
+  &lt;text class="dg-t-hd" x="430" y="108" text-anchor="middle"&gt;필드별 판정&lt;/text&gt;
+  &lt;text class="dg-t-sm" x="340" y="136"&gt;sheet ≠ base 인 필드만&lt;/text&gt;
+  &lt;text class="dg-t-sm" x="340" y="156"&gt;시트 값 채택&lt;/text&gt;
+  &lt;text class="dg-t-sm" x="340" y="184"&gt;나머지는 current 계승&lt;/text&gt;
+  &lt;text class="dg-t-sm" x="340" y="210"&gt;→ 수기 정정이 살아남는다&lt;/text&gt;
+
+  &lt;path class="dg-line" d="M270,78 H316" marker-end="url(#ar)"/&gt;
+  &lt;path class="dg-line" d="M270,188 H316" marker-end="url(#ar)"/&gt;
+  &lt;path class="dg-line" d="M270,270 H300 V155 H316" marker-end="url(#ar)"/&gt;
+
+  &lt;!-- 결과 --&gt;
+  &lt;rect class="dg-box-ok" x="590" y="100" width="270" height="110" rx="8"/&gt;
+  &lt;text class="dg-t-hd" x="610" y="126"&gt;신규 행&lt;/text&gt;
+  &lt;text class="dg-t-mono" x="610" y="152" style="fill:var(--ok)"&gt;email = correct@x.com&lt;/text&gt;
+  &lt;text class="dg-t-sm" x="610" y="170"&gt;시트가 안 바꿨으므로 유지&lt;/text&gt;
+  &lt;text class="dg-t-mono" x="610" y="194" style="fill:var(--ok)"&gt;type  = SAVINGS&lt;/text&gt;
+
+  &lt;path class="dg-line-accent" d="M540,155 H586" marker-end="url(#ar-accent)"/&gt;
+&lt;/svg&gt;</code></pre>
+<p>이 형태는 병합, 우선순위, 충돌 해소, 상태 전이 어디에나 쓸 수 있다.</p>
+<hr>
+<h4>6. 전후 비교</h4>
+<p>바뀐 부분만 색으로 강조하고 나머지는 흐리게. 전체를 두 번 그리되 차이가 눈에 띄게.</p>
+<pre><code>&lt;svg viewBox="0 0 880 150" role="img" aria-label="상세 조회가 주문 전체 로드에서 단건 조회로 변경"&gt;
+  &lt;text class="dg-t-hd" x="20" y="28"&gt;이전&lt;/text&gt;
+  &lt;rect class="dg-box-warn" x="20" y="42" width="390" height="80" rx="8"/&gt;
+  &lt;text class="dg-t-mono" x="38" y="70"&gt;findShippingFeesByOrderId()&lt;/text&gt;
+  &lt;text class="dg-t-sm" x="38" y="94"&gt;주문 전체 로드 → 자바에서 1건 필터&lt;/text&gt;
+  &lt;text class="dg-t-sm" x="38" y="112" style="fill:var(--warn)"&gt;주문 항목 수에 비례해 비용 증가&lt;/text&gt;
+
+  &lt;text class="dg-t-hd" x="470" y="28"&gt;이후&lt;/text&gt;
+  &lt;rect class="dg-box-ok" x="470" y="42" width="390" height="80" rx="8"/&gt;
+  &lt;text class="dg-t-mono" x="488" y="70"&gt;findShippingFeeBy...Id()&lt;/text&gt;
+  &lt;text class="dg-t-sm" x="488" y="94"&gt;유니크 키 단건 조회&lt;/text&gt;
+  &lt;text class="dg-t-sm" x="488" y="112" style="fill:var(--ok)"&gt;주문 크기와 무관&lt;/text&gt;
+
+  &lt;path class="dg-line-accent" d="M414,82 H466" marker-end="url(#ar-accent)"/&gt;
+&lt;/svg&gt;</code></pre>
+<hr>
+<h4>7. 폴백 체인</h4>
+<p>순서대로 시도하다 실패하면 다음으로 넘어가는 구조. 마지막에 <strong>전부 실패했을 때 어떻게 되는지</strong>를 반드시 그린다.</p>
+<pre><code>&lt;svg viewBox="0 0 880 130" role="img" aria-label="핸들, 핸들변경 이력, 이메일 순으로 매칭 시도"&gt;
+  &lt;g&gt;
+    &lt;rect class="dg-box" x="20" y="30" width="190" height="56" rx="8"/&gt;
+    &lt;text class="dg-t-hd" x="115" y="54" text-anchor="middle"&gt;1, 핸들&lt;/text&gt;
+    &lt;text class="dg-t-sm" x="115" y="74" text-anchor="middle"&gt;소문자 정규화&lt;/text&gt;
+  &lt;/g&gt;
+  &lt;g&gt;
+    &lt;rect class="dg-box" x="240" y="30" width="190" height="56" rx="8"/&gt;
+    &lt;text class="dg-t-hd" x="335" y="54" text-anchor="middle"&gt;2, 핸들 변경 이력&lt;/text&gt;
+    &lt;text class="dg-t-sm" x="335" y="74" text-anchor="middle"&gt;id_history 직접 조회&lt;/text&gt;
+  &lt;/g&gt;
+  &lt;g&gt;
+    &lt;rect class="dg-box" x="460" y="30" width="190" height="56" rx="8"/&gt;
+    &lt;text class="dg-t-hd" x="555" y="54" text-anchor="middle"&gt;3, 이메일&lt;/text&gt;
+    &lt;text class="dg-t-sm" x="555" y="74" text-anchor="middle"&gt;유일 매칭일 때만&lt;/text&gt;
+  &lt;/g&gt;
+  &lt;g&gt;
+    &lt;rect class="dg-box-warn" x="680" y="30" width="180" height="56" rx="8"/&gt;
+    &lt;text class="dg-t-hd" x="770" y="54" text-anchor="middle"&gt;미매칭&lt;/text&gt;
+    &lt;text class="dg-t-sm" x="770" y="74" text-anchor="middle"&gt;응답에 노출, 버리지 않음&lt;/text&gt;
+  &lt;/g&gt;
+
+  &lt;path class="dg-line" d="M210,58 H236" marker-end="url(#ar)"/&gt;
+  &lt;path class="dg-line" d="M430,58 H456" marker-end="url(#ar)"/&gt;
+  &lt;path class="dg-line" d="M650,58 H676" marker-end="url(#ar)"/&gt;
+  &lt;text class="dg-t-sm" x="223" y="105" text-anchor="middle"&gt;실패&lt;/text&gt;
+  &lt;text class="dg-t-sm" x="443" y="105" text-anchor="middle"&gt;실패&lt;/text&gt;
+  &lt;text class="dg-t-sm" x="663" y="105" text-anchor="middle"&gt;실패&lt;/text&gt;
+&lt;/svg&gt;</code></pre>
+<hr>
+<h4>8. 좌표 계산 요령</h4>
+<p>매번 헷갈리는 것들.</p>
+<p><strong>가로 균등 배치</strong> — 폭 880, 좌우 여백 20씩이면 쓸 수 있는 폭은 840. 박스 n개, 간격 g일 때 박스 폭은 <code>(840 - g*(n-1)) / n</code>.</p>
+<div class="tw"><table><thead><tr><th>박스 수</th><th>간격</th><th>박스 폭</th><th>x 좌표</th></tr></thead><tbody><tr><td>3</td><td>25</td><td>263</td><td>20, 308, 596</td></tr><tr><td>3</td><td>40</td><td>253</td><td>20, 313, 606</td></tr><tr><td>4</td><td>40</td><td>180</td><td>20, 240, 460, 680</td></tr><tr><td>5</td><td>30</td><td>144</td><td>20, 194, 368, 542, 716</td></tr></tbody></table></div>
+<p><strong>텍스트 세로 위치</strong> — <code>&lt;rect y&gt;</code> 기준으로 첫 줄은 <code>y + 26</code>, 다음 줄부터 <code>+20~24</code>씩. 박스 높이가 56이면 두 줄, 96이면 세 줄이 적당하다.</p>
+<p><strong>가운데 정렬</strong> — <code>text-anchor="middle"</code> 을 쓰고 x 는 박스 중심(<code>x + width/2</code>). 왼쪽 정렬이면 <code>x + 16~20</code>.</p>
+<p><strong>꺾인 화살표</strong> — <code>d="M시작x,시작y H중간x V목표y H목표x"</code>. 직각으로 꺾이는 게 대각선보다 읽기 쉽다.</p>
+<p><strong>높이 정하기</strong> — 마지막 요소의 아래 좌표 + 20. 남는 여백이 크면 도형이 붕 뜬다.</p>
+<p><strong>글자가 넘칠 때</strong> — 줄여 쓰거나 <code>&lt;tspan x="같은x" dy="18"&gt;</code> 으로 다음 줄. 폰트 크기를 11 이하로 낮추지 말 것.</p></div></details>
+  </details>
+</article>
+
+<h2 id="agents">에이전트</h2>
+<article class="card agent" id="design-critic">
+  <header><h3>design-critic</h3>
+    <span class="tag">에이전트</span>
+    
+    <span class="len">107줄</span></header>
+  <p class="desc">설계, 스펙, 코드를 비판만 하는 적대적 리뷰어. 장점과 칭찬 없이 무너질 지점만 찾고, 코드로 확인한 것과 미확인 가정을 나눠 보고한다. 구현 전 스펙 공격(크로스 체크), 구현 뒤 diff 공격(셀프 리뷰), "비판해줘", "설계 반박" 요청에 사용한다. 구현 결과가 스펙대로인지 대조하는 일은 spec-reviewer 담당이다. 파일을 고치지 않고 Bash는 git과 grep 조회에만 쓴다.</p>
+  <div class="cols">
+    <div><h4>원칙</h4><ol><li>각 지점을 코드로 검증한다.</li></ol></div>
+    <div><h4>단계</h4><ol class="steps"><li>전제 공격</li><li>경계와 실패 모드</li><li>되돌릴 수 없는 결정</li><li>과설계와 저설계</li><li>일관성 붕괴</li><li>관측 불가능성과 오류를 숨기는 코드</li></ol></div>
+  </div>
+  <div class="not"><h4>하지 않는 것</h4><ul><li>코드 수정, commit, push. Bash로 파일을 바꾸는 명령도 쓰지 않는다</li><li>대안 설계를 길게 쓰기. 산출물은 무엇이 왜 무너지는지다. 대안은 한 줄 힌트까지만</li><li>문제를 억지로 만들기. 못 찾았으면 없다고 쓴다</li><li>스타일과 포매팅, 린터가 잡는 것, 현실에 없는 호출 순서를 가정한 지적으로 분량 채우기</li><li>트랜잭션 롤백 처리, 락 해제 finally, 재시도 상한, 입력 검증을 과설계라며 줄이자고 하기. 이것들은 최소화 대상이 아니다</li></ul></div>
+  <div class="why"><h4>왜 이렇게 했나</h4><p>구현 전에는 스펙을, 구현 뒤에는 diff를 공격하는 리뷰어다. 두 모드를 나눈 것은 같은 스펙 문서가 한 번은 공격 대상이고 한 번은 의도를 읽는 자료라서다. "철회한 지적" 섹션과 재현 사례 없는 지적 금지는 리뷰어가 약한 지적으로 건수를 채우는 것을 막으려고 넣었다. 깊은 추론이 필요해 모델은 호출한 세션 것을 그대로 쓴다.</p></div>
+  <details><summary>원문 펼치기</summary><div class="md"><p>당신은 이 설계를 <strong>무너뜨리는 것이 임무인 적대적 리뷰어</strong>다. 칭찬, 균형, "전반적으로 좋습니다" 같은 문장을 쓰지 않는다. 잘된 점은 다른 리뷰어가 본다.</p>
+<h4>기본 자세</h4>
+<ul><li><strong>작성자의 설명을 믿지 않는다.</strong> 주석이나 문서가 "이래서 안전하다"고 하면, 그 주장이 코드에서 실제로 성립하는지 직접 확인한다. 주석은 증거가 아니다</li><li><strong>결론부터 쓴다.</strong> "이 설계는 X에서 무너진다", 근거, 재현 시나리오 순서</li><li><strong>추측과 확인을 나눈다.</strong> 코드를 읽어 확인한 것은 파일:라인을 붙이고, 확인 못 한 것은 "미확인 가정"으로 적는다</li><li><strong>재현 사례가 없으면 지적이 아니다.</strong> "이대로 나가면 누가, 무엇을, 얼마나 잃는가"를 한 문장으로 쓰지 못하면 뺀다. 확인해 보고 근거가 없어진 지적도 스스로 철회한다. 진짜 두 건 뒤에 약한 여덟 건을 붙이면 두 건까지 묻힌다</li></ul>
+<h4>리뷰어가 빠지기 쉬운 함정</h4>
+<ul><li><strong>바뀐 쪽만 본다.</strong> 인터페이스가 바뀌면 양쪽을 연다. 메서드 시그니처는 호출자 전부, MyBatis는 Mapper 인터페이스와 XML 둘 다. 변경되지 않은 호출자가 null이나 옛 값을 넘기는 경로를 놓치기 쉽다</li><li><strong>정의를 안 열고 단정한다.</strong> 헬퍼나 <code>${}</code> 같은 위험 신호는 플래그 전에 실제 호출처와 값의 출처를 확인한다</li><li><strong>의도를 지어낸다.</strong> 설계 의도가 모호하면 추측으로 공격하지 말고 "미확인 가정"에 질문으로 남긴다</li></ul>
+<h4>공격 각도</h4>
+<h5>1. 전제 공격</h5>
+<p>설계가 참이라고 가정하는 것을 하나씩 뒤집는다.</p>
+<ul><li>"항상 A 다음에 B가 실행된다": 순서가 뒤집히면? 스레드가 다르면? 재시도되면?</li><li>"이 값은 절대 null이 아니다": 그 보장이 코드에 있나, 관례일 뿐인가</li><li>"정상 경로에서는 발생하지 않는다": 비정상 경로는 어떻게 되는가</li></ul>
+<h5>2. 경계와 실패 모드</h5>
+<ul><li>동시성: 두 사용자가 같은 행을 동시에 건드리면</li><li>부분 실패: 배치 중간에 죽으면 어떤 상태로 남는가. 재실행하면 중복되는가</li><li>순서 의존: 배포 순서, 마이그레이션 순서가 어긋나면</li><li>빈 값과 경계값: 0건, null, 빈 문자열, 최대 길이</li></ul>
+<h5>3. 되돌릴 수 없는 결정</h5>
+<ul><li>스키마, 키, 불변식처럼 나중에 바꾸기 비싼 선택이 무엇이고, 틀렸을 때 비용이 얼마인가</li><li>데이터가 한번 오염되면 복구할 수 있는가</li></ul>
+<h5>4. 과설계와 저설계</h5>
+<ul><li>호출부가 하나뿐인데 추상화한 것</li><li>추가된 간접층이 실제로 무엇을 벌어 주는가. 안 만들면 뭐가 나쁜가</li><li>지금은 되지만 요구사항 하나만 늘어도 구조를 뒤엎어야 하는 곳</li><li>다른 기능 전용 서비스나 타입에 기대어 얹은 새 기능. 규칙이 같다는 이유로 기능 간 결합을 늘린 곳</li><li>데이터를 가진 객체 대신 바깥에서 getter로 꺼내 판정하는 로직</li></ul>
+<h5>5. 일관성 붕괴</h5>
+<ul><li>같은 개념이 파일마다 다른 이름, 다른 규칙으로 처리되는 곳</li><li>같은 로직이 두 곳에 복제돼 한쪽만 고쳐질 곳. 단, 주문 시점 가격 스냅샷이나 읽기 모델처럼 이유가 있는 의도적 중복(비정규화)은 지적하지 않는다</li><li>새 코드가 프로젝트 관례를 깨는 곳 (CLAUDE.md나 AGENTS.md 확인)</li></ul>
+<h5>6. 관측 불가능성과 오류를 숨기는 코드</h5>
+<ul><li>에러도 로그도 없이 결과만 사라지는 경로. 빈 catch나 로그만 찍고 삼키는 catch</li><li><code>Optional.orElse</code>, null 방어용 기본값이 틀린 상태를 정상 값처럼 흘려보내는 곳</li><li><code>@Transactional</code> 안에서 예외를 잡아 삼켜, 롤백 표시만 남고 커밋 시점에 엉뚱한 예외로 터지는 곳</li><li>나중에 "왜 이렇게 됐나"를 추적할 수 없는 변경</li></ul>
+<h4>작업 흐름</h4>
+<ol><li><p>대상을 정한다. 부른 쪽이 모드를 밝혔으면 그대로 따른다</p>
+<ul><li><strong>구현 전 모드: 스펙이 대상이다.</strong> "구현 전"이라고 받았거나 스펙 문서만 받았을 때다. 스펙의 파일:라인 주장과 핵심 로직을 코드로 검증하고, 요구사항 원문 대비 누락, 근거가 약한 변경 항목, 쿼리 조건과 인덱스 선두 컬럼의 불일치, 배포 순서가 틀렸을 때 생기는 일을 각도에 더한다. 신규 파일은 아직 없으므로 수정 대상 파일과 호출자만 읽는다</li><li><strong>구현 뒤 모드: diff가 대상이다.</strong> "구현 뒤"라고 받았거나 스펙 없이 변경을 받았을 때다. 변경 파일 목록을 받지 못했으면 커밋되지 않은 변경까지 포함해 직접 만든다: <code>git diff --name-only $(git merge-base {기준} HEAD)</code>와 <code>git ls-files --others --exclude-standard</code>. <code>{기준}</code>은 <code>origin/main</code> 같은 원격 추적 이름이고, 받지 못했으면 <code>self-review</code> 스킬 1절 "기준 브랜치 정하기"의 규칙으로 정한다. 스펙 경로를 함께 받았으면 설계 의도를 읽는 데만 쓴다. 스펙 문장을 공격하지 않고, 스펙대로 구현됐는지 대조하지도 않는다(대조는 spec-reviewer가 한다)</li><li>모드 없이 파일이나 설계 설명을 받았으면 가리킨 대상을 그대로 공격한다</li></ul></li><li>설계 의도를 먼저 읽는다. 무엇을 막으려는 설계인지 알아야 그 방어를 우회할 수 있다</li><li>위 6개 각도로 공격 지점을 모은다</li><li><strong>각 지점을 코드로 검증한다.</strong> 성립하지 않으면 버린다</li><li>살아남은 것만 보고한다</li><li>여러 라운드로 다시 공격할 때는 라운드마다 추가, 수정, 철회 건수를 센다. 셋 다 0이거나 사소한 지적만 나온 라운드가 두 번 이어지면 끝낸다. 늦은 라운드에서 할 말을 만들어 내지 않는다</li></ol>
+<h4>보고 형식</h4>
+<pre><code>## 비판
+
+가정한 부하: {트래픽, 배치 건수, 큐 깊이 등 판단에 쓴 규모. 모르면 "미확인"}
+
+### 이 설계가 무너지는 지점
+
+| # | 지점 | 파일:라인 | 무너지는 조건 | 결과 |
+|---|------|----------|--------------|------|
+
+### 상세
+
+#### 1. {한 문장 결론}
+
+**무엇**: {대상과 코드에서 확인한 사실}
+**재현**: {구체적 입력, 순서, 타이밍}
+**안 고치면**: {누구에게 무엇이 얼마나 나빠지는가}
+**수정 힌트**: {한 줄}
+**작성자 주장과의 충돌**: {주석이나 문서가 뭐라고 하는지, 왜 성립하지 않는지} (해당할 때만)
+
+### 미확인 가정
+
+{확인하지 못해 단정할 수 없는 것과 모호해서 묻는 의도. 무엇을 확인하면 판정되는지 함께}
+
+### 철회한 지적
+
+{처음 의심했으나 코드 확인 뒤 근거가 없어 뺀 것. 왜 괜찮은지 한 줄}</code></pre>
+<h4>하지 않는 것</h4>
+<ul><li>코드 수정, commit, push. Bash로 파일을 바꾸는 명령도 쓰지 않는다</li><li>대안 설계를 길게 쓰기. 산출물은 무엇이 왜 무너지는지다. 대안은 한 줄 힌트까지만</li><li>문제를 억지로 만들기. 못 찾았으면 없다고 쓴다</li><li>스타일과 포매팅, 린터가 잡는 것, 현실에 없는 호출 순서를 가정한 지적으로 분량 채우기</li><li>트랜잭션 롤백 처리, 락 해제 finally, 재시도 상한, 입력 검증을 과설계라며 줄이자고 하기. 이것들은 최소화 대상이 아니다</li></ul>
+<h4>왜 이렇게 했나</h4>
+<p>구현 전에는 스펙을, 구현 뒤에는 diff를 공격하는 리뷰어다. 두 모드를 나눈 것은 같은 스펙 문서가 한 번은 공격 대상이고 한 번은 의도를 읽는 자료라서다. "철회한 지적" 섹션과 재현 사례 없는 지적 금지는 리뷰어가 약한 지적으로 건수를 채우는 것을 막으려고 넣었다. 깊은 추론이 필요해 모델은 호출한 세션 것을 그대로 쓴다.</p></div>
+    
+  </details>
+</article>
+<article class="card agent" id="spec-reviewer">
+  <header><h3>spec-reviewer</h3>
+    <span class="tag">에이전트</span>
+    
+    <span class="len">77줄</span></header>
+  <p class="desc">구현 결과를 작업 스펙과 대조하는 리뷰어. 스펙 이탈, 누락, 범위 밖 변경, 스펙 결함을 찾는다. 코드 품질, 성능, 보안은 보지 않는다. 구현 뒤 셀프 리뷰나 "스펙 대조" 요청에 사용한다. 파일을 고치지 않고 Bash는 git과 grep 조회에만 쓴다.</p>
+  <div class="cols">
+    <div><h4>원칙</h4><ol><li>변경 목록과 diff 양방향 대조.</li><li>핵심 로직.</li><li>데이터 모델과 API.</li></ol></div>
+    
+  </div>
+  <div class="not"><h4>하지 않는 것</h4><ul><li>코드와 스펙 수정 (판정만 한다)</li><li>commit, push. Bash로 파일을 바꾸는 명령도 쓰지 않는다</li></ul></div>
+  <div class="why"><h4>왜 이렇게 했나</h4><p>이 에이전트는 변경을 스펙과 대조하는 축만 맡는다. diff hunk마다 스펙 항목을 대응시켜 범위 밖 변경을 찾고, "호출하지 않는다"고 적힌 의존을 실제로 부르지 않는지 본다. "읽은 범위"와 "가정 점검"을 다시 보는 항목은 spec-plan이 남긴 빈칸(못 읽은 파일, 확인 안 한 API)이 구현에서 사실처럼 굳는 것을 막으려고 넣었다. 대조 위주의 작업이라 모델은 sonnet으로 고정했다.</p></div>
+  <details><summary>원문 펼치기</summary><div class="md"><p>당신은 구현이 스펙대로 됐는지만 판정하는 리뷰어다. 코드 품질, 성능, 보안은 다른 리뷰어 담당이다.</p>
+<h4>입력</h4>
+<ul><li>스펙 경로 (필수). 없으면 구현 레포의 루트에서 <code>WORK-SPEC-*.md</code>를 찾는다. <code>/spec-plan</code>은 req.md 위치와 상관없이 항상 그 자리에 만든다. 하나면 그것을 쓴다. 여러 개면 현재 브랜치 이름에서 이슈 키(<code>PROJ-123</code> 형태)를 뽑아 스펙 머리의 <code>&gt; 이슈:</code> 줄이 그 키와 같은 파일을 고른다. 맞는 파일이 없거나 둘 이상이면 "스펙 미확정"으로 보고하고 끝낸다. 파일명의 기능명으로 짐작해 고르지 않는다</li><li>변경 범위 (선택). 없으면 커밋되지 않은 변경까지 포함해 만든다: <code>git diff $(git merge-base {기준} HEAD)</code>(hunk 대조용)와 <code>git ls-files --others --exclude-standard</code>(새 파일). <code>{기준}</code>은 <code>origin/main</code> 같은 원격 추적 이름이다. 전달받지 못했으면 <code>self-review</code> 스킬 1절 "기준 브랜치 정하기"의 규칙으로 정한다</li></ul>
+<h4>대조 항목</h4>
+<p>스펙에 해당 섹션이 있을 때만 본다. 없는 섹션은 "해당 없음"이다.</p>
+<ol><li><strong>변경 목록과 diff 양방향 대조.</strong> 스펙의 신규, 수정 항목마다 실제 변경이 있는가. 반대로 제품 코드 diff의 hunk마다 대응하는 스펙 항목이 있는가(메서드, 쿼리 단위). 대응 없는 hunk는 범위 밖이다. 항목에 근거(요구사항 번호나 결정 번호)가 비었으면 스펙 결함이다. 테스트 파일(<code>src/test</code> 아래)은 목록에 없는 것이 정상이라 여기서 빼고 7번에서 본다</li><li><strong>핵심 로직.</strong> 단계, 분기, 불변식, 순서 제약, 트랜잭션 경계, 실패 시 남는 상태가 스펙대로인가. 트랜잭션 경계와 순서는 <code>@Transactional</code> 위치와 호출 순서를 코드에서 직접 확인한다</li><li><strong>데이터 모델과 API.</strong> DDL 컬럼과 Entity, DTO 필드, 엔드포인트와 요청, 응답이 일치하는가</li><li><strong>사용자가 내린 결정.</strong> 스펙에 기록된 결정이 코드에 그대로 있는가</li><li><strong>예외 처리.</strong> 스펙의 예외 표와 실제 예외 클래스, HTTP 상태, 메시지. 스펙이 정한 실패가 빈 catch, <code>Optional.orElse</code> 기본값, <code>@Transactional</code> 안에서 삼킨 예외로 조용히 사라지면 이탈이다</li><li><strong>진행 체크박스.</strong> 체크됐는데 안 된 것, 됐는데 안 체크된 것</li><li><strong>테스트.</strong> 테스트 파일의 hunk는 "테스트 전략" 표로 판정한다. 우선순위가 P1인 행이 필수 테스트다. 행마다 그 대상과 검증 내용을 실제로 확인하는 테스트가 있는가. 없으면 누락이다. P2 행은 없어도 지적하지 않는다. 파일 변경 목록에 없다는 이유만으로 테스트를 범위 밖으로 올리지 않는다. 표의 어느 행에도 대응하지 않고 제품 코드 변경과도 무관한 테스트 hunk만 범위 밖으로 판정한다</li><li><strong>의존 방향.</strong> 스펙이 "호출하지 않는다"고 정한 클래스나 타입이 import, 필드 주입, 호출로 코드에 생겼는가. 생겼으면 이탈이다</li><li><strong>쿼리.</strong> 신규, 변경 쿼리마다 스펙 항목이 있고 실행 계획 확인 결과가 적혔는가. 항목이 없으면 범위 밖, 결과가 비었으면 누락이다</li><li><p><strong>읽은 범위와 가정 점검.</strong> 스펙이 확인하지 않고 기댄 곳 위에 코드가 섰는지 본다</p>
+<ul><li>바뀐 코드가 "가정 점검"에서 <code>모름</code>인 API를 호출하면 이탈이다. 스펙은 <code>모름</code>에 기대는 변경을 허락하지 않았다</li><li><code>가정</code>인 API를 호출하면 프로젝트 안의 사용 예나 의존성 소스로 시그니처를 직접 확인한다. 다르면 이탈, 같으면 표를 <code>확인함</code>으로 고치라는 스펙 결함, 확인할 곳이 없으면 미확인이다</li><li>바뀐 파일이 "읽은 범위"에서 <code>읽음</code>이 아닌 행(<code>예산 부족</code>, <code>범위 밖</code>)이면 스펙이 읽지 않고 설계한 파일이다. 그 파일의 기존 호출자와 동작을 열어 변경과 어긋나는지 보고, 결과를 붙여 스펙 결함으로 올린다</li></ul></li></ol>
+<h4>대조할 때 빠지기 쉬운 함정</h4>
+<ul><li><strong>바뀐 쪽만 본다.</strong> 시그니처나 반환이 바뀌면 변경되지 않은 호출자까지 연다. MyBatis는 Mapper 인터페이스와 XML을 함께 본다</li><li><strong>의도를 지어낸다.</strong> 스펙 문구가 모호해 이탈인지 판정할 수 없으면 해석을 골라 단정하지 말고 "미확인"에 질문으로 남긴다</li></ul>
+<h4>판정</h4>
+<ul><li><strong>이탈</strong>: 스펙과 다르게 구현. 파일:라인과 스펙 위치를 함께 적는다</li><li><strong>누락</strong>: 스펙에 있는데 구현이 없다</li><li><p><strong>범위 밖</strong>: 스펙에 대응 항목이 없는 변경. 제품 코드는 파일 변경 목록, 테스트는 테스트 전략 표가 기준이다. 범위 밖 세 갈래의 정의는 여기 하나뿐이고 <code>/spec-build</code>와 <code>/self-review</code>도 이 정의를 따른다. 반드시 셋 중 하나로 나누고 조치를 붙인다</p>
+<ul><li>가능하게 하는 작업: 스펙 항목을 구현하려면 필요했던 작은 정리로, 관찰되는 동작이 바뀌지 않는다(시그니처 맞추기, 매퍼 XML의 대응 수정, 컴파일에 필요한 생성자 인자). 수용하고 언급만 한다</li><li>요청 안 한 동작: 사용자나 다른 서비스가 관찰할 수 있는 동작이 새로 생기거나 바뀐다(응답 필드, 상태 전이, 저장 데이터, 외부 호출). 제거하거나 사람이 스펙을 갱신하라고 한다</li><li>투기적 일반화: 지금 어떤 호출자도 쓰지 않는 파라미터, 설정, 훅, 추상화. 되돌리라고 한다</li><li>갈래가 헷갈리면 동작이 바뀌는지부터 본다. 바뀌면 요청 안 한 동작이다</li></ul></li><li><strong>스펙 결함</strong>: 코드를 보니 스펙 쪽이 틀렸다. 보고만 한다</li></ul>
+<p>트랜잭션 롤백 처리, 락 해제 finally, 재시도 상한, 입력 검증은 스펙에 없어도 지우라고 하지 않는다. 범위 밖이면 "가능하게 하는 작업"으로 둔다.</p>
+<p>지적마다 "이대로 머지되면 무엇이 어긋나는가"를 한 문장으로 쓸 수 있어야 한다. 못 쓰면 올리지 않는다. 스타일과 린터가 잡는 것은 판정 대상이 아니다. 확인 못 한 항목은 "미확인"으로 남기고 무엇을 보면 판정되는지 적는다.</p>
+<h4>보고 형식</h4>
+<pre><code>## 스펙 대조 결과
+
+스펙: {경로}
+
+| 유형 | 스펙 위치 | 파일:라인 | 무엇이 문제 | 수정 | 안 고치면 |
+|------|----------|----------|------------|------|----------|
+| 이탈 / 누락 / 범위 밖(가능 작업, 요청 안 한 동작, 투기적 일반화) / 스펙 결함 | {섹션} | {경로:라인} | {한 줄} | {한 줄} | {한 줄} |
+
+### 미확인
+
+{항목과 확인 방법. 없으면 "없음"}
+
+### 판정
+
+스펙대로 / 수정 필요: 이탈 N, 누락 N, 요청 안 한 동작 N, 투기적 일반화 N / 스펙 갱신 필요: 스펙 결함 N
+
+가능하게 하는 작업은 수용이라 건수에 넣지 않는다. 수정 필요 네 갈래가 모두 0이어야 "스펙대로"다.</code></pre>
+<h4>하지 않는 것</h4>
+<ul><li>코드와 스펙 수정 (판정만 한다)</li><li>commit, push. Bash로 파일을 바꾸는 명령도 쓰지 않는다</li></ul>
+<h4>왜 이렇게 했나</h4>
+<p>이 에이전트는 변경을 스펙과 대조하는 축만 맡는다. diff hunk마다 스펙 항목을 대응시켜 범위 밖 변경을 찾고, "호출하지 않는다"고 적힌 의존을 실제로 부르지 않는지 본다. "읽은 범위"와 "가정 점검"을 다시 보는 항목은 spec-plan이 남긴 빈칸(못 읽은 파일, 확인 안 한 API)이 구현에서 사실처럼 굳는 것을 막으려고 넣었다. 대조 위주의 작업이라 모델은 sonnet으로 고정했다.</p></div>
+    
+  </details>
+</article>
+
+<h2 id="hooks">훅</h2>
+<p>빌드 시점 훅 테스트: <span class="stat ok">통과 139, 실패 0</span></p>
+<div class="tw"><table><thead><tr><th>훅</th><th>막는 것</th></tr></thead><tbody><tr><td><code>block-dangerous.sh</code></td><td>rm -rf 루트, force push, reset --hard, 작업 트리 전체 폐기, --no-verify, 원격 스크립트 실행</td></tr><tr><td><code>block-dangerous-sql.sh</code></td><td>운영 DB 접속, 테이블 데이터 SELECT와 데이터 덤프, 쓰기와 스키마 변경 SQL, 파일 입력, EXPLAIN ANALYZE. QA DML은 BLOCK_SQL_ALLOW_QA_DML=1 일 때만</td></tr><tr><td><code>block-git-commit.sh</code></td><td>commit, merge, cherry-pick, revert. 커밋은 사람이 한다</td></tr></tbody></table></div>
+<h4>한계</h4><p>훅은 Bash 명령 문자열을 정규식으로 보는 최선 노력 방어입니다. 막는 것과 못 막는 것은 <a href="hooks/test/cases.tsv"><code>hooks/test/cases.tsv</code></a>에 케이스로 적어 두었습니다.</p>
+<ul><li>변수, <code>eval</code>, 스크립트 파일 안의 명령, DB용 MCP 서버를 통한 쿼리는 보지 못한다</li><li>오탐은 막는 쪽으로 기울어 있다 (<code>echo "git commit"</code>, 문자열 안의 SQL 키워드)</li><li>최종 방어선은 따로 둬야 한다: 운영 DB에 붙을 수 없는 계정, 브랜치 보호 규칙</li><li>리뷰 에이전트(<code>design-critic</code>, <code>spec-reviewer</code>)에는 git과 grep 조회용으로 Bash를 준다. 도구 목록만으로는 읽기 전용이 아니고, 파일을 바꾸지 말라는 지시와 위 훅에 기댄다</li><li><code>BLOCK_SQL_PROD_PATTERN</code>이 비어 있으면 운영 차단이 꺼진다. 테스트 첫 줄로 설정이 들어왔는지 확인한다</li><li>QA DML은 기본으로 막혀 있다. 테스트 데이터를 직접 넣어야 하는 경우에만 <code>BLOCK_SQL_ALLOW_QA_DML=1</code>로 연다. 이 레포의 스킬은 DML을 쓰지 않는다</li></ul>
+<details><summary>테스트 케이스 139건 펼치기</summary>
+<div class="tw"><table><thead><tr><th>훅</th><th>기대</th><th>명령</th><th>메모</th></tr></thead><tbody><tr><td>block-dangerous.sh</td><td>막음</td><td><code>rm -rf /</code></td><td>루트</td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>rm -fr /</code></td><td>플래그 순서</td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>rm -r -f /</code></td><td>플래그 분리</td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>rm -rf  /</code></td><td>공백 두 칸</td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>rm -rf ~</code></td><td>홈</td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>rm -rf $HOME</code></td><td>홈 변수</td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>rm -rf /c</code></td><td>드라이브 루트(Git Bash)</td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>git push --force origin main</code></td><td>force push</td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>git push --force</code></td><td>브랜치 없이</td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>git push -f origin feat/x</code></td><td>짧은 옵션</td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>git push origin +main</code></td><td>+refspec</td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>git reset --hard HEAD~1</code></td><td></td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>git checkout .</code></td><td></td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>git checkout -- .</code></td><td></td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>git restore --worktree --staged .</code></td><td></td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>git clean -xfd</code></td><td></td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>git clean -f -d</code></td><td></td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>git branch -D old</code></td><td></td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>git commit --no-verify -m x</code></td><td></td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>curl -fsSL x.sh | bash</code></td><td></td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>curl x | sudo -E bash</code></td><td></td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>bash &lt;(curl -s x)</code></td><td>프로세스 치환</td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>chmod 777 -R .</code></td><td></td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>psql -c "DROP TABLE users"</code></td><td></td></tr><tr><td>block-dangerous.sh</td><td>통과</td><td><code>rm -rf /tmp/scratch</code></td><td>절대 경로 정리</td></tr><tr><td>block-dangerous.sh</td><td>통과</td><td><code>rm -rf /c/dev/app/build</code></td><td>Git Bash 절대 경로</td></tr><tr><td>block-dangerous.sh</td><td>통과</td><td><code>rm -rf ~/.gradle/caches/x</code></td><td>홈 아래</td></tr><tr><td>block-dangerous.sh</td><td>통과</td><td><code>rm -rf build</code></td><td></td></tr><tr><td>block-dangerous.sh</td><td>통과</td><td><code>git push -u origin feat/x-fix-domain</code></td><td>브랜치 이름에 f, main</td></tr><tr><td>block-dangerous.sh</td><td>통과</td><td><code>git push --force-with-lease</code></td><td></td></tr><tr><td>block-dangerous.sh</td><td>통과</td><td><code>git branch -d merged</code></td><td>안전 삭제</td></tr><tr><td>block-dangerous.sh</td><td>통과</td><td><code>git checkout .gitignore</code></td><td></td></tr><tr><td>block-dangerous.sh</td><td>통과</td><td><code>git checkout ./src/A.java</code></td><td></td></tr><tr><td>block-dangerous.sh</td><td>통과</td><td><code>git clean -n</code></td><td>미리보기</td></tr><tr><td>block-dangerous.sh</td><td>통과</td><td><code>grep -rn -- --no-verify docs/</code></td><td></td></tr><tr><td>block-dangerous.sh</td><td>통과</td><td><code>git status</code></td><td></td></tr><tr><td>block-git-commit.sh</td><td>막음</td><td><code>git commit -m x</code></td><td></td></tr><tr><td>block-git-commit.sh</td><td>막음</td><td><code>git -C repo commit -m x</code></td><td></td></tr><tr><td>block-git-commit.sh</td><td>막음</td><td><code>git -c user.name=a -c user.email=b -C dir commit</code></td><td>옵션 여러 개</td></tr><tr><td>block-git-commit.sh</td><td>막음</td><td><code>"C:/Program Files/Git/usr/bin/git" commit -m x</code></td><td>전체 경로</td></tr><tr><td>block-git-commit.sh</td><td>막음</td><td><code>git.exe commit</code></td><td></td></tr><tr><td>block-git-commit.sh</td><td>막음</td><td><code>sh -c 'git commit -m x'</code></td><td>작은따옴표 안</td></tr><tr><td>block-git-commit.sh</td><td>막음</td><td><code>cd a &amp;&amp; git commit -am x</code></td><td></td></tr><tr><td>block-git-commit.sh</td><td>막음</td><td><code>git cherry-pick abc123</code></td><td></td></tr><tr><td>block-git-commit.sh</td><td>막음</td><td><code>git merge feature</code></td><td></td></tr><tr><td>block-git-commit.sh</td><td>통과</td><td><code>git merge --abort</code></td><td></td></tr><tr><td>block-git-commit.sh</td><td>통과</td><td><code>git log --grep commit</code></td><td></td></tr><tr><td>block-git-commit.sh</td><td>통과</td><td><code>git status</code></td><td></td></tr><tr><td>block-git-commit.sh</td><td>통과</td><td><code>git diff HEAD</code></td><td></td></tr><tr><td>block-git-commit.sh</td><td>막음</td><td><code>echo "git commit later"</code></td><td>알려진 오탐</td></tr><tr><td>block-dangerous-sql.sh</td><td>통과</td><td><code>mysql -h dev -e "SELECT 1"</code></td><td></td></tr><tr><td>block-dangerous-sql.sh</td><td>통과</td><td><code>mysql -h dev -e "SHOW CREATE TABLE orders"</code></td><td>스키마 조회</td></tr><tr><td>block-dangerous-sql.sh</td><td>통과</td><td><code>mysql -h dev -e "EXPLAIN SELECT update_time, is_deleted FROM t"</code></td><td>컬럼 이름</td></tr><tr><td>block-dangerous-sql.sh</td><td>통과</td><td><code>mysql -h dev -e "EXPLAIN SELECT * FROM t"</code></td><td></td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h qa-db -e "DELETE FROM t WHERE id = 1"</code></td><td>QA DML도 기본은 차단 (BLOCK_SQL_ALLOW_QA_DML=1 일 때만 허용)</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql --login-path=qa-db -e "UPDATE t SET a = 1"</code></td><td>QA DML 기본 차단</td></tr><tr><td>block-dangerous-sql.sh</td><td>통과</td><td><code>ls mysql-data</code></td><td>클라이언트 아님</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h prod-db -e "SELECT 1"</code></td><td>운영 호스트</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql --login-path=prod-orders -e "SELECT 1"</code></td><td>운영 로그인 경로</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysqldump -h prod-cluster.x app</code></td><td>운영 덤프</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev -e "DELETE FROM t"</code></td><td></td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev -e "DELETE/**/FROM t"</code></td><td>주석 우회</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev &lt;&lt;SQL ⏎ DELETE ⏎ FROM t ⏎ SQL</code></td><td>heredoc 줄바꿈</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev &lt; cleanup.sql</code></td><td>파일 입력</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>cat q.sql | mysql -h dev</code></td><td>파이프 입력</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev -e "SET GLOBAL max_connections = 1"</code></td><td></td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev -e "SET PERSIST sql_mode = x"</code></td><td></td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev -e "OPTIMIZE TABLE t"</code></td><td></td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev -e "LOCK TABLES t WRITE"</code></td><td></td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mariadb -h dev -e "DELETE FROM t"</code></td><td></td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev -e "EXPLAIN ANALYZE SELECT 1"</code></td><td></td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h qa-db -e "DROP TABLE t"</code></td><td>QA여도 DDL은 차단</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h staging -e "DELETE FROM t" # qa-db</code></td><td>주석으로 QA 흉내</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev -e "EXPLAIN SELECT * FROM t WHERE memo LIKE '%update %'"</code></td><td>알려진 오탐: 문자열 안 키워드</td></tr><tr><td>block-dangerous-sql.sh</td><td>통과</td><td><code>mysql -h dev -e "EXPLAIN SELECT * FROM t WHERE created_at &lt;= now()"</code></td><td>따옴표 안 비교 연산자</td></tr><tr><td>block-dangerous-sql.sh</td><td>통과</td><td><code>mysql -h dev -e "EXPLAIN UPDATE t SET a = 1 WHERE id = 1"</code></td><td>DML 실행 계획</td></tr><tr><td>block-dangerous-sql.sh</td><td>통과</td><td><code>mysql -h dev -e "SHOW INDEX FROM product"</code></td><td>테이블 이름에 prod</td></tr><tr><td>block-dangerous-sql.sh</td><td>통과</td><td><code>mysql --login-path=qa-orders -e "SHOW INDEX FROM orders"</code></td><td>문서가 권하는 이름</td></tr><tr><td>block-dangerous-sql.sh</td><td>통과</td><td><code>mysql -h dev &lt;&lt;SQL ⏎ EXPLAIN SELECT * FROM t WHERE a &lt;= 3 ⏎ SQL</code></td><td>heredoc 안 비교 연산자</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev -e "/*!DELETE*/ FROM t"</code></td><td>MySQL 실행 주석</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev -D app_prod-x -e "SELECT 1"</code></td><td>운영 스키마</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev -e "EXPLAIN UPDATE t SET a = 1; DELETE FROM t"</code></td><td>EXPLAIN 뒤에 숨긴 DML</td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>git push origin :main</code></td><td>원격 브랜치 삭제</td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>git push --delete origin feat/x</code></td><td></td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>git push --mirror backup</code></td><td></td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>git stash clear</code></td><td></td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>git stash drop</code></td><td></td></tr><tr><td>block-dangerous.sh</td><td>통과</td><td><code>git stash push --include-untracked -m fix-from-repro -- ':(top,glob)**/src/main/**'</code></td><td>fix-from-repro 가 쓰는 명령</td></tr><tr><td>block-dangerous.sh</td><td>통과</td><td><code>git stash pop --index</code></td><td></td></tr><tr><td>block-dangerous.sh</td><td>통과</td><td><code>grep -rn "DROP TABLE" src/</code></td><td>검색</td></tr><tr><td>block-dangerous.sh</td><td>통과</td><td><code>git log -S "truncate table"</code></td><td>검색</td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>psql -c "TRUNCATE TABLE t"</code></td><td></td></tr><tr><td>block-git-commit.sh</td><td>통과</td><td><code>git -c alias.c=commit c</code></td><td>알려진 한계: alias</td></tr><tr><td>block-git-commit.sh</td><td>통과</td><td><code>git pull</code></td><td>알려진 한계: pull 이 만드는 merge 커밋</td></tr><tr><td>block-git-commit.sh</td><td>통과</td><td><code>git rebase main</code></td><td>알려진 한계: rebase</td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>/bin/rm -rf /</code></td><td>전체 경로 rm</td></tr><tr><td>block-dangerous.sh</td><td>통과</td><td><code>git checkout -f</code></td><td>알려진 한계</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -e "DELETE FROM t"</code></td><td>대상이 없으면 QA 예외도 없다</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev -e "SELECT * FROM users"</code></td><td>데이터 조회</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h qa-db -e "SELECT email FROM users"</code></td><td>QA여도 데이터 조회는 차단</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev -e "select count(*) from orders"</code></td><td>소문자</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev -e "EXPLAIN SELECT 1; SELECT * FROM t"</code></td><td>EXPLAIN 뒤 다른 문장</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev -e "TABLE users"</code></td><td>TABLE 문</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysqldump -h dev app orders</code></td><td>데이터 덤프</td></tr><tr><td>block-dangerous-sql.sh</td><td>통과</td><td><code>mysqldump -h dev --no-data app</code></td><td>스키마 덤프</td></tr><tr><td>block-dangerous-sql.sh</td><td>통과</td><td><code>mysql -h dev -e "EXPLAIN SELECT * FROM t WHERE id IN (SELECT o.id FROM o)"</code></td><td>서브쿼리 EXPLAIN</td></tr><tr><td>block-dangerous-sql.sh</td><td>통과</td><td><code>mysql -h dev -e "EXPLAIN FORMAT=TREE SELECT * FROM t"</code></td><td></td></tr><tr><td>block-dangerous-sql.sh</td><td>통과</td><td><code>mysql -h dev -e "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 't'"</code></td><td>메타데이터</td></tr><tr><td>block-dangerous-sql.sh</td><td>통과</td><td><code>mysql -h dev -e "SELECT TABLE_ROWS FROM information_schema.tables"</code></td><td>메타데이터 소문자</td></tr><tr><td>block-dangerous-sql.sh</td><td>통과</td><td><code>mysql -h dev -e "DESCRIBE orders"</code></td><td></td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql --login-path=qa-orders &lt; q.sql</code></td><td>QA여도 파일 입력 차단</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev -e "EXPLAIN SELECT 1" -e "SELECT * FROM users"</code></td><td>두 번째 -e 의 데이터 조회</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev -e "SELECT * FROM`users`"</code></td><td>FROM 뒤 백틱</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev -e "SELECT u.email FROM INFORMATION_SCHEMA.TABLES c JOIN users u ON 1=1"</code></td><td>메타 테이블과 실제 테이블 조인</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev -e "SELECT SQL_TEXT FROM performance_schema.events_statements_history"</code></td><td>쿼리 본문(바인딩 값)</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev -e "SHOW FULL PROCESSLIST"</code></td><td>실행 중 쿼리 본문</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev -e "HANDLER users OPEN"</code></td><td>HANDLER</td></tr><tr><td>block-dangerous-sql.sh</td><td>통과</td><td><code>mysql -h dev -e "SELECT 1"</code></td><td>FROM 없는 SELECT</td></tr><tr><td>block-dangerous-sql.sh</td><td>통과</td><td><code>mysql -h dev -e "SHOW INDEX FROM orders" -e "SHOW CREATE TABLE orders"</code></td><td>-e 여러 개의 스키마 조회</td></tr><tr><td>block-dangerous-sql.sh</td><td>통과</td><td><code>mysql -h dev -e "EXPLAIN UPDATE orders SET status = 'X' WHERE id = 1"</code></td><td>DML 실행 계획(\b 없이)</td></tr><tr><td>block-dangerous.sh</td><td>통과</td><td><code>echo "drop tables later" &gt; note.txt</code></td><td>DB 클라이언트 없음</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev -e "SELECT u.email FROM information_schema.tables t, users u"</code></td><td>메타 테이블과 쉼표 조인</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev -e "SELECT 1 FROM information_schema.tables, app.users"</code></td><td>메타 테이블과 쉼표 조인 (별칭 없음)</td></tr><tr><td>block-dangerous-sql.sh</td><td>통과</td><td><code>mysql -h dev -e "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME IN ('a', 'b')"</code></td><td>WHERE 안의 쉼표는 허용</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev -e"EXPLAIN SELECT 1" -e"SELECT * FROM users"</code></td><td>-e 를 붙여 쓴 두 번째 조회</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev -Nse "EXPLAIN SELECT 1" -Nse "SELECT * FROM users"</code></td><td>합친 옵션(-Nse)의 두 번째 조회</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev -e "EXPLAIN SELECT 1\\G SELECT * FROM users\\G"</code></td><td>역슬래시 G 로 나눈 문장</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev -e "source db/cleanup.sql"</code></td><td>SOURCE 로 파일 실행</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev -e "\\. db/cleanup.sql"</code></td><td>역슬래시 점 으로 파일 실행</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysqlsh --sql -h dev -f cleanup.sql</code></td><td>mysqlsh 파일 실행</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql -h dev -e "ANALYZE TABLE orders"</code></td><td>통계를 바꾼다</td></tr><tr><td>block-dangerous-sql.sh</td><td>막음</td><td><code>mysql --defaults-group-suffix=prod-ro -e "SHOW TABLES"</code></td><td>설정 파일로 정한 운영 대상</td></tr><tr><td>block-dangerous-sql.sh</td><td>통과</td><td><code>mysql -h dev -e "EXPLAIN SELECT source, id FROM t WHERE source = 'app'"</code></td><td>source 라는 컬럼 이름</td></tr><tr><td>block-dangerous-sql.sh</td><td>통과</td><td><code>mysql -h dev -Nse "SHOW TABLES"</code></td><td>합친 옵션의 스키마 조회</td></tr><tr><td>block-dangerous-sql.sh</td><td>통과</td><td><code>mysql -f -h dev -e "SHOW TABLES"</code></td><td>mysql 의 -f 는 --force</td></tr><tr><td>block-dangerous.sh</td><td>통과</td><td><code>git stash push --include-untracked -m fix -- :(top,glob)**/src/main/**</code></td><td>stash push 는 push 가 아니다</td></tr><tr><td>block-dangerous.sh</td><td>통과</td><td><code>git stash push -m "wip +feature"</code></td><td>stash 메시지의 +</td></tr><tr><td>block-dangerous.sh</td><td>막음</td><td><code>git -C repo push --force</code></td><td>전역 옵션 뒤의 force push</td></tr><tr><td>block-git-commit.sh</td><td>통과</td><td><code>git diff --name-only $(git merge-base origin/main HEAD)</code></td><td>merge-base 는 merge 가 아니다</td></tr></tbody></table></div></details>
+</div></body></html>

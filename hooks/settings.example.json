@@ -1,0 +1,19 @@
+{
+  "env": {
+    "BLOCK_SQL_PROD_PATTERN": "prod-",
+    "BLOCK_SQL_QA_PATTERN": "qa-",
+    "BLOCK_SQL_ALLOW_QA_DML": "0"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "bash ~/.claude/hooks/block-dangerous.sh" },
+          { "type": "command", "command": "bash ~/.claude/hooks/block-dangerous-sql.sh" },
+          { "type": "command", "command": "bash ~/.claude/hooks/block-git-commit.sh" }
+        ]
+      }
+    ]
+  }
+}
