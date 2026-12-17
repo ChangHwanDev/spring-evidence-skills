@@ -4,7 +4,7 @@
 
 Spring 백엔드 작업을 Claude Code에 맡길 때 쓰는 스킬, 에이전트, 훅입니다. **요구사항을 받아 QA에 넘기기까지** AI에게 무엇을 맡기고 무엇을 사람이 확인할지를 절차로 정리했습니다.
 
-> **상태: 초안.** 라이선스와 플러그인 설치 방식은 아직 정하지 않았습니다. 훅과 스킬에 딸린 스크립트는 테스트로 확인하고, 스킬 본문은 문서 단계입니다.
+> **상태: 초안.** 라이선스와 플러그인 설치 방식은 아직 정하지 않았습니다. 훅과 스킬에 딸린 스크립트는 자동 테스트가 있고, 스킬 절차 자체를 확인하는 자동 테스트는 없습니다.
 
 ## 왜 만들었나
 
@@ -26,9 +26,9 @@ AI에게 일을 맡기면 "확인했습니다", "테스트 통과했습니다"�
   <img src="docs/flow-ko-light.png" alt="스킬 흐름: 요구사항, /spec-plan, /spec-build, /self-review, 커밋, /pr-draft, /qa-evidence">
 </picture>
 
-파란 상자는 사람이 부르는 스킬, 보라 타원은 스킬이 부르는 에이전트, 노란 상자는 사람이 하는 일입니다. 점선 화살표는 스킬이 부르는 쪽이고, 점선 상자는 아무 단계에서나 쓰는 보조 스킬입니다. 커밋은 사람이 하고, `/pr-draft`는 커밋된 변경으로 본문을 만듭니다. 훅은 모든 단계에서 커밋, 운영 DB, 파괴 명령을 막습니다.
+파란 상자는 사람이 부르는 스킬, 보라 타원은 스킬이 부르는 에이전트, 노란 상자는 사람이 하는 일입니다. 점선 화살표는 스킬이 부르는 쪽이고, 점선 상자는 아무 단계에서나 쓰는 보조 스킬입니다. 커밋은 사람이 하고, `/pr-draft`는 커밋된 변경으로 본문을 만듭니다. 훅을 등록하면 모든 단계에서 커밋, 운영 DB, 파괴 명령을 막습니다.
 
-스킬 원문을 한 화면에서 보려면 [`docs/index.html`](docs/index.html)을 여세요. `node scripts/build-site.js`가 마크다운 원본에서 만들므로 HTML은 직접 고치지 않습니다. 위 흐름 이미지는 `node scripts/render-flow.js`가 만듭니다.
+스킬 원문을 한 화면에서 보려면 [`docs/index.html`](docs/index.html)을 내려받아 브라우저로 여세요. GitHub에서는 HTML 소스로만 보입니다.
 
 ## 언제 쓰나
 
@@ -56,38 +56,38 @@ AI에게 일을 맡기면 "확인했습니다", "테스트 통과했습니다"�
 | QA | 근거 있는 항목만 ✅, 확인 항목만 댓글 | 미확인이 남았을 때 넘길지 결정, 상태 전환 승인 | 항목별 근거 표 |
 | 항상 | | 커밋, 운영 DB, DB 데이터 값 조회 | 훅이 막는다 |
 
-## 구성
+## 예시: `/fix-from-repro` 보고
+
+가상의 주문 서비스에서 QA가 올린 버그를 고친 뒤 나오는 보고입니다.
 
 ```
-skills/
-  spec-plan/          요구사항 → 코드 조사 → WORK-SPEC, 크로스 체크, 결정 인터뷰
-  spec-build/         스펙대로 구현, 기계 검증 넷, 셀프 리뷰 연결
-    scripts/          변경 범위 대조, 작업 트리 기준선, 슬라이스 테스트 목록
-  self-review/        PR 전 셀프 리뷰: 변경에 맞는 리뷰어를 골라 병렬, 근거 신선도 확인
-    scripts/          테스트 결과 신선도 판정, 트랜잭션 관련 변경 판별
-  tx-boundary-audit/  트랜잭션 경계 감사 (고정 항목 T1~T9, 파일:라인 근거)
-  pr-draft/           다이어그램, 확인한 것, 머지 위험을 담은 PR 본문
-  qa-evidence/        근거 기반 QA 체크리스트와 댓글
-  fix-from-repro/     재현 우선 버그 수정
-  explain-html/       작업 내용을 인라인 SVG 도형 중심 HTML 한 장으로 (보조)
-agents/
-  design-critic.md    적대적 설계 리뷰어
-  spec-reviewer.md    스펙 대조 리뷰어
-hooks/
-  block-dangerous.sh      위험 명령 차단 (rm -rf, force push, --no-verify 등)
-  block-dangerous-sql.sh  운영 DB 접속, 데이터 조회, 쓰기 SQL, EXPLAIN ANALYZE 차단
-  block-git-commit.sh     커밋을 만드는 git 명령 차단
-  lib-json.sh             jq 없는 환경용 JSON 헬퍼
-  settings.example.json   훅 등록 예시
-  test/                   훅 테스트 (cases.tsv, run-tests.sh)
-scripts/
-  build-site.js           마크다운 원본으로 docs/index.html 생성
-  render-flow.js          README용 흐름 이미지 docs/flow-*.png 생성 (Chrome이나 Edge 필요)
-  test-skill-scripts.sh   스킬에 딸린 스크립트 테스트 (임시 git 레포에서 실행)
-docs/
-  index.html          스킬 원문을 한 화면에 모은 페이지 (생성물)
-README.md, README.ko.md
+## 버그 수정 완료
+- 버그: 부분 취소한 주문을 전체 취소하면 이미 돌려준 수량까지 재고가 다시 늘어난다
+- 재현 테스트: OrderCancelServiceTest#부분_취소_뒤_전체_취소하면_남은_수량만_복원된다 (단위 테스트)
+- RED: expected: <10> but was: <12>
+- GREEN: 재현 1/1, 관련 클래스 14/14, 슬라이스 해당 없음
+- 되돌림 확인: 수정 제외 시 RED 확인
+- 원인: 입증. 전체 취소가 주문 수량 전체를 복원하고 부분 취소로 돌려준 수량을 빼지 않는다 (StockRestorer.java:42)
+- 의도 확인: 그 줄을 만든 커밋은 부분 취소 도입 전의 "주문 취소 시 재고 복원". 지금 동작을 단언하는 테스트 없음
+- 버그를 허용한 구조: 부분 취소와 전체 취소가 복원 수량을 따로 계산한다
+- 수정: StockRestorer.restore에서 취소 이력의 누적 수량을 빼고 복원
+- 재발 방지: 업무 로직 검증. 복원 누적이 주문 수량을 넘으면 예외
+- 배포 뒤 확인할 신호: 전체 취소 뒤 재고 이력의 복원 합계가 주문 수량과 같다
+- QA 근거로 쓸 줄: "부분_취소_뒤_전체_취소하면_남은_수량만_복원된다 통과 (1건)"
+- 기존 실패: 없음
+- 후속 제안 (범위 밖): 없음
+다음: /self-review 로 변경 전체를 본 뒤 직접 커밋
 ```
+
+RED와 GREEN은 빌드 성공 문구가 아니라 테스트 결과 파일의 합계에서 읽습니다. "되돌림 확인"은 수정만 치운 상태에서 같은 테스트가 다시 실패했다는 뜻입니다. 이 줄이 있어야 테스트가 이 수정을 지킨다고 말할 수 있습니다.
+
+## 필요한 것
+
+- Claude Code
+- bash와 git. macOS와 Linux는 대개 이미 있고, Windows는 Git Bash를 씁니다
+- 훅: jq, node, perl 중 하나 (JSON 읽기용, 순서대로 찾습니다)
+- 훅 테스트: node나 python3
+- `docs/index.html` 다시 만들기: node. README 흐름 이미지 다시 만들기: node와 Chrome이나 Edge
 
 ## 설치 (임시)
 
@@ -117,3 +117,27 @@ bash scripts/test-skill-scripts.sh  # 스킬이 부르는 스크립트가 이 �
 - 리뷰 에이전트(`design-critic`, `spec-reviewer`)에는 git과 grep 조회용으로 Bash를 준다. 도구 목록만으로는 읽기 전용이 아니고, 파일을 바꾸지 말라는 지시와 위 훅에 기댄다
 - `BLOCK_SQL_PROD_PATTERN`이 비어 있으면 운영 차단이 꺼진다. 테스트 첫 줄로 설정이 들어왔는지 확인한다
 - QA DML은 기본으로 막혀 있다. 테스트 데이터를 직접 넣어야 하는 경우에만 `BLOCK_SQL_ALLOW_QA_DML=1`로 연다. 이 레포의 스킬은 DML을 쓰지 않는다
+
+## 구성
+
+```
+skills/
+  spec-plan/            요구사항에서 WORK-SPEC까지
+  spec-build/           스펙대로 구현과 기계 검증
+    scripts/            변경 범위 대조, 작업 트리 기준선, 슬라이스 테스트 목록
+  self-review/          PR 전 셀프 리뷰
+    scripts/            테스트 결과 신선도, 트랜잭션 관련 변경 판별
+  tx-boundary-audit/    트랜잭션 경계 감사
+  pr-draft/             PR 본문
+  qa-evidence/          QA 체크리스트와 댓글
+  fix-from-repro/       재현 우선 버그 수정
+  explain-html/         그림 중심 HTML 한 장 (보조)
+agents/                 design-critic, spec-reviewer
+hooks/                  위험 명령, SQL, 커밋 차단 훅과 등록 예시
+  test/                 훅 테스트 (cases.tsv, run-tests.sh)
+scripts/
+  build-site.js         docs/index.html 생성
+  render-flow.js        README 흐름 이미지 생성
+  test-skill-scripts.sh 스킬에 딸린 스크립트 테스트
+docs/                   index.html, flow-*.png (생성물)
+```

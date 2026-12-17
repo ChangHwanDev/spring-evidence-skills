@@ -4,7 +4,9 @@
 
 Claude Code skills, agents and hooks for Spring backend work. They set out, step by step, what to hand to the agent and what a person checks **between receiving a requirement and handing it to QA**.
 
-> **Status: draft.** The license and the plugin install are not decided yet. The hooks and the scripts that ship with the skills are covered by tests; the skill text itself is documents for now. The skill files are written in Korean.
+**The skill, agent and hook files are written in Korean.** This README is the English entry point.
+
+> **Status: draft.** The license and plugin packaging are not decided yet. The hooks and the scripts that ship with the skills have automated tests; the skill procedures themselves do not.
 
 ## Why
 
@@ -26,9 +28,9 @@ The target is a Spring service on MySQL that uses MyBatis and JPA together. The 
   <img src="docs/flow-en-light.png" alt="Skill flow: requirement, /spec-plan, /spec-build, /self-review, commit, /pr-draft, /qa-evidence">
 </picture>
 
-Blue boxes are skills a person invokes, purple ovals are agents a skill calls, and yellow boxes are what a person does. Dotted arrows are calls made by a skill, and the dashed box is a helper you can use at any step. The person commits; `/pr-draft` works from committed changes. Hooks block commits, the production database and destructive commands at every step.
+Blue boxes are skills a person invokes, purple ovals are agents a skill calls, and yellow boxes are what a person does. Dotted arrows are calls made by a skill, and the dashed box is a helper you can use at any step. The person commits; `/pr-draft` works from committed changes. Once registered, the hooks block commits, the production database and destructive commands at every step.
 
-To read every skill on one page, open [`docs/index.html`](docs/index.html). `node scripts/build-site.js` generates it from the Markdown sources, so the HTML is never edited by hand. The flow image above comes from `node scripts/render-flow.js`.
+To read every skill on one page, download [`docs/index.html`](docs/index.html) and open it in a browser. GitHub only shows its HTML source.
 
 ## When to use what
 
@@ -56,38 +58,38 @@ To read every skill on one page, open [`docs/index.html`](docs/index.html). `nod
 | QA | Checks only items with evidence, comments only those | Decides whether to move on with unverified items, approves transitions | Per-item evidence table |
 | Always | | Commits, production database, reading data values | Blocked by hooks |
 
-## Layout
+## Example: a `/fix-from-repro` report
+
+The report after fixing a QA bug in a made-up order service, translated from Korean.
 
 ```
-skills/
-  spec-plan/          requirement → read code → WORK-SPEC, cross-check, decision interview
-  spec-build/         implement the spec, four machine checks, hand off to self-review
-    scripts/          scope check against the spec, working-tree baseline, slice test list
-  self-review/        pre-PR review: reviewers chosen per change, run in parallel; evidence freshness check
-    scripts/          test result freshness, transaction-related change detection
-  tx-boundary-audit/  transaction boundary audit (fixed items T1 to T9, file:line evidence)
-  pr-draft/           PR body with a diagram, what was verified, and merge risk
-  qa-evidence/        evidence-based QA checklist and tracker comment
-  fix-from-repro/     reproduce-first bug fixing
-  explain-html/       one offline HTML page built around inline SVG diagrams (helper)
-agents/
-  design-critic.md    adversarial design reviewer
-  spec-reviewer.md    spec-vs-implementation reviewer
-hooks/
-  block-dangerous.sh      destructive shell commands (rm -rf, force push, --no-verify, ...)
-  block-dangerous-sql.sh  production database, data reads, write SQL, EXPLAIN ANALYZE
-  block-git-commit.sh     git commands that create commits
-  lib-json.sh             JSON helper for machines without jq
-  settings.example.json   example hook registration
-  test/                   hook tests (cases.tsv, run-tests.sh)
-scripts/
-  build-site.js           builds docs/index.html from the Markdown sources
-  render-flow.js          renders the README flow images docs/flow-*.png (needs Chrome or Edge)
-  test-skill-scripts.sh   tests for the scripts that ship with the skills (run in temporary git repos)
-docs/
-  index.html          every skill on one page (generated)
-README.md, README.ko.md
+## Bug fixed
+- Bug: fully cancelling a partly cancelled order restores stock that was already returned
+- Repro test: OrderCancelServiceTest#restoresOnlyRemainingQuantityAfterPartialCancel (unit test)
+- RED: expected: <10> but was: <12>
+- GREEN: repro 1/1, related classes 14/14, slice tests n/a
+- Revert check: RED again with the fix removed
+- Cause: proven. Full cancel restores the whole order quantity and does not subtract what partial cancels returned (StockRestorer.java:42)
+- Intent check: the line came from "restore stock on cancel", written before partial cancel existed. No test asserts the current behavior
+- Structure that let the bug in: partial and full cancel compute the restored quantity separately
+- Fix: StockRestorer.restore subtracts the quantity already returned by earlier cancels
+- Recurrence guard: business-rule check. Throws if the restored total would exceed the order quantity
+- Signal after deploy: after a full cancel, the restored total in stock history equals the order quantity
+- Line for QA evidence: "restoresOnlyRemainingQuantityAfterPartialCancel passed (1)"
+- Pre-existing failures: none
+- Follow-ups (out of scope): none
+Next: /self-review the whole change, then commit yourself
 ```
+
+RED and GREEN are read from the totals in the test result files, not from the build-success line. "Revert check" means the same test failed again with only the fix removed. Without that line you cannot say the test guards this fix.
+
+## Requirements
+
+- Claude Code
+- bash and git. macOS and Linux usually have them; on Windows use Git Bash
+- Hooks: one of jq, node or perl to read JSON (tried in that order)
+- Hook tests: node or python3
+- Rebuilding `docs/index.html`: node. Rebuilding the README flow images: node and Chrome or Edge
 
 ## Install (for now)
 
@@ -117,3 +119,27 @@ The hooks are a best-effort defense that matches the Bash command string with re
 - The review agents (`design-critic`, `spec-reviewer`) get Bash for git and grep lookups. Their tool list alone does not make them read-only; they rely on the instruction not to change files and on the hooks above.
 - With `BLOCK_SQL_PROD_PATTERN` empty, the production block is off. Check the first line of the test run.
 - DML on QA is blocked by default. Set `BLOCK_SQL_ALLOW_QA_DML=1` only if you must insert test data yourself; the skills here never need it.
+
+## Layout
+
+```
+skills/
+  spec-plan/            requirement to WORK-SPEC
+  spec-build/           implement the spec, machine checks
+    scripts/            scope check, working-tree baseline, slice test list
+  self-review/          pre-PR self review
+    scripts/            test result freshness, transaction-related changes
+  tx-boundary-audit/    transaction boundary audit
+  pr-draft/             PR body
+  qa-evidence/          QA checklist and tracker comment
+  fix-from-repro/       reproduce-first bug fixing
+  explain-html/         one diagram-first HTML page (helper)
+agents/                 design-critic, spec-reviewer
+hooks/                  hooks for dangerous commands, SQL and commits, plus a registration example
+  test/                 hook tests (cases.tsv, run-tests.sh)
+scripts/
+  build-site.js         builds docs/index.html
+  render-flow.js        renders the README flow images
+  test-skill-scripts.sh tests for the scripts that ship with the skills
+docs/                   index.html, flow-*.png (generated)
+```
