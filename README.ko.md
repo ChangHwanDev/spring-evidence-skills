@@ -21,25 +21,14 @@ AI에게 일을 맡기면 "확인했습니다", "테스트 통과했습니다"�
 
 ## 흐름
 
-```mermaid
-flowchart LR
-    T["요구사항"] --> WP["/spec-plan<br/>코드 조사, 스펙, 결정 인터뷰"]
-    WP -.->|크로스 체크| DC(["design-critic"])
-    WP --> WS["/spec-build<br/>구현, 기계 검증"]
-    WS --> SV["/self-review<br/>변경에 맞는 리뷰어 병렬"]
-    SV -.->|스펙이 있으면| SR(["spec-reviewer"])
-    SV -.->|트랜잭션 변경 시| TX["/tx-boundary-audit"]
-    SV -.->|항상| DC
-    SV --> CM["사람이 커밋"]
-    CM --> PR["/pr-draft<br/>확인한 것, 머지 위험"]
-    PR --> QA["/qa-evidence<br/>근거 있는 항목만 체크"]
-    QA -->|미확인 U번호| FX["/fix-from-repro<br/>재현, 수정, 되돌림 확인"]
-    FX --> SV
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/flow-ko-dark.png">
+  <img src="docs/flow-ko-light.png" alt="스킬 흐름: 요구사항, /spec-plan, /spec-build, /self-review, 커밋, /pr-draft, /qa-evidence">
+</picture>
 
-실선은 사람이 부르는 스킬, 점선은 스킬이 부르는 리뷰어입니다. 커밋은 사람이 하고, `/pr-draft`는 커밋된 변경으로 본문을 만듭니다. 훅은 모든 단계에서 커밋, 운영 DB, 파괴 명령을 막습니다.
+파란 상자는 사람이 부르는 스킬, 보라 타원은 스킬이 부르는 에이전트, 노란 상자는 사람이 하는 일입니다. 점선은 스킬이 부르는 쪽입니다. 커밋은 사람이 하고, `/pr-draft`는 커밋된 변경으로 본문을 만듭니다. 훅은 모든 단계에서 커밋, 운영 DB, 파괴 명령을 막습니다.
 
-스킬 원문을 한 화면에서 보려면 [`docs/index.html`](docs/index.html)을 여세요. `node scripts/build-site.js`가 마크다운 원본에서 만들므로 HTML은 직접 고치지 않습니다.
+스킬 원문을 한 화면에서 보려면 [`docs/index.html`](docs/index.html)을 여세요. `node scripts/build-site.js`가 마크다운 원본에서 만들고, 흐름 이미지는 `node scripts/render-flow.js`가 그 HTML에서 뽑으므로 둘 다 직접 고치지 않습니다.
 
 ## 언제 쓰나
 
@@ -93,6 +82,7 @@ hooks/
   test/                   훅 테스트 (cases.tsv, run-tests.sh)
 scripts/
   build-site.js           마크다운 원본으로 docs/index.html 생성
+  render-flow.js          docs/index.html의 흐름도를 README용 PNG로 (Chrome이나 Edge 필요)
   test-skill-scripts.sh   스킬에 딸린 스크립트 테스트 (임시 git 레포에서 실행)
 docs/
   index.html          스킬 원문을 한 화면에 모은 페이지 (생성물)

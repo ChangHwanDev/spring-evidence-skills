@@ -21,25 +21,14 @@ The target is a Spring service on MySQL that uses MyBatis and JPA together. The 
 
 ## Flow
 
-```mermaid
-flowchart LR
-    T["requirement"] --> WP["/spec-plan<br/>read code, spec, decision interview"]
-    WP -.->|cross-check| DC(["design-critic"])
-    WP --> WS["/spec-build<br/>implement, machine checks"]
-    WS --> SV["/self-review<br/>reviewers chosen per change"]
-    SV -.->|if a spec exists| SR(["spec-reviewer"])
-    SV -.->|if transactions changed| TX["/tx-boundary-audit"]
-    SV -.->|always| DC
-    SV --> CM["person commits"]
-    CM --> PR["/pr-draft<br/>what was verified, merge risk"]
-    PR --> QA["/qa-evidence<br/>check only items with evidence"]
-    QA -->|unverified U-number| FX["/fix-from-repro<br/>reproduce, fix, revert check"]
-    FX --> SV
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/flow-en-dark.png">
+  <img src="docs/flow-en-light.png" alt="Skill flow: requirement, /spec-plan, /spec-build, /self-review, commit, /pr-draft, /qa-evidence">
+</picture>
 
-Solid lines are skills a person invokes; dotted lines are reviewers a skill calls. The person commits; `/pr-draft` works from committed changes. Hooks block commits, the production database and destructive commands at every step.
+Blue boxes are skills a person invokes, purple ovals are agents a skill calls, and yellow boxes are what a person does. Dotted arrows are calls made by a skill. The person commits; `/pr-draft` works from committed changes. Hooks block commits, the production database and destructive commands at every step.
 
-To read every skill on one page, open [`docs/index.html`](docs/index.html). `node scripts/build-site.js` generates it from the Markdown sources, so the HTML is never edited by hand.
+To read every skill on one page, open [`docs/index.html`](docs/index.html). `node scripts/build-site.js` generates it from the Markdown sources, and `node scripts/render-flow.js` renders the flow images from it, so neither is edited by hand.
 
 ## When to use what
 
@@ -93,6 +82,7 @@ hooks/
   test/                   hook tests (cases.tsv, run-tests.sh)
 scripts/
   build-site.js           builds docs/index.html from the Markdown sources
+  render-flow.js          renders the flow diagram in docs/index.html to PNGs for the README (needs Chrome or Edge)
   test-skill-scripts.sh   tests for the scripts that ship with the skills (run in temporary git repos)
 docs/
   index.html          every skill on one page (generated)
