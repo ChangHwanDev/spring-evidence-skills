@@ -962,7 +962,7 @@ QA 체크리스트
   <header><h3>/fix-from-repro</h3>
     <span class="tag">사용자 호출</span>
     <code class="arg">[이슈 키 또는 버그 설명]</code>
-    <span class="len">231줄, 참조 2개</span></header>
+    <span class="len">233줄, 참조 2개</span></header>
   <p class="desc">보고된 버그를 재현 테스트로 먼저 고정하고, 지금 코드에서 실패하는지 확인한 뒤 고친다. 고친 다음에는 수정만 되돌려 테스트가 다시 실패하는지 확인하고 회귀 테스트로 남긴다.</p>
   <div class="cols">
     <div><h4>원칙</h4><ol><li>RED를 보기 전에는 고치지 않는다.</li><li>수정만 되돌려 다시 RED를 본다.</li><li>판정은 결과 파일로 한다.</li></ol></div>
@@ -1005,13 +1005,14 @@ QA 체크리스트
 <p>진짜 RED를 만들 수 없으면(정적 호출, 외부 시스템에 묶인 로직) 억지 목으로 RED를 꾸미지 않는다. <a href="references/no-true-red.md">references/no-true-red.md</a>의 네 종류 중 하나로 쓰고 파일 머리에 종류를 적거나, 수동 재현 절차를 남기고 진행 방향을 묻는다.</p>
 <h5>3. RED 확인</h5>
 <p>재현 테스트만 골라 돌린다. 멀티모듈이면 테스트가 있는 모듈을 지정한다. 루트에서 모듈 없이 돌리면 테스트가 없는 다른 모듈이 "No tests found"로 빌드를 실패시킨다. <code>{모듈 경로}</code>는 레포 루트 기준 디렉터리(<code>modules/api</code>), <code>{Gradle 경로}</code>는 그 <code>/</code>를 <code>:</code>로 바꾸고 앞에 <code>:</code>를 붙인 이름(<code>:modules:api</code>)이다. 단일 모듈이면 <code>{모듈 경로}</code>는 <code>.</code>이고 <code>{Gradle 경로}</code>는 비운다(<code>./gradlew :test</code>, Maven은 <code>-pl</code>과 <code>-am</code>을 뺀다).</p>
-<pre><code>./gradlew {Gradle 경로}:test --tests '{패키지}.{클래스}.{메서드}'
+<pre><code>rm -rf {모듈 경로}/build/test-results/test    # 이전 결과 지우기 (Maven은 {모듈 경로}/target/surefire-reports)
+./gradlew {Gradle 경로}:test --tests '{패키지}.{클래스}.{메서드}'
 ./mvnw -pl {모듈 경로} -am test -Dtest='{클래스}#{메서드}' -Dsurefire.failIfNoSpecifiedTests=false</code></pre>
 <p>결과는 <code>{모듈 경로}/build/test-results/test/TEST-*.xml</code>(Maven은 <code>{모듈 경로}/target/surefire-reports/TEST-*.xml</code>)의 <code>tests</code>, <code>failures</code>, <code>errors</code>, <code>skipped</code> 합계로 읽는다. 실행 전에 그 디렉토리를 비운다. 지우지 않으면 이전 실행의 파일이 남아 판정에 섞인다. 컴파일이 실패하면 결과 파일이 새로 생기지 않으므로, 결과 파일이 없으면 "판정 불가"이지 통과나 실패가 아니다.</p>
 <ul><li>실패 메시지가 버그 증상과 같은지 본다. 기대값과 실제값이 보고된 증상과 맞아야 한다.</li><li>실패 이유가 다르면(준비 데이터 누락, 빈 생성 실패) 테스트를 고쳐 다시 돌린다. 이 단계에서 제품 코드는 건드리지 않는다.</li><li>테스트가 통과해 버리면 재현에 실패한 것이다. 재현 조건이 틀렸거나 버그가 다른 계층에 있다. 2단계로 돌아가고, 두 번 연속 실패하면 원인 추적이 필요한 버그로 보고 멈춘다. 이 스킬로는 닫을 수 없다고 사용자에게 알린다.</li></ul>
 <p>완료 기준: 재현 테스트가 버그 증상과 같은 이유로 실패하는 것을 결과 파일로 확인했다.</p>
 <h5>4. 수정과 GREEN</h5>
-<p>버그를 고치는 최소한의 변경만 한다. 지나가다 본 개선점은 고치지 않고 보고의 "후속 제안"에 적는다.</p>
+<p>버그를 고치는 최소한의 변경만 한다. 지나가다 본 개선점은 고치지 않고 보고의 "후속 제안"에 적는다. 아래 1~3은 돌릴 때마다 3단계처럼 결과 디렉터리를 먼저 비운다.</p>
 <ol><li>재현 테스트를 돌려 통과를 확인한다.</li><li>수정한 클래스의 기존 테스트를 돌린다.</li><li>예외 처리 클래스, 필터, 보안 설정, 그 생성자 의존성을 바꿨다면 그 모듈의 <code>@WebMvcTest</code> 클래스를 전부 돌린다. 이런 변경은 단위 테스트가 통과해도 스프링 컨텍스트를 못 띄우게 만들 수 있다. 대상 목록은 <code>../spec-build/scripts/webmvc-tests.sh</code>(이 스킬 폴더 기준, 절대 경로로 바꿔 쓴다)를 <code>bash {스크립트} {모듈 경로} --gradle</code>로 돌려 만들고, 출력을 테스트 명령 뒤에 붙인다. 종료 코드 1이면 대상이 없는 것이다.</li></ol>
 <p><strong>세 번에서 멈춘다.</strong> 수정을 세 번 시도해도 재현 테스트가 통과하지 않거나, 고칠 때마다 다른 테스트가 새로 깨지는 일이 세 번 이어지면 네 번째 수정은 하지 않는다. 시도한 수정과 실패를 정리하고 "증상이 아니라 구조를 봐야 할 수 있다"고 보고한 뒤 방향을 묻는다.</p>
 <p>2나 3에서 실패가 나오면 이번 수정 때문인지 원래 실패하던 것인지 가린다.</p>
@@ -1028,9 +1029,10 @@ rm -rf {모듈 경로}/build/test-results/test                # 4. 이전 결과
 ./gradlew {Gradle 경로}:test --tests '{재현 테스트}'      # 5. RED 여야 한다 (Maven은 3단계의 ./mvnw 명령)
 git stash pop --index                                     # 6. 수정 복원 (5의 결과와 상관없이 실행)
 git stash list | grep 'fix-from-repro-1797516784'         # 7. 아무것도 안 나와야 복원 완료 (grep 종료 코드 1이 정상)
-./gradlew {Gradle 경로}:test --tests '{재현 테스트}'      # 8. 다시 GREEN 인지 확인</code></pre>
+rm -rf {모듈 경로}/build/test-results/test                # 8. 5의 실패 결과 지우기
+./gradlew {Gradle 경로}:test --tests '{재현 테스트}'      # 9. 다시 GREEN 인지 확인</code></pre>
 <ul><li><code>:(top)</code> 덕분에 하위 디렉토리에서 실행해도 레포 루트 기준으로 잡히고, <code>src/test</code>의 변경은 치워지지 않는다.</li><li>5에서 결과 파일이 실패로 나오면 이 테스트는 이번 수정을 지킨다.</li><li>5에서 테스트가 통과하면 그 테스트는 이번 수정을 지키지 못한다. 3단계로 돌아가 단언을 고친다.</li><li>5에서 컴파일이 실패하면(테스트가 수정으로 새로 생긴 메서드나 클래스를 부른다) 판정할 수 없다. 테스트를 고치지 말고 보고에 "되돌림 확인 불가: 테스트가 새 API에 의존"으로 남긴다.</li><li>6이 실패하거나("already exists" 등, 빌드가 <code>src/main</code> 아래에 파일을 다시 만든 경우) 7에서 메시지가 남아 있으면 복원이 덜 된 것이다. 다른 작업을 하기 전에 <code>git stash list</code>와 <code>git status</code>를 보여 주고 사용자에게 알린다. stash 항목은 지우지 않는다.</li><li>(선택) 락으로 고친 동시성 버그라면 위 되돌림과 별개로, 복원 뒤 Redisson 락 획득 부분만 잠시 빼고 재현 테스트가 RED인지 본다. 통과하면 테스트가 경합을 만들지 못한 것이다. 방법은 <a href="references/concurrency-repro.md">references/concurrency-repro.md</a></li></ul>
-<p>완료 기준: 수정을 치운 상태의 RED(또는 판정 불가 사유)와 복원 뒤 8의 GREEN을 둘 다 결과 파일로 확인했고, 7에서 stash가 남지 않았다.</p>
+<p>완료 기준: 수정을 치운 상태의 RED(또는 판정 불가 사유)와 복원 뒤 9의 GREEN을 둘 다 결과 파일로 확인했고, 7에서 stash가 남지 않았다.</p>
 <h5>6. 보고</h5>
 <pre><code>## 버그 수정 완료
 - 버그: {한 줄 증상}

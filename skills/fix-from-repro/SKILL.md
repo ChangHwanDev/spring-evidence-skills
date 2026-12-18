@@ -89,6 +89,7 @@ git status --short -- ':(top,glob)**/src/main/**'
 재현 테스트만 골라 돌린다. 멀티모듈이면 테스트가 있는 모듈을 지정한다. 루트에서 모듈 없이 돌리면 테스트가 없는 다른 모듈이 "No tests found"로 빌드를 실패시킨다. `{모듈 경로}`는 레포 루트 기준 디렉터리(`modules/api`), `{Gradle 경로}`는 그 `/`를 `:`로 바꾸고 앞에 `:`를 붙인 이름(`:modules:api`)이다. 단일 모듈이면 `{모듈 경로}`는 `.`이고 `{Gradle 경로}`는 비운다(`./gradlew :test`, Maven은 `-pl`과 `-am`을 뺀다).
 
 ```bash
+rm -rf {모듈 경로}/build/test-results/test    # 이전 결과 지우기 (Maven은 {모듈 경로}/target/surefire-reports)
 ./gradlew {Gradle 경로}:test --tests '{패키지}.{클래스}.{메서드}'
 ./mvnw -pl {모듈 경로} -am test -Dtest='{클래스}#{메서드}' -Dsurefire.failIfNoSpecifiedTests=false
 ```
@@ -103,7 +104,7 @@ git status --short -- ':(top,glob)**/src/main/**'
 
 ### 4. 수정과 GREEN
 
-버그를 고치는 최소한의 변경만 한다. 지나가다 본 개선점은 고치지 않고 보고의 "후속 제안"에 적는다.
+버그를 고치는 최소한의 변경만 한다. 지나가다 본 개선점은 고치지 않고 보고의 "후속 제안"에 적는다. 아래 1~3은 돌릴 때마다 3단계처럼 결과 디렉터리를 먼저 비운다.
 
 1. 재현 테스트를 돌려 통과를 확인한다.
 2. 수정한 클래스의 기존 테스트를 돌린다.
@@ -133,7 +134,8 @@ rm -rf {모듈 경로}/build/test-results/test                # 4. 이전 결과
 ./gradlew {Gradle 경로}:test --tests '{재현 테스트}'      # 5. RED 여야 한다 (Maven은 3단계의 ./mvnw 명령)
 git stash pop --index                                     # 6. 수정 복원 (5의 결과와 상관없이 실행)
 git stash list | grep 'fix-from-repro-1797516784'         # 7. 아무것도 안 나와야 복원 완료 (grep 종료 코드 1이 정상)
-./gradlew {Gradle 경로}:test --tests '{재현 테스트}'      # 8. 다시 GREEN 인지 확인
+rm -rf {모듈 경로}/build/test-results/test                # 8. 5의 실패 결과 지우기
+./gradlew {Gradle 경로}:test --tests '{재현 테스트}'      # 9. 다시 GREEN 인지 확인
 ```
 
 - `:(top)` 덕분에 하위 디렉토리에서 실행해도 레포 루트 기준으로 잡히고, `src/test`의 변경은 치워지지 않는다.
@@ -143,7 +145,7 @@ git stash list | grep 'fix-from-repro-1797516784'         # 7. 아무것도 안 
 - 6이 실패하거나("already exists" 등, 빌드가 `src/main` 아래에 파일을 다시 만든 경우) 7에서 메시지가 남아 있으면 복원이 덜 된 것이다. 다른 작업을 하기 전에 `git stash list`와 `git status`를 보여 주고 사용자에게 알린다. stash 항목은 지우지 않는다.
 - (선택) 락으로 고친 동시성 버그라면 위 되돌림과 별개로, 복원 뒤 Redisson 락 획득 부분만 잠시 빼고 재현 테스트가 RED인지 본다. 통과하면 테스트가 경합을 만들지 못한 것이다. 방법은 [references/concurrency-repro.md](references/concurrency-repro.md)
 
-완료 기준: 수정을 치운 상태의 RED(또는 판정 불가 사유)와 복원 뒤 8의 GREEN을 둘 다 결과 파일로 확인했고, 7에서 stash가 남지 않았다.
+완료 기준: 수정을 치운 상태의 RED(또는 판정 불가 사유)와 복원 뒤 9의 GREEN을 둘 다 결과 파일로 확인했고, 7에서 stash가 남지 않았다.
 
 ### 6. 보고
 
