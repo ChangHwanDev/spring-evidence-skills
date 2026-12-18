@@ -6,20 +6,24 @@
 #
 #   기준: origin/main 같은 원격 추적 이름. 생략하면 origin/HEAD, origin/main, origin/master 순으로 찾는다
 #
-# 결과 파일(build/test-results/**/TEST-*.xml, target/surefire-reports/TEST-*.xml)마다 한 줄
+# 결과 파일(build/test-results/**/TEST-*.xml, target/surefire-reports/TEST-*.xml,
+# target/failsafe-reports/TEST-*.xml)마다 한 줄, 그리고 결과가 없는 변경 모듈마다 한 줄
 #   유효 후보   그 모듈의 변경 파일 중 결과 파일보다 나중에 바뀐 것이 없다
 #   STALE      결과 파일이 만들어진 뒤에 바뀐 변경 파일이 있다 (첫 파일을 함께 보여 준다)
+#   결과 없음   src/ 아래 파일이 바뀐 모듈인데 그 모듈의 결과 파일이 하나도 없다. 안 돌린 것으로 본다
+#
+# 모듈은 경로에서 src/ 앞부분이다(api/src/main/... 이면 api, src/main/... 이면 루트).
 #
 # "유효 후보"는 시각만 본 것이다. 합계를 결과 파일에서 읽었는지, 다뤄야 할 모듈이 다 돌았는지는
 # pr-draft/references/evidence-by-change.md 의 규칙으로 따로 본다.
 #
-# 종료 코드: 0 STALE 없음, 1 STALE 있음, 2 결과 파일이 없거나 입력을 쓸 수 없음
+# 종료 코드: 0 STALE과 결과 없음이 없음, 1 STALE이나 결과 없음이 있음, 2 결과 파일이 하나도 없거나 입력을 쓸 수 없음
 #
 
 BASE="${1:-}"
 
 if [ "$BASE" = "--help" ] || [ "$BASE" = "-h" ]; then
-    sed -n '3,17p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '3,21p' "$0" | sed 's/^# \{0,1\}//'
     exit 0
 fi
 
@@ -43,7 +47,7 @@ trap 'rm -rf "$TMP"' EXIT
 { git -c core.quotePath=false diff --name-only "$MB"; git -c core.quotePath=false ls-files --others --exclude-standard; } | sort -u > "$TMP/changed"
 
 find . \( -name .git -o -name node_modules \) -prune -o -type f -name 'TEST-*.xml' \
-    \( -path '*/build/test-results/*' -o -path '*/target/surefire-reports/*' \) -print \
+    \( -path '*/build/test-results/*' -o -path '*/target/surefire-reports/*' -o -path '*/target/failsafe-reports/*' \) -print \
     | sed 's#^\./##' | sort > "$TMP/results"
 
 if [ ! -s "$TMP/results" ]; then
@@ -56,8 +60,9 @@ FRESH=0
 while IFS= read -r R; do
     # 결과 파일이 속한 모듈. 루트 모듈이면 빈 값이고 변경 파일 전체와 비교한다
     case "$R" in
-        build/test-results/*|target/surefire-reports/*) MOD="" ;;
+        build/test-results/*|target/surefire-reports/*|target/failsafe-reports/*) MOD="" ;;
         */build/test-results/*) MOD="${R%%/build/test-results/*}" ;;
+        */target/failsafe-reports/*) MOD="${R%%/target/failsafe-reports/*}" ;;
         *) MOD="${R%%/target/surefire-reports/*}" ;;
     esac
     NEWER=""
@@ -78,5 +83,16 @@ while IFS= read -r R; do
     fi
 done < "$TMP/results"
 
-echo "기준: $BASE ($(git rev-parse --short "$MB")), 유효 후보 ${FRESH}, STALE ${STALE}"
-[ "$STALE" -eq 0 ]
+# 결과가 하나도 없는 변경 모듈. 결과 파일 목록만 돌면 이런 모듈은 출력에 아예 나오지 않는다
+MISSING=0
+while IFS= read -r M; do
+    P="${M:+$M/}"
+    if awk -v p="$P" 'index($0, p "build/test-results/") == 1 || index($0, p "target/surefire-reports/") == 1 || index($0, p "target/failsafe-reports/") == 1 { found = 1 } END { exit !found }' "$TMP/results"; then
+        continue
+    fi
+    MISSING=$((MISSING + 1))
+    printf '결과 없음\t%s\t(변경은 있는데 결과 파일이 없다)\n' "${M:-(루트)}"
+done < <(awk '/^src\// { print ""; next } { i = index($0, "/src/"); if (i > 0) print substr($0, 1, i - 1) }' "$TMP/changed" | sort -u)
+
+echo "기준: $BASE ($(git rev-parse --short "$MB")), 유효 후보 ${FRESH}, STALE ${STALE}, 결과 없음 ${MISSING}"
+[ "$STALE" -eq 0 ] && [ "$MISSING" -eq 0 ]

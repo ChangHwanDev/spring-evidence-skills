@@ -193,6 +193,24 @@ echo r > web/target/surefire-reports/TEST-web.xml; touch -t 202601020000 web/tar
 out=$(bash "$SR/evidence-freshness.sh" origin/main 2>&1)
 expect_has "evidence: Maven 결과도 본다, 다른 모듈의 수정은 영향 없음" "$out" "유효 후보	web/target/surefire-reports/TEST-web.xml"
 
+new_repo ev2
+printf 'build/\ntarget/\n' > .gitignore
+mkdir -p build/test-results/test batch/src/main/java
+echo a2 > src/main/java/app/OrderService.java
+echo b > batch/src/main/java/Batch.java
+echo r > build/test-results/test/TEST-root.xml
+touch -t 202601010000 src/main/java/app/OrderService.java batch/src/main/java/Batch.java .gitignore
+touch -t 202601020000 build/test-results/test/TEST-root.xml
+out=$(bash "$SR/evidence-freshness.sh" origin/main 2>&1); rc=$?
+expect_rc  "evidence: 결과 없는 변경 모듈이 있으면 1" 1 $rc "$out"
+expect_has "evidence: 결과 없는 모듈 이름을 보여 준다" "$out" "결과 없음	batch"
+expect_not "evidence: 결과가 있는 루트는 결과 없음이 아니다" "$out" "결과 없음	(루트)"
+mkdir -p batch/target/failsafe-reports
+echo r > batch/target/failsafe-reports/TEST-BatchIT.xml; touch -t 202601020000 batch/target/failsafe-reports/TEST-BatchIT.xml
+out=$(bash "$SR/evidence-freshness.sh" origin/main 2>&1); rc=$?
+expect_rc  "evidence: Failsafe 결과로 모듈이 채워지면 0" 0 $rc "$out"
+expect_has "evidence: Failsafe 결과도 본다" "$out" "유효 후보	batch/target/failsafe-reports/TEST-BatchIT.xml"
+
 # ── tx-related ─────────────────────────────────────────────────────────
 new_repo tx1
 echo a2 > src/main/java/app/OrderService.java

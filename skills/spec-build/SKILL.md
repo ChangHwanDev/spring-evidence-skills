@@ -79,6 +79,7 @@ WORK-SPEC은 결정 인터뷰까지 거친 계약서다. 이 스킬은 계약서
 
 - 멀티모듈이면 모듈을 지정해 돌린다. `{모듈 경로}`는 레포 루트 기준 디렉터리(`modules/api`), `{Gradle 경로}`는 그 `/`를 `:`로 바꾸고 앞에 `:`를 붙인 이름(`:modules:api`)이다. 단일 모듈이면 `{모듈 경로}`는 `.`이고 `{Gradle 경로}`는 비운다(`./gradlew :test`, Maven은 `-pl`과 `-am`을 뺀다): `./gradlew {Gradle 경로}:test --tests '{클래스}'`, `./mvnw -pl {모듈 경로} -am test -Dtest='{클래스}' -Dsurefire.failIfNoSpecifiedTests=false`
 - **판정은 결과 파일로 한다.** 이번 실행에서 생긴 `{모듈 경로}/build/test-results/test/TEST-*.xml`(Maven은 `{모듈 경로}/target/surefire-reports/TEST-*.xml`)의 `tests`, `failures`, `errors`, `skipped` 합계. 실행 전에 결과 디렉터리를 비워 이전 결과와 섞지 않는다. SKIPPED와 컴파일 실패는 통과가 아니다
+- 테스트를 건너뛰거나 실패를 무시하는 옵션(`-DskipTests`, `-x test` 등)은 붙이지 않는다. 통합 테스트와 커버리지가 실제로 돌았는지는 `../pr-draft/references/evidence-by-change.md`의 "정말 돌았나"를 따른다
 - **고정 대기 금지.** 결과 확인용 `Thread.sleep` 대신 기다릴 조건(상태 전이, 이벤트 도착, 건수)을 폴링한다. Awaitility가 있으면 `await().atMost(...).until(...)`. 지연 자체를 시험하거나(TTL 만료) 경쟁을 재현하려고 늦추는 경우만 예외이고, 그 줄에 이유를 주석으로 남긴다
 - **응답 필드 단언.** 엔드포인트 슬라이스 테스트는 상태 코드만 보지 않고 소비자가 쓰는 응답 필드마다 `jsonPath` 단언을 둔다. 공통 응답으로 감싸는 프로젝트면 실제 경로(`$.data.{필드}`)로 쓴다. 보안 슬라이스 테스트의 401, 403은 상태 코드만으로 된다
 - 신규 엔드포인트는 역할별 보안 슬라이스 테스트를 같이 쓴다(허용 역할 200, 그 밖의 역할 403, 인증 없음 401)

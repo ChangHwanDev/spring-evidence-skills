@@ -55,7 +55,7 @@ git diff --stat "$(git merge-base {기준} HEAD)"
 
 | 찾는 것 | 어디서 |
 |---|---|
-| 테스트 결과 | 변경된 모듈의 `build/test-results/test/TEST-*.xml`, `target/surefire-reports/TEST-*.xml` |
+| 테스트 결과 | 변경된 모듈의 `build/test-results/**/TEST-*.xml`, `target/surefire-reports/TEST-*.xml`, `target/failsafe-reports/TEST-*.xml` |
 | EXPLAIN 결과 | WORK-SPEC "쿼리와 인덱스" 표의 "EXPLAIN (구현 후)" 열, 대화에서 돌린 EXPLAIN |
 | 그 밖의 실행 | 대화에서 돌린 정적 검사, API 호출 결과, `fix-from-repro` 보고 |
 
@@ -65,9 +65,10 @@ git diff --stat "$(git merge-base {기준} HEAD)"
 bash "{스킬 폴더}/scripts/evidence-freshness.sh" {기준}
 ```
 
-결과 파일마다 `유효 후보`나 `STALE`이 한 줄씩 나온다. 종료 코드 2는 결과 파일이 하나도 없다는 뜻이다. 스크립트가 보는 것은 시각뿐이다.
+결과 파일마다 `유효 후보`나 `STALE`이 한 줄씩 나오고, `src/` 아래가 바뀌었는데 결과 파일이 하나도 없는 모듈은 `결과 없음`으로 나온다. 종료 코드 1은 STALE이나 결과 없음이 있다는 뜻이고, 2는 결과 파일이 하나도 없다는 뜻이다. 스크립트가 보는 것은 시각과 결과 파일의 유무뿐이다.
 
 - `유효 후보`를 유효로 올리려면 합계를 그 결과 파일에서 읽고, 다뤄야 할 모듈이 다 돌았는지 본다(PARTIAL 규칙)
+- `결과 없음` 모듈은 안 돌린 것이다. 보고의 "근거로 치지 않은 실행"에 `{모듈} 테스트`, 표시 `안 돌림`으로 적는다
 - 스크립트는 결과 파일을 같은 모듈의 변경하고만 비교한다. 그 모듈이 의존하는 다른 모듈이 결과 뒤에 바뀌었으면 `유효 후보`로 나와도 STALE로 내린다
 
 유효만 근거로 센다. STALE, PARTIAL, 시각 모름은 보고의 "근거로 치지 않은 실행"에 출처, 이유와 함께 적고, 리뷰어에게도 근거로 넘기지 않는다. 다시 돌리지는 않는다. 다시 돌릴지는 사용자나 부른 스킬이 정한다.

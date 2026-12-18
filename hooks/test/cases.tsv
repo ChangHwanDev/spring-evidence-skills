@@ -150,3 +150,24 @@ block-dangerous.sh	allow	git stash push --include-untracked -m fix -- :(top,glob
 block-dangerous.sh	allow	git stash push -m "wip +feature"	stash 메시지의 +
 block-dangerous.sh	block	git -C repo push --force	전역 옵션 뒤의 force push
 block-git-commit.sh	allow	git diff --name-only $(git merge-base origin/main HEAD)	merge-base 는 merge 가 아니다
+# ── Redis, AWS 메시징, Elasticsearch
+block-dangerous.sh	block	redis-cli -h cache-1 FLUSHALL	전체 삭제
+block-dangerous.sh	block	redis-cli -n 3 flushdb	소문자, DB 지정
+block-dangerous.sh	block	redis-cli --scan --pattern 'order:*' | xargs redis-cli del	검색해서 몰아 지우기
+block-dangerous.sh	block	redis-cli --scan --pattern 'order:*' | xargs -n 100 redis-cli UNLINK	UNLINK, xargs 옵션
+block-dangerous.sh	allow	redis-cli -h cache-1 GET order:1	조회
+block-dangerous.sh	allow	redis-cli -h cache-1 DEL order:1	키 하나 삭제
+block-dangerous.sh	allow	redis-cli INFO keyspace	정보 조회
+block-dangerous.sh	allow	grep -rn FLUSHALL src/	redis-cli 없는 검색
+block-dangerous.sh	block	aws sqs purge-queue --queue-url https://sqs.ap-northeast-2.amazonaws.com/1/mail	큐 비우기
+block-dangerous.sh	block	aws --profile prod sqs delete-queue --queue-url $Q	전역 옵션 뒤의 큐 삭제
+block-dangerous.sh	allow	aws sqs get-queue-attributes --queue-url $Q --attribute-names All	속성 조회
+block-dangerous.sh	allow	aws sqs receive-message --queue-url $Q --visibility-timeout 0	메시지 보기
+block-dangerous.sh	block	aws sesv2 delete-email-identity --email-identity example.com	발신 도메인 삭제
+block-dangerous.sh	block	aws ses delete-identity --identity no-reply@example.com	구 API 삭제
+block-dangerous.sh	allow	aws sesv2 get-account	계정 조회
+block-dangerous.sh	block	curl -X POST 'localhost:9200/orders/_delete_by_query' -d '{"query":{"match_all":{}}}'	질의로 지우기
+block-dangerous.sh	block	curl -XDELETE http://localhost:9200/orders-2026.12	붙여 쓴 -XDELETE
+block-dangerous.sh	block	curl --request DELETE "https://search-x.ap-northeast-2.es.amazonaws.com/_all"	AWS 도메인, 전체
+block-dangerous.sh	allow	curl -X GET 'localhost:9200/_cat/indices?v'	인덱스 목록
+block-dangerous.sh	allow	curl -X DELETE http://localhost:8080/api/orders/1	애플리케이션 API 의 DELETE

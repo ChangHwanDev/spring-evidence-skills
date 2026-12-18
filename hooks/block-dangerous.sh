@@ -86,6 +86,31 @@ if printf '%s' "$CMD" | grep -qE "${S}dd[[:space:]]${A}of=/dev/|${S}mkfs(\.|[[:s
     block "디스크 직접 쓰기, 포맷"
 fi
 
+# ── Redis, AWS 메시징, Elasticsearch: 데이터나 큐를 통째로 비우는 명령 ───────────
+# 키 하나를 지우는 DEL 은 막지 않는다. 검색해서 몰아 지우는 것(xargs ... del)은 막는다
+if printf '%s' "$CMD" | grep -qE "${S}redis-cli([[:space:]]|$)" \
+   && printf '%s' "$CMD" | grep -qiE "(^|[[:space:]\"'])(flushall|flushdb)([[:space:]\"']|$)"; then
+    block "Redis 전체 삭제 (FLUSHALL, FLUSHDB)"
+fi
+if printf '%s' "$CMD" | grep -qiE "xargs${A}redis-cli${A}[[:space:]](del|unlink)([[:space:]]|$)"; then
+    block "Redis 키 일괄 삭제"
+fi
+if printf '%s' "$CMD" | grep -qE "${S}aws${A}[[:space:]]sqs[[:space:]]+(purge-queue|delete-queue)([[:space:]]|$)"; then
+    block "SQS 큐 비우기, 삭제"
+fi
+if printf '%s' "$CMD" | grep -qE "${S}aws${A}[[:space:]]sesv?2?[[:space:]]+delete-[a-z-]+"; then
+    block "SES 설정, 발신 주소 삭제"
+fi
+# Elasticsearch: 질의로 지우기, 그리고 ES 주소로 보내는 DELETE. 애플리케이션 API 로 보내는 DELETE 는 막지 않는다
+if printf '%s' "$CMD" | grep -qE "${S}(curl|http|wget)([[:space:]]|$)" \
+   && printf '%s' "$CMD" | grep -qE "_delete_by_query"; then
+    block "Elasticsearch 질의 삭제 (_delete_by_query)"
+fi
+if printf '%s' "$CMD" | grep -qE "${S}curl${A}(-X[[:space:]]*|--request[[:space:]=]+)[\"']?DELETE" \
+   && printf '%s' "$CMD" | grep -qE "(:9200|:9243|\.es\.amazonaws\.com|elastic|opensearch)"; then
+    block "Elasticsearch 인덱스 삭제"
+fi
+
 # ── SQL 파괴 명령 (MySQL 밖의 DB 클라이언트. MySQL은 block-dangerous-sql.sh 가 본다) ──
 # grep "DROP TABLE" 같은 검색은 막지 않도록 DB 클라이언트가 있을 때만 본다
 if printf '%s' "$CMD" | grep -qE "${S}(psql|sqlite3|sqlcmd|clickhouse-client|cqlsh)([[:space:]]|$)" \

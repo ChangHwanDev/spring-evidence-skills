@@ -10,13 +10,15 @@ Claude Code skills, agents and hooks for Spring backend work. They set out, step
 
 ## Why
 
-An agent says "verified" and "tests pass" easily. What the claim rests on is usually not recorded. A test that never ran, a test that ran before the last edit, and a test whose exit code was hidden behind `| tee` are all reported as the same "pass".
+An agent you hand work to does things you did not ask for. It edits the file next to the one you named, queries the production database to check something, and commits because it thinks it is done. Reporting "tests pass" for a test that never ran, or ran before the last edit, is the same kind of thing. Each step is meant to help, and each one goes past the scope a person set.
 
-So the repo follows four rules:
+This repo closes those gaps. The scope is fixed in a spec and compared by a script. A completion report is checked again against the test result files. Commands that are hard to undo are not left to a request in a document; a hook blocks them.
 
+The repo follows four rules:
+
+- **No change that was not asked for.** Every file to change traces back to the request, and anything outside the list is caught by a script and put to a person.
 - **No completion without evidence.** Every check and every pass comes with what it was confirmed by.
-- **People do what is hard to undo.** Commits, ticket transitions, outside comments and the production database need approval or are blocked by hooks.
-- **A rule that documents cannot enforce becomes a hook.**
+- **People do what is hard to undo.** Commits, ticket transitions, outside comments, the production database, and flushing caches or queues need approval or are blocked by hooks.
 - **The agent does not read data values.** When it can connect to a database it looks only at the schema and the query plan. Data values may contain personal information, so it asks a person for them.
 
 The target is a Spring service on MySQL that uses MyBatis and JPA together. The scope is narrow on purpose.
@@ -45,7 +47,7 @@ To read every skill on one page, download [`docs/index.html`](docs/index.html) a
 | A spec or a change is too long to read at a glance | [`/explain-html`](skills/explain-html/SKILL.md) (helper) |
 | Design reviews end in praise and generalities | [`design-critic`](agents/design-critic.md) agent |
 | The implementation drags in changes the spec never asked for | [`spec-reviewer`](agents/spec-reviewer.md) agent |
-| The agent queries the production database or commits on its own | [`hooks/`](hooks/) (best effort, see Limitations) |
+| The agent queries the production database, flushes a cache or queue, or commits on its own | [`hooks/`](hooks/) (best effort, see Limitations) |
 
 ## What the agent does and what a person checks
 
@@ -104,6 +106,8 @@ cp hooks/*.sh ~/.claude/hooks/
 bash hooks/test/run-tests.sh        # the first line shows the SQL hook settings of the current shell
 bash scripts/test-skill-scripts.sh  # checks that the scripts the skills call run in this environment
 ```
+
+Register all three hooks together. Each covers different commands; `mysql -e "drop database ..."`, for example, is blocked only by `block-dangerous-sql.sh`.
 
 The comparison and verdict commands in the skill text live in each skill's `scripts/` folder. Copying the skill folders with `cp -r` installs them too.
 
