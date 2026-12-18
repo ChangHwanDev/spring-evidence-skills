@@ -12,7 +12,7 @@ Claude Code skills, agents and hooks for Spring backend work. They set out, step
 
 An agent you hand work to does things you did not ask for. It edits the file next to the one you named, queries the production database to check something, and commits because it thinks it is done. Reporting "tests pass" for a test that never ran, or ran before the last edit, is the same kind of thing. Each step is meant to help, and each one goes past the scope a person set.
 
-This repo closes those gaps. The scope is fixed in a spec and compared by a script. A completion report is checked again against the test result files. Commands that are hard to undo are not left to a request in a document; a hook blocks them.
+This repo closes those gaps. The scope is fixed in a spec. A hook blocks edits to product files outside its list the moment they happen, and a script compares the result once more at the end. A completion report is checked again against the test result files. Commands that are hard to undo are not left to a request in a document; a hook blocks them.
 
 The repo follows four rules:
 
@@ -46,7 +46,7 @@ To read every skill on one page, download [`docs/index.html`](docs/index.html) a
 | The agent says "verified" and you cannot tell whether it did | [`/qa-evidence`](skills/qa-evidence/SKILL.md) |
 | A spec or a change is too long to read at a glance | [`/explain-html`](skills/explain-html/SKILL.md) (helper) |
 | Design reviews end in praise and generalities | [`design-critic`](agents/design-critic.md) agent |
-| The implementation drags in changes the spec never asked for | [`spec-reviewer`](agents/spec-reviewer.md) agent |
+| The implementation drags in changes the spec never asked for | [`hooks/block-edit-outside-spec.sh`](hooks/block-edit-outside-spec.sh) at edit time, then the [`spec-reviewer`](agents/spec-reviewer.md) agent |
 | The agent queries the production database, flushes a cache or queue, or commits on its own | [`hooks/`](hooks/) (best effort, see Limitations) |
 
 ## What the agent does and what a person checks
@@ -54,7 +54,7 @@ To read every skill on one page, download [`docs/index.html`](docs/index.html) a
 | Stage | Agent | Person | Evidence |
 |---|---|---|---|
 | Plan | Reads code, drafts the spec, runs design-time EXPLAIN, cross-checks | Open decisions, removing items the request never asked for | A reason on every change row, the decision log |
-| Build | Implements the spec, runs four machine checks | Direction when spec and code conflict, adding indexes | Static analysis, EXPLAIN, slice test results |
+| Build | Implements the spec, runs four machine checks | Direction when spec and code conflict, adding indexes | Out-of-list edits blocked, static analysis, EXPLAIN, slice test results |
 | Bug fix | Writes the repro test, sees it fail, applies the smallest fix, re-checks with the fix removed | Answers when repro conditions are missing, commits | Result-file totals, RED with the fix stashed |
 | Review | Adversarial review, spec comparison, transaction audit | Decides whether a spec defect changes the spec | `file:line` evidence, list of unverified assumptions |
 | QA | Checks only items with evidence, comments only those | Decides whether to move on with unverified items, approves transitions | Per-item evidence table |
@@ -107,7 +107,7 @@ bash hooks/test/run-tests.sh        # the first line shows the SQL hook settings
 bash scripts/test-skill-scripts.sh  # checks that the scripts the skills call run in this environment
 ```
 
-Register all three hooks together. Each covers different commands; `mysql -e "drop database ..."`, for example, is blocked only by `block-dangerous-sql.sh`.
+Register all four hooks. The three Bash hooks cover different commands; `mysql -e "drop database ..."`, for example, is blocked only by `block-dangerous-sql.sh`. The edit-scope hook (`block-edit-outside-spec.sh`) uses the matcher `Edit|Write|MultiEdit|NotebookEdit`, so it is registered separately. Both are in `hooks/settings.example.json`.
 
 The comparison and verdict commands in the skill text live in each skill's `scripts/` folder. Copying the skill folders with `cp -r` installs them too.
 
@@ -115,7 +115,7 @@ Tracker work (comments, mentions, transitions) goes through whatever MCP server 
 
 ## Limitations
 
-The hooks are a best-effort defense that matches the Bash command string with regular expressions. What they block and what they miss is written down as cases in [`hooks/test/cases.tsv`](hooks/test/cases.tsv).
+The three Bash hooks are a best-effort defense that matches the command string with regular expressions. What they block and what they miss is written down as cases in [`hooks/test/cases.tsv`](hooks/test/cases.tsv).
 
 - They do not see variables, `eval`, commands inside script files, or queries sent through a database MCP server.
 - False positives lean toward blocking (`echo "git commit"`, SQL keywords inside string literals).
@@ -123,6 +123,13 @@ The hooks are a best-effort defense that matches the Bash command string with re
 - The review agents (`design-critic`, `spec-reviewer`) get Bash for git and grep lookups. Their tool list alone does not make them read-only; they rely on the instruction not to change files and on the hooks above.
 - With `BLOCK_SQL_PROD_PATTERN` empty, the production block is off. Check the first line of the test run.
 - DML on QA is blocked by default. Set `BLOCK_SQL_ALLOW_QA_DML=1` only if you must insert test data yourself; the skills here never need it.
+
+The edit-scope hook has its cases in [`hooks/test/edit-cases.tsv`](hooks/test/edit-cases.tsv).
+
+- It sees edit tools only. Files written through Bash (`sed -i`, redirection, `cp`) are not checked; the implementer rules and the final `scope-check.sh` cover that gap.
+- It judges only when the repo root holds exactly one WORK-SPEC. With none or several, it does not block.
+- A finished WORK-SPEC left at the root also blocks edits for other work. Removing it is up to a person.
+- Checked in a real Claude Code 2.1.352 session on Windows: the listed file was edited, the unlisted edit was blocked, and the agent stopped and reported.
 
 ## Layout
 
@@ -139,8 +146,8 @@ skills/
   fix-from-repro/       reproduce-first bug fixing
   explain-html/         one diagram-first HTML page (helper)
 agents/                 design-critic, spec-reviewer
-hooks/                  hooks for dangerous commands, SQL and commits, plus a registration example
-  test/                 hook tests (cases.tsv, run-tests.sh)
+hooks/                  hooks for dangerous commands, SQL, commits and edit scope, plus a registration example
+  test/                 hook tests (cases.tsv, edit-cases.tsv, fixtures/, run-tests.sh)
 scripts/
   build-site.js         builds docs/index.html
   render-flow.js        renders the README flow images

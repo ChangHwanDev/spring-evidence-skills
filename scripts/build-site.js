@@ -217,6 +217,7 @@ const hookRows = [
   ['block-dangerous.sh', 'rm -rf 루트, force push, reset --hard, 작업 트리 전체 폐기, --no-verify, 원격 스크립트 실행'],
   ['block-dangerous-sql.sh', '운영 DB 접속, 테이블 데이터 SELECT와 데이터 덤프, 쓰기와 스키마 변경 SQL, 파일 입력, EXPLAIN ANALYZE. QA DML은 BLOCK_SQL_ALLOW_QA_DML=1 일 때만'],
   ['block-git-commit.sh', 'commit, merge, cherry-pick, revert. 커밋은 사람이 한다'],
+  ['block-edit-outside-spec.sh', 'WORK-SPEC "파일 변경 목록" 밖 제품 파일 편집(Edit, Write). 테스트, 문서, 스펙 자체는 막지 않는다. 레포 루트에 WORK-SPEC이 하나일 때만 판정한다'],
 ];
 
 const html = `<!doctype html>

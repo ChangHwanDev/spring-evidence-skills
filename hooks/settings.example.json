@@ -13,6 +13,12 @@
           { "type": "command", "command": "bash ~/.claude/hooks/block-dangerous-sql.sh" },
           { "type": "command", "command": "bash ~/.claude/hooks/block-git-commit.sh" }
         ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          { "type": "command", "command": "bash ~/.claude/hooks/block-edit-outside-spec.sh" }
+        ]
       }
     ]
   }
