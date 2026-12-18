@@ -4,7 +4,7 @@
 #
 #   bash tx-related.sh [기준]
 #
-#   기준: origin/main 같은 원격 추적 이름. 생략하면 origin/HEAD, origin/main, origin/master 순으로 찾는다
+#   기준: origin/main 같은 원격 추적 이름. 생략하면 origin/HEAD, origin/main, origin/master 순으로 찾는다. 원격이 없는 레포는 로컬 브랜치 이름(main)을 넘긴다
 #
 # 출력
 #   직접   변경 파일 자체에 @Transactional 이 있다

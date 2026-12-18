@@ -4,7 +4,7 @@
 #
 #   bash evidence-freshness.sh [기준]
 #
-#   기준: origin/main 같은 원격 추적 이름. 생략하면 origin/HEAD, origin/main, origin/master 순으로 찾는다
+#   기준: origin/main 같은 원격 추적 이름. 생략하면 origin/HEAD, origin/main, origin/master 순으로 찾는다. 원격이 없는 레포는 로컬 브랜치 이름(main)을 넘긴다
 #
 # 결과 파일(build/test-results/**/TEST-*.xml, target/surefire-reports/TEST-*.xml,
 # target/failsafe-reports/TEST-*.xml)마다 한 줄, 그리고 결과가 없는 변경 모듈마다 한 줄

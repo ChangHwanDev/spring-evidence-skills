@@ -4,7 +4,7 @@
 #
 #   bash scope-check.sh <WORK-SPEC 경로> [기준]
 #
-#   기준: origin/main 같은 원격 추적 이름. 생략하면 origin/HEAD, origin/main, origin/master 순으로 찾는다
+#   기준: origin/main 같은 원격 추적 이름. 생략하면 origin/HEAD, origin/main, origin/master 순으로 찾는다. 원격이 없는 레포는 로컬 브랜치 이름(main)을 넘긴다
 #
 # 출력
 #   목록에 없는 변경            스펙에 행이 없는데 바뀐 파일 (범위 밖 후보)
