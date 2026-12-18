@@ -243,5 +243,15 @@ out=$(bash "$SR/tx-related.sh" origin/main 2>&1); rc=$?
 expect_rc  "tx: 변경된 클래스를 @Transactional 클래스가 쓰면 0" 0 $rc "$out"
 expect_has "tx: 간접에 쓰는 쪽이 나온다" "$out" "src/main/java/app/StockService.java"
 
+new_repo tx3
+printf 'class Summary {}\n' > src/main/java/app/Summary.java
+git add . && git commit -qm more && git update-ref refs/remotes/origin/main HEAD
+printf 'class Summary { int x; }\n' > src/main/java/app/Summary.java
+printf '@Transactional\nclass SummaryTest { Summary s; }\n' > src/test/java/app/SummaryTest.java
+out=$(bash "$SR/tx-related.sh" origin/main 2>&1); rc=$?
+expect_rc  "tx: 테스트 클래스의 @Transactional 만 있으면 1" 1 $rc "$out"
+expect_has "tx: 테스트 파일은 직접에 나오지 않는다" "$out" "직접 (0)"
+expect_not "tx: 테스트 파일은 간접에 나오지 않는다" "$out" "SummaryTest"
+
 echo "통과 $pass, 실패 $fail"
 [ "$fail" -eq 0 ]
