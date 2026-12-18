@@ -171,7 +171,7 @@ GitHub PR 본문은 한 번의 개행도 줄바꿈으로 보여 준다. 한 문�
 터미널 화면에서 본문을 복사하면 화면 폭에 맞춰 들어간 줄바꿈과 들여쓰기가 섞인다. 그래서 본문은 파일에서 클립보드로 보낸다.
 
 1. 본문을 `${PR_DRAFT_DIR:-$HOME/pr-draft}/{레포명}-{브랜치명}.md`에 저장한다. 브랜치명의 `/`는 `-`로 바꾼다(`feat/x`가 하위 폴더가 되지 않게). 레포 안에 두지 않는다. 같은 이름은 덮어쓴다. 파일에는 바깥 코드펜스 없이 본문만 쓴다
-2. 클립보드에 넣는다. macOS는 `pbcopy < {파일}`, Linux는 `xclip -selection clipboard < {파일}` 또는 `wl-copy < {파일}`이다. 클립보드 명령이 없으면 파일 경로만 알린다
+2. 클립보드에 넣는다. macOS는 `pbcopy < {파일}`, Linux는 `xclip -selection clipboard < {파일}` 또는 `wl-copy < {파일}`, Windows는 `powershell.exe -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath '{파일의 Windows 경로}' | Set-Clipboard"`이다(Git Bash에서는 `cygpath -w {파일}`로 Windows 경로를 얻는다. `clip.exe`는 UTF-8 한글을 깨뜨리므로 쓰지 않는다). 클립보드 명령이 없거나 실패하면 파일 경로만 알린다
 3. 화면에는 제목(한 줄 코드블록), 확인용 본문(백틱 4개 코드블록, 복사용이 아니라고 한 줄), 파일 경로만 보여 준다
 4. 수정 요청이 오면 파일을 고치고 클립보드를 다시 채운 뒤 바뀐 부분만 보여 준다
 
