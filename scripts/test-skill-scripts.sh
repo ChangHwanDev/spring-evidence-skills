@@ -112,6 +112,19 @@ expect_rc  "scope: 섹션이 없으면 2" 2 $rc "$out"
 out=$(bash "$SB/scope-check.sh" no-such.md origin/main 2>&1); rc=$?
 expect_rc  "scope: 스펙 파일이 없으면 2" 2 $rc "$out"
 
+new_repo scope4
+printf '## 3. 파일 변경 목록\n| 파일 | 변경 내용 | 근거 |\n|---|---|---|\n| src/main/java/app/OrderService.java | cancel | R1 |\n| README.md | 사용법 | R2 |\n## 4. 다음\n' > WORK-SPEC-x.md
+echo a2 > src/main/java/app/OrderService.java
+echo r > req.md; mkdir -p docs; echo d > docs/x.md
+out=$(bash "$SB/scope-check.sh" WORK-SPEC-x.md origin/main 2>&1); rc=$?
+expect_rc  "scope: 목록에 있는 문서가 안 바뀌면 1" 1 $rc "$out"
+expect_has "scope: 목록 밖 문서는 범위 밖으로 올리지 않는다" "$out" "목록에 없는 변경 (0)"
+expect_has "scope: 목록에 있는 문서의 누락은 보여 준다" "$out" "  README.md"
+echo r2 > README.md
+out=$(bash "$SB/scope-check.sh" WORK-SPEC-x.md origin/main 2>&1); rc=$?
+expect_rc  "scope: 목록에 있는 문서를 바꾸면 0" 0 $rc "$out"
+expect_has "scope: 문서 수를 따로 센다" "$out" "변경된 문서 3개"
+
 # ── baseline ───────────────────────────────────────────────────────────
 new_repo base1
 echo user > src/main/java/app/OrderController.java      # 사용자가 이미 고치던 파일

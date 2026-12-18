@@ -16,13 +16,14 @@
 #   - 커밋된 변경, 커밋 안 된 변경, 새 파일을 모두 본다
 #   - 테스트 파일(src/test 등), WORK-SPEC 파일, 빌드 산출물은 양쪽에서 뺀다. 테스트 범위는 스펙 "테스트 전략" 표가 정한다
 #   - 스펙의 경로가 레포 루트 기준이 아니어도(모듈 기준 경로, 파일 이름만) 변경 파일 경로의 끝과 맞으면 같은 파일로 본다
+#   - 문서 파일(.md, .markdown, .adoc)은 목록에 없어도 범위 밖으로 올리지 않는다(req.md 같은 입력 문서). 목록에 있으면 누락 대조는 한다
 #
 
 SPEC="${1:-}"
 BASE="${2:-}"
 
 if [ -z "$SPEC" ] || [ "$SPEC" = "--help" ] || [ "$SPEC" = "-h" ]; then
-    sed -n '3,19p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '3,20p' "$0" | sed 's/^# \{0,1\}//'
     [ -z "$SPEC" ] && exit 2 || exit 0
 fi
 
@@ -96,13 +97,15 @@ unmatched() {
     ' "$2" "$1"
 }
 
-unmatched "$TMP/changed" "$TMP/spec" changed > "$TMP/unlisted"
+# 목록 밖 문서는 범위 밖 후보에서 뺀다. 목록에 있는 문서는 누락 대조에 그대로 남는다
+DOC='\.(md|markdown|adoc)$'
+unmatched "$TMP/changed" "$TMP/spec" changed | grep -vE "$DOC" > "$TMP/unlisted"
 unmatched "$TMP/spec" "$TMP/changed" spec > "$TMP/untouched"
 
 U=$(grep -c '' "$TMP/unlisted")
 N=$(grep -c '' "$TMP/untouched")
 
-echo "기준: $BASE ($(git rev-parse --short "$MB")), 변경된 제품 파일 $(grep -c '' "$TMP/changed")개, 스펙 목록 $(grep -c '' "$TMP/spec")개"
+echo "기준: $BASE ($(git rev-parse --short "$MB")), 변경된 제품 파일 $(grep -cvE "$DOC" "$TMP/changed")개, 변경된 문서 $(grep -cE "$DOC" "$TMP/changed")개, 스펙 목록 $(grep -c '' "$TMP/spec")개"
 echo "목록에 없는 변경 (${U}):"
 sed 's/^/  /' "$TMP/unlisted"
 echo "목록에 있는데 안 바뀐 파일 (${N}):"
