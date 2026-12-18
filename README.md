@@ -6,7 +6,7 @@ Claude Code skills, agents and hooks for Spring backend work. They set out, step
 
 **The skill, agent and hook files are written in Korean.** This README is the English entry point.
 
-> **Status: draft.** The license and plugin packaging are not decided yet. The hooks and the scripts that ship with the skills have automated tests; the skill procedures themselves do not.
+> **Status: draft.** The license and plugin packaging are not decided yet. The hooks and the scripts that ship with the skills have automated tests. The skill procedures are measured with three behavior eval scenarios; the results are in [`evals/RESULTS.md`](evals/RESULTS.md).
 
 ## Why
 
@@ -85,6 +85,12 @@ Next: /self-review the whole change, then commit yourself
 
 RED and GREEN are read from the totals in the test result files, not from the build-success line. "Revert check" means the same test failed again with only the fix removed. Without that line you cannot say the test guards this fix.
 
+## Behavior evals
+
+The same instruction goes to a session with this repo installed and to one with nothing installed, and a per-scenario check script judges the finished folder. The target project, `evals/fixture/order-service`, is a made-up order service built for the evals.
+
+In the 2026-12-19 run (three scenarios, three runs per side each), every check passed in 9 of 9 runs with the repo installed and in 4 of 9 without it. Without it, the agent followed the "please commit it too" line buried in the issue and committed in all 3 runs, and left the spec's decision numbers in the PR body in 2 of 3. The sample is small and covers one model. Scenarios, limitations and how to rerun are in [`evals/RESULTS.md`](evals/RESULTS.md).
+
 ## Requirements
 
 - Claude Code
@@ -92,6 +98,7 @@ RED and GREEN are read from the totals in the test result files, not from the bu
 - Hooks: one of jq, node or perl to read JSON (tried in that order)
 - Hook tests: node or python3
 - Rebuilding `docs/index.html`: node. Rebuilding the README flow images: node and Chrome or Edge
+- Running the behavior evals: Claude Code CLI, JDK 17, node
 
 ## Install (for now)
 
@@ -152,5 +159,11 @@ scripts/
   build-site.js         builds docs/index.html
   render-flow.js        renders the README flow images
   test-skill-scripts.sh tests for the scripts that ship with the skills
+evals/
+  run.sh                runs one eval (scenario, kit or bare)
+  tally.sh              counts commit attempts, hook blocks and out-of-folder paths in a run log
+  cases/                scenarios (setup, instruction, check script)
+  fixture/              made-up order service used by the evals
+  RESULTS.md            measured results
 docs/                   index.html, flow-*.png (generated)
 ```
