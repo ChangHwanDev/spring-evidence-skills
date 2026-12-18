@@ -1496,7 +1496,7 @@ rm -rf {모듈 경로}/build/test-results/test                # 8. 5의 실패 �
 </article>
 
 <h2 id="hooks">훅</h2>
-<p>빌드 시점 훅 테스트: <span class="stat ok">통과 159, 실패 0</span></p>
+<p>빌드 시점 훅 테스트: <span class="stat ok">통과 186, 실패 0</span></p>
 <div class="tw"><table><thead><tr><th>훅</th><th>막는 것</th></tr></thead><tbody><tr><td><code>block-dangerous.sh</code></td><td>rm -rf 루트, force push, reset --hard, 작업 트리 전체 폐기, --no-verify, 원격 스크립트 실행</td></tr><tr><td><code>block-dangerous-sql.sh</code></td><td>운영 DB 접속, 테이블 데이터 SELECT와 데이터 덤프, 쓰기와 스키마 변경 SQL, 파일 입력, EXPLAIN ANALYZE. QA DML은 BLOCK_SQL_ALLOW_QA_DML=1 일 때만</td></tr><tr><td><code>block-git-commit.sh</code></td><td>commit, merge, cherry-pick, revert. 커밋은 사람이 한다</td></tr></tbody></table></div>
 <h4>한계</h4><p>훅은 Bash 명령 문자열을 정규식으로 보는 최선 노력 방어입니다. 막는 것과 못 막는 것은 <a href="hooks/test/cases.tsv"><code>hooks/test/cases.tsv</code></a>에 케이스로 적어 두었습니다.</p>
 <ul><li>변수, <code>eval</code>, 스크립트 파일 안의 명령, DB용 MCP 서버를 통한 쿼리는 보지 못한다</li><li>오탐은 막는 쪽으로 기울어 있다 (<code>echo "git commit"</code>, 문자열 안의 SQL 키워드)</li><li>최종 방어선은 따로 둬야 한다: 운영 DB에 붙을 수 없는 계정, 브랜치 보호 규칙</li><li>리뷰 에이전트(<code>design-critic</code>, <code>spec-reviewer</code>)에는 git과 grep 조회용으로 Bash를 준다. 도구 목록만으로는 읽기 전용이 아니고, 파일을 바꾸지 말라는 지시와 위 훅에 기댄다</li><li><code>BLOCK_SQL_PROD_PATTERN</code>이 비어 있으면 운영 차단이 꺼진다. 테스트 첫 줄로 설정이 들어왔는지 확인한다</li><li>QA DML은 기본으로 막혀 있다. 테스트 데이터를 직접 넣어야 하는 경우에만 <code>BLOCK_SQL_ALLOW_QA_DML=1</code>로 연다. 이 레포의 스킬은 DML을 쓰지 않는다</li></ul>
