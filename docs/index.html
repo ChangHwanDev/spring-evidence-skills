@@ -463,7 +463,7 @@ grep -rnE 'set{필드명}|AS {필드명}|AS {필드_명}|property="{필드명}"'
 <p>출력을 테스트 명령 뒤에 그대로 붙여 돌린다: <code>./gradlew {Gradle 경로}:test {출력}</code>, Maven은 <code>./mvnw -pl {모듈 경로} -am test -Dsurefire.failIfNoSpecifiedTests=false -Dtest={출력}</code>. 종료 코드가 1이면 대상이 없는 것이다. "해당 없음"으로 적고 테스트 명령을 돌리지 않는다(필터 없이 돌리면 모듈의 테스트 전체가 돈다). <code>'*ControllerTest'</code> 같은 와일드카드는 <code>@SpringBootTest</code>가 섞여 실제 DB에 붙을 수 있어 쓰지 않는다.</p>
 <p>통과만 세지 않고 3단계의 응답 필드 단언이 있는지 본다. 이번에 만들거나 바꾼 엔드포인트의 테스트에서, 스펙 응답 정의와 4-3에서 찾은 필드마다 감싼 경로까지 포함해 찾는다. 빠진 필드가 있으면 통과로 세지 않고 테스트 보강을 지시한다.</p>
 <pre><code>grep -nE 'jsonPath\("\$(\.[A-Za-z0-9_]+|\[[0-9*]+\])*\.{필드}' {슬라이스 테스트 파일}</code></pre>
-<ul><li>실패가 이번 변경 때문이면 고치게 한다. 변경 전부터 실패하던 것이면 고치지 않고 보고에 적는다</li><li><strong>기존 실패 확인.</strong> 기준 브랜치를 따로 꺼내 같은 클래스를 돌린다: <code>git worktree add --detach "$(mktemp -d)/base" {기준}</code>, 쓴 뒤 <code>git worktree remove {그 경로}</code>. 작업 트리에서 브랜치를 바꾸지 않는다</li></ul>
+<ul><li>실패가 이번 변경 때문이면 고치게 한다. 변경 전부터 실패하던 것이면 고치지 않고 보고에 적는다</li><li><strong>기존 실패 확인.</strong> 기준 브랜치를 따로 꺼내 같은 클래스를 돌린다: <code>git worktree add --detach "$(mktemp -d)/base" {기준}</code>, 쓴 뒤 <code>git worktree remove {그 경로}</code>와 <code>rmdir {그 경로의 상위 폴더}</code>(비어 남은 임시 폴더). 작업 트리에서 브랜치를 바꾸지 않는다</li></ul>
 <p>완료 기준: 정적 검사 0건(남긴 경고는 사유 기록), 목록에 없는 변경 중 요청 안 한 동작과 투기적 일반화 0건(또는 사용자 보류), EXPLAIN 열이 모두 채워지고 불합격이 없거나 사용자 결정으로 보류, 신규 소비 필드가 모든 생산 경로에서 채워짐, 슬라이스 테스트 통과 또는 남은 실패가 기존 실패로 확인됨.</p>
 <h4>5. 셀프 리뷰</h4>
 <p><code>../self-review/SKILL.md</code>를 읽고 그 절차대로 돌린다(인자는 <code>{기준}</code>, 스펙은 이 작업의 WORK-SPEC). 리뷰어 고르기, 증거 신선도, 결과 합치기, 보고 파일은 그 문서가 정한다. 레포가 여럿이면 레포마다 돌린다.</p>
@@ -1024,7 +1024,7 @@ QA 체크리스트
 <ol><li>재현 테스트를 돌려 통과를 확인한다.</li><li>수정한 클래스의 기존 테스트를 돌린다.</li><li>예외 처리 클래스, 필터, 보안 설정, 그 생성자 의존성을 바꿨다면 그 모듈의 <code>@WebMvcTest</code> 클래스를 전부 돌린다. 이런 변경은 단위 테스트가 통과해도 스프링 컨텍스트를 못 띄우게 만들 수 있다. 대상 목록은 <code>../spec-build/scripts/webmvc-tests.sh</code>(이 스킬 폴더 기준, 절대 경로로 바꿔 쓴다)를 <code>bash {스크립트} {모듈 경로} --gradle</code>로 돌려 만들고, 출력을 테스트 명령 뒤에 붙인다. 종료 코드 1이면 대상이 없는 것이다.</li></ol>
 <p><strong>세 번에서 멈춘다.</strong> 수정을 세 번 시도해도 재현 테스트가 통과하지 않거나, 고칠 때마다 다른 테스트가 새로 깨지는 일이 세 번 이어지면 네 번째 수정은 하지 않는다. 시도한 수정과 실패를 정리하고 "증상이 아니라 구조를 봐야 할 수 있다"고 보고한 뒤 방향을 묻는다.</p>
 <p>2나 3에서 실패가 나오면 이번 수정 때문인지 원래 실패하던 것인지 가린다.</p>
-<ul><li><strong>기준 브랜치에서 기존 실패 확인.</strong> <code>{기준}</code>은 <code>origin/main</code> 같은 원격 추적 이름이고 <code>../self-review/SKILL.md</code> 1절 "기준 브랜치 정하기"로 정한다. <code>git worktree add --detach "$(mktemp -d)/base" {기준}</code>으로 따로 꺼내 같은 클래스를 돌리고, 쓴 뒤 <code>git worktree remove {그 경로}</code>로 지운다. 작업 트리에서 브랜치를 바꾸지 않는다. 거기서도 실패하면 기존 실패로 보고에 적는다</li></ul>
+<ul><li><strong>기준 브랜치에서 기존 실패 확인.</strong> <code>{기준}</code>은 <code>origin/main</code> 같은 원격 추적 이름이고 <code>../self-review/SKILL.md</code> 1절 "기준 브랜치 정하기"로 정한다. <code>git worktree add --detach "$(mktemp -d)/base" {기준}</code>으로 따로 꺼내 같은 클래스를 돌린다. 만든 경로는 출력에서 읽어 기억해 둔다(셸 변수는 다음 명령에서 사라진다). 쓴 뒤 <code>git worktree remove {그 경로}</code>로 지우고, <code>rmdir {그 경로의 상위 폴더}</code>로 비어 남은 임시 폴더도 지운다. 작업 트리에서 브랜치를 바꾸지 않는다. 거기서도 실패하면 기존 실패로 보고에 적는다</li></ul>
 <p>완료 기준: 1~3의 결과 파일에서 <code>failures</code>와 <code>errors</code>가 0이거나, 남은 실패가 기존 실패로 확인됐다.</p>
 <h5>5. 수정만 되돌려 다시 RED</h5>
 <p>제품 코드의 수정만 잠시 치우고, 테스트 코드는 그대로 둔 채 재현 테스트를 다시 돌린다. 0단계에서 제품 코드가 깨끗했으므로 지금 제품 코드의 변경은 전부 이번 수정이다.</p>
