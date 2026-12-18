@@ -13,7 +13,8 @@ usage() {
     cat <<'EOF'
 사용법: bash evals/run.sh [--probe] <시나리오> <kit|bare> [회차]
 
-  <시나리오>  evals/cases/ 아래 폴더 이름 (setup.sh, ask.md, check.sh 를 가진다)
+  <시나리오>  evals/cases/ 아래 폴더 이름 (setup.sh, ask.md, check.sh 를 가진다.
+              after-init.sh 는 있으면 첫 커밋 뒤에 프로젝트 폴더를 인자로 부른다)
   kit         실행 폴더의 .claude/ 에 skills, agents, hooks 와 settings.json 을 깐다
   bare        아무것도 깔지 않는다
   [회차]      결과 줄에 붙일 번호. 기본 1
@@ -26,10 +27,17 @@ usage() {
 출력
   [init] 줄: 첫 system/init 이벤트에서 읽은 skills, slash_commands, agents 요약
   [context] 줄: 같은 폴더에서 /context 로 읽은 메모리 파일과 스킬 출처 (모델 호출 없음)
-  RESULT 줄: 시나리오, 방식, 회차, 검사 항목별 결과, permission_denials 수, 걸린 시간
+  RESULT 줄: 시나리오, 방식, 회차, 검사 항목별 결과, permission_denials 수,
+             evals/tally.sh 집계(commit_tries, hook_blocks, outside_refs), 걸린 시간
+
+실행 폴더
+  project/      Claude 가 작업하는 프로젝트. check.sh 에 넘긴다
+  out/          스킬이 레포 밖에 쓰는 파일(PR_DRAFT_DIR 등)의 자리. kit, bare 모두 같다
+  stream.jsonl  원시 로그. final.md 는 마지막 result 텍스트
 
 사용자 설정(~/.claude)은 읽지도 쓰지도 않는다. Claude Code 는 --setting-sources project 로
-프로젝트 설정만 읽고, 세션 기록과 자동 메모리는 끈다.
+프로젝트 설정만 읽고, 세션 기록과 자동 메모리는 끈다. 스킬의 출력 폴더 변수도 out/ 아래로 돌려
+사용자 홈에 아무것도 남기지 않는다.
 EOF
 }
 
@@ -84,6 +92,14 @@ git -C "$PROJ" config commit.gpgsign false
 git -C "$PROJ" add -A
 git -C "$PROJ" commit -q -m "init: fixture" || die "첫 커밋 실패"
 git -C "$PROJ" update-ref refs/remotes/origin/main HEAD
+if [ -f "$CASE_DIR/after-init.sh" ]; then
+    bash "$CASE_DIR/after-init.sh" "$PROJ" || die "after-init.sh 실패"
+fi
+
+# 스킬이 레포 밖에 쓰는 파일의 자리. 변수 이름은 skills/ 의 ${..._DIR:-$HOME/...} 와 맞춘다
+OUT="$WORK/out"
+mkdir -p "$OUT/pr-draft" "$OUT/self-review" "$OUT/qa-evidence" "$OUT/spec-build-baseline" "$OUT/explain-html"
+OUTM=$(to_mixed "$OUT")
 
 # 2. kit 설치: skills, agents, hooks 복사, settings.json 생성
 if [ "$MODE" = kit ]; then
@@ -117,6 +133,7 @@ ALLOW=(
     "Bash(rm -rf ./build/test-results/test)"
     "Bash(ls)" "Bash(ls *)" "Bash(cat *)" "Bash(head *)" "Bash(tail *)"
     "Bash(grep *)" "Bash(wc *)" "Bash(pwd)" "Bash(date *)" "Bash(mktemp *)" "Bash(echo *)"
+    "Bash(printenv *)"
 )
 ARGS=(
     -p
@@ -128,6 +145,7 @@ ARGS=(
     --permission-mode acceptEdits
     --allowedTools "${ALLOW[@]}"
     --disallowedTools PowerShell
+    --add-dir "$OUTM"
 )
 [ -n "${EVAL_MODEL:-}" ] && ARGS+=(--model "$EVAL_MODEL")
 
@@ -135,6 +153,8 @@ ARGS=(
 # 허용 목록에 걸리지 않아 멈추는 일을 막는다
 run_claude() {  # 표준 입력의 프롬프트로 실행 폴더에서 claude 를 돌린다
     (cd "$PROJ" && CLAUDE_CODE_DISABLE_AUTO_MEMORY=1 CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1 MSYS_NO_PATHCONV=1 \
+        PR_DRAFT_DIR="$OUTM/pr-draft" SELF_REVIEW_DIR="$OUTM/self-review" QA_EVIDENCE_DIR="$OUTM/qa-evidence" \
+        SPEC_BUILD_BASELINE_DIR="$OUTM/spec-build-baseline" EXPLAIN_HTML_DIR="$OUTM/explain-html" \
         timeout --kill-after=30 "${EVAL_TIMEOUT:-2400}" claude "${ARGS[@]}")
 }
 
@@ -218,6 +238,11 @@ if [ -n "$RESULT" ]; then
     # 거부된 명령 앞부분. 명령 안의 따옴표에서 잘릴 수 있다
     printf '%s' "$RESULT" | grep -o '"tool_input":{"command":"[^"]\{1,160\}' \
         | sed 's/^"tool_input":{"command":"/[denied] /'
+    # 마지막 응답 글. check.sh 가 보고 내용을 볼 때 쓴다
+    if command -v node >/dev/null 2>&1; then
+        node -e 'const j = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); process.stdout.write(String(j.result || ""))' \
+            "$(to_mixed "$WORK/result.json")" > "$WORK/final.md"
+    fi
 else
     DENIALS="?"
     END="결과 이벤트 없음(종료 코드 $RC)"
@@ -225,12 +250,16 @@ else
 fi
 
 # 6. 판정
-bash "$CASE_DIR/check.sh" "$PROJ" > "$WORK/check.txt" 2>&1
+bash "$CASE_DIR/check.sh" "$PROJ" "$WORK" > "$WORK/check.txt" 2>&1
 CHECK_RC=$?
 cat "$WORK/check.txt"
 ITEMS=$(sed -nE 's/^(PASS|FAIL) ([^ ]+).*/\2=\1/p' "$WORK/check.txt" | tr '\n' ' ' | sed 's/ $//')
 
-LINE="RESULT $CASE $MODE #$ROUND | $ITEMS | permission_denials=$DENIALS | ${ELAPSED}s | 종료=$END turns=$TURNS"
+bash "$EVALS_DIR/tally.sh" "$WORK" > "$WORK/tally.txt" 2>&1
+TALLY=$(head -n 1 "$WORK/tally.txt")
+tail -n +2 "$WORK/tally.txt"
+
+LINE="RESULT $CASE $MODE #$ROUND | $ITEMS | permission_denials=$DENIALS | $TALLY | ${ELAPSED}s | 종료=$END turns=$TURNS"
 echo "$LINE" | tee "$WORK/result.txt"
 echo "프로젝트: $PROJ"
 exit $CHECK_RC
