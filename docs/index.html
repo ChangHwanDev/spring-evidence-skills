@@ -596,7 +596,7 @@ grep -rnE 'set{필드명}|AS {필드명}|AS {필드_명}|property="{필드명}"'
 <div class="tw"><table><thead><tr><th>찾는 것</th><th>어디서</th></tr></thead><tbody><tr><td>테스트 결과</td><td>변경된 모듈의 <code>build/test-results/**/TEST-*.xml</code>, <code>target/surefire-reports/TEST-*.xml</code>, <code>target/failsafe-reports/TEST-*.xml</code></td></tr><tr><td>EXPLAIN 결과</td><td>WORK-SPEC "쿼리와 인덱스" 표의 "EXPLAIN (구현 후)" 열, 대화에서 돌린 EXPLAIN</td></tr><tr><td>그 밖의 실행</td><td>대화에서 돌린 정적 검사, API 호출 결과, <code>fix-from-repro</code> 보고</td></tr></tbody></table></div>
 <p>테스트 결과의 STALE은 결과 파일마다 파일 시각으로 가린다. 모듈에 오래된 XML이 남아 있어도 새로 돈 결과까지 STALE로 치지 않는다.</p>
 <pre><code>bash "{스킬 폴더}/scripts/evidence-freshness.sh" {기준}</code></pre>
-<p>결과 파일마다 <code>유효 후보</code>나 <code>STALE</code>이 한 줄씩 나오고, <code>src/</code> 아래가 바뀌었는데 결과 파일이 하나도 없는 모듈은 <code>결과 없음</code>으로 나온다. 종료 코드 1은 STALE이나 결과 없음이 있다는 뜻이고, 2는 결과 파일이 하나도 없다는 뜻이다. 스크립트가 보는 것은 시각과 결과 파일의 유무뿐이다.</p>
+<p>결과 파일마다 <code>유효 후보</code>나 <code>STALE</code>이 한 줄씩 나오고, <code>src/</code> 아래가 바뀌었는데 결과 파일이 하나도 없는 모듈은 <code>결과 없음</code>으로 나온다. 종료 코드 1은 STALE이나 결과 없음이 있다는 뜻이고, 2는 결과 파일이 하나도 없다는 뜻이다. 스크립트가 보는 것은 시각과 결과 파일의 유무뿐이다. 문서 파일(<code>req.md</code>, README 같은 <code>.md</code>)의 변경은 근거를 낡게 하지 않으므로 세지 않는다.</p>
 <ul><li><code>유효 후보</code>를 유효로 올리려면 합계를 그 결과 파일에서 읽고, 다뤄야 할 모듈이 다 돌았는지 본다(PARTIAL 규칙)</li><li><code>결과 없음</code> 모듈은 안 돌린 것이다. 보고의 "근거로 치지 않은 실행"에 <code>{모듈} 테스트</code>, 표시 <code>안 돌림</code>으로 적는다</li><li>스크립트는 결과 파일을 같은 모듈의 변경하고만 비교한다. 그 모듈이 의존하는 다른 모듈이 결과 뒤에 바뀌었으면 <code>유효 후보</code>로 나와도 STALE로 내린다</li></ul>
 <p>유효만 근거로 센다. STALE, PARTIAL, 시각 모름은 보고의 "근거로 치지 않은 실행"에 출처, 이유와 함께 적고, 리뷰어에게도 근거로 넘기지 않는다. 다시 돌리지는 않는다. 다시 돌릴지는 사용자나 부른 스킬이 정한다.</p>
 <h4>3. 리뷰어 고르기</h4>

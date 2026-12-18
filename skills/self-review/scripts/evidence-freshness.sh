@@ -13,6 +13,7 @@
 #   결과 없음   src/ 아래 파일이 바뀐 모듈인데 그 모듈의 결과 파일이 하나도 없다. 안 돌린 것으로 본다
 #
 # 모듈은 경로에서 src/ 앞부분이다(api/src/main/... 이면 api, src/main/... 이면 루트).
+# 문서 파일(.md, .markdown, .adoc)은 변경으로 치지 않는다. req.md나 README를 고쳐도 테스트 근거는 낡지 않는다
 #
 # "유효 후보"는 시각만 본 것이다. 합계를 결과 파일에서 읽었는지, 다뤄야 할 모듈이 다 돌았는지는
 # pr-draft/references/evidence-by-change.md 의 규칙으로 따로 본다.
@@ -23,7 +24,7 @@
 BASE="${1:-}"
 
 if [ "$BASE" = "--help" ] || [ "$BASE" = "-h" ]; then
-    sed -n '3,21p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '3,22p' "$0" | sed 's/^# \{0,1\}//'
     exit 0
 fi
 
@@ -44,7 +45,8 @@ MB=$(git merge-base "$BASE" HEAD 2>/dev/null) || { echo "$BASE 와 HEAD 의 merg
 TMP=$(mktemp -d) || exit 2
 trap 'rm -rf "$TMP"' EXIT
 
-{ git -c core.quotePath=false diff --name-only "$MB"; git -c core.quotePath=false ls-files --others --exclude-standard; } | sort -u > "$TMP/changed"
+{ git -c core.quotePath=false diff --name-only "$MB"; git -c core.quotePath=false ls-files --others --exclude-standard; } \
+    | grep -vE '\.(md|markdown|adoc)$' | sort -u > "$TMP/changed"
 
 find . \( -name .git -o -name node_modules \) -prune -o -type f -name 'TEST-*.xml' \
     \( -path '*/build/test-results/*' -o -path '*/target/surefire-reports/*' -o -path '*/target/failsafe-reports/*' \) -print \

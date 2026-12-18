@@ -233,6 +233,10 @@ echo r > batch/target/failsafe-reports/TEST-BatchIT.xml; touch -t 202601020000 b
 out=$(bash "$SR/evidence-freshness.sh" origin/main 2>&1); rc=$?
 expect_rc  "evidence: Failsafe 결과로 모듈이 채워지면 0" 0 $rc "$out"
 expect_has "evidence: Failsafe 결과도 본다" "$out" "유효 후보	batch/target/failsafe-reports/TEST-BatchIT.xml"
+echo r > req.md; echo d > README.md; touch -t 202601050000 req.md README.md   # 결과 뒤에 문서만 고침
+out=$(bash "$SR/evidence-freshness.sh" origin/main 2>&1); rc=$?
+expect_rc  "evidence: 결과 뒤에 문서만 고치면 0" 0 $rc "$out"
+expect_not "evidence: 문서 변경으로 STALE 을 내지 않는다" "$out" "STALE	"
 
 # ── tx-related ─────────────────────────────────────────────────────────
 new_repo tx1
