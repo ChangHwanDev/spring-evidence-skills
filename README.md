@@ -1,12 +1,14 @@
 # spring-evidence-skills
 
+[![CI](https://github.com/ChangHwanDev/spring-evidence-skills/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ChangHwanDev/spring-evidence-skills/actions/workflows/ci.yml)
+
 [한국어](README.ko.md)
 
 Claude Code skills, agents and hooks for Spring backend work. They set out, step by step, what to hand to the agent and what a person checks **between receiving a requirement and handing it to QA**.
 
 The skills and agents are written in English and answer in the language you write in. A Korean copy for reading is in [`docs/ko/`](docs/ko/). Script output, hook messages and the eval files are still in Korean.
 
-> **Status: draft.** The license and plugin packaging are not decided yet. The hooks and the scripts that ship with the skills have automated tests. The skill procedures are measured with three behavior eval scenarios; the results are in [`evals/RESULTS.md`](evals/RESULTS.md).
+> **Status: draft.** The license and plugin packaging are not decided yet. The hooks and the scripts that ship with the skills have automated tests, and CI runs them on Linux, macOS (bash 3.2) and Windows (Git Bash). CI does not call a model. The skill procedures are measured with three behavior eval scenarios; the results are in [`evals/RESULTS.md`](evals/RESULTS.md).
 
 ## Why
 

@@ -216,7 +216,7 @@ function card(x) {
 
 const delegate = section(readme, '무엇을 맡기고 무엇을 직접 확인하나');
 const limits = section(readme, '한계');
-const intro = readme.split('\n## ')[0].replace(/^# .*\n/, '').replace(/^\[English\].*\n/m, '').replace(/^> .*\n/m, '') + '\n' + section(readme, '왜 만들었나');
+const intro = readme.split('\n## ')[0].replace(/^# .*\n/, '').replace(/^\[English\].*\n/m, '').replace(/^\[!\[.*\n/gm, '').replace(/^> .*\n/m, '') + '\n' + section(readme, '왜 만들었나');
 
 const hookRows = [
   ['block-dangerous.sh', 'rm -rf 루트, force push, reset --hard, 작업 트리 전체 폐기, --no-verify, 원격 스크립트 실행'],
