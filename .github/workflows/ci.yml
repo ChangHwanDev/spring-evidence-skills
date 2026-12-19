@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  tests:
+    name: Hooks and scripts (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      # macOS ships bash 3.2. The hooks have to work there too
+      - name: Versions
+        run: |
+          bash --version | head -n 1
+          git --version
+          node --version
+      - name: Hook tests
+        run: bash hooks/test/run-tests.sh
+      - name: Skill script tests
+        if: ${{ !cancelled() }}
+        run: bash scripts/test-skill-scripts.sh
+
+  docs:
+    name: Docs in sync
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: English and Korean copies have the same structure
+        run: node scripts/check-ko-sync.js
+      - name: docs/index.html matches its sources
+        run: |
+          node scripts/build-site.js
+          git diff --exit-code --stat docs/index.html
+
+  shellcheck:
+    name: ShellCheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: git ls-files '*.sh' | xargs shellcheck --severity=warning
