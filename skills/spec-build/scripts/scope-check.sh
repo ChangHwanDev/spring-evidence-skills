@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# 변경된 제품 코드를 WORK-SPEC "파일 변경 목록"과 대조한다.
+# 변경된 제품 코드를 WORK-SPEC "파일 변경 목록"(영문 스펙은 "File changes")과 대조한다.
 #
 #   bash scope-check.sh <WORK-SPEC 경로> [기준]
 #
@@ -59,22 +59,22 @@ NOT_PRODUCT='(^|/)src/(test|testFixtures|integrationTest)/|(^|/)WORK-SPEC-[^/]*\
 { git -c core.quotePath=false diff --name-only "$MB"; git -c core.quotePath=false ls-files --others --exclude-standard; } \
     | grep -vE "$NOT_PRODUCT" | sort -u > "$TMP/changed"
 
-# "## ... 파일 변경 목록" 부터 다음 "## " 제목 전까지의 표에서 첫 칸의 경로를 뽑는다
+# "## ... 파일 변경 목록"(영문 스펙은 "File changes") 부터 다음 "## " 제목 전까지의 표에서 첫 칸의 경로를 뽑는다
 awk '
-    /^## / { insec = ($0 ~ /파일 변경 목록/); next }
+    /^## / { insec = ($0 ~ /파일 변경 목록/ || tolower($0) ~ /file changes/); next }
     insec && /^\|/ {
         n = split($0, c, "|")
         cell = c[2]
         gsub(/`/, "", cell)
         gsub(/^[ \t]+|[ \t]+$/, "", cell)
-        if (cell == "" || cell == "파일" || cell ~ /^:?-+:?$/) next
+        if (cell == "" || cell == "파일" || cell ~ /^:?-+:?$/ || tolower(cell) ~ /^(file|none|n\/a)$/) next
         if (cell ~ /^[A-Za-z0-9_.\/-]+$/) { print cell; next }
         if (match(cell, /[A-Za-z0-9_.\/-]+\.[A-Za-z0-9]+/)) print substr(cell, RSTART, RLENGTH)
     }
 ' "$SPEC" | grep -vE "$NOT_PRODUCT" | sort -u > "$TMP/spec"
 
 if [ ! -s "$TMP/spec" ]; then
-    echo "스펙의 \"파일 변경 목록\" 섹션에서 경로를 찾지 못했다: $SPEC" >&2
+    echo "스펙의 \"파일 변경 목록\"(File changes) 섹션에서 경로를 찾지 못했다: $SPEC" >&2
     exit 2
 fi
 

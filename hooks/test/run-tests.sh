@@ -65,6 +65,7 @@ make_repo() {   # make_repo <이름> [스펙 파일...]
     git -C "$r" -c user.name=t -c user.email=t@t commit -qm init
 }
 make_repo one WORK-SPEC-a.md
+make_repo en WORK-SPEC-en.md
 make_repo none
 make_repo two WORK-SPEC-a.md WORK-SPEC-nosection.md
 make_repo nosection WORK-SPEC-nosection.md

@@ -125,6 +125,18 @@ out=$(bash "$SB/scope-check.sh" WORK-SPEC-x.md origin/main 2>&1); rc=$?
 expect_rc  "scope: 목록에 있는 문서를 바꾸면 0" 0 $rc "$out"
 expect_has "scope: 문서 수를 따로 센다" "$out" "변경된 문서 3개"
 
+new_repo scope-en
+printf '## 3. File changes\n### Modified\n| File | Change | Basis |\n|---|---|---|\n| src/main/java/app/OrderService.java | cancel | R1 |\n## 4. Next\n| File |\n|---|\n| Other.java |\n' > WORK-SPEC-x.md
+echo a2 > src/main/java/app/OrderService.java
+out=$(bash "$SB/scope-check.sh" WORK-SPEC-x.md origin/main 2>&1); rc=$?
+expect_rc  "scope: 영문 스펙의 File changes 를 읽는다" 0 $rc "$out"
+expect_has "scope: 영문 표의 머리 칸은 파일로 세지 않는다" "$out" "목록에 있는데 안 바뀐 파일 (0)"
+
+# 빈 표시만 있는 영문 표는 목록이 없는 것과 같다
+printf '## 3. File changes\n| File | Role | Basis |\n|---|---|---|\n| None | - | - |\n| N/A | - | - |\n' > WORK-SPEC-x.md
+out=$(bash "$SB/scope-check.sh" WORK-SPEC-x.md origin/main 2>&1); rc=$?
+expect_rc  "scope: None, N/A 는 경로로 읽지 않는다" 2 $rc "$out"
+
 new_repo scope5
 git update-ref -d refs/remotes/origin/main
 git branch -M main

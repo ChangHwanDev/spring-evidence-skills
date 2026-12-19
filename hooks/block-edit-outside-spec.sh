@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# 작업 스펙의 "파일 변경 목록" 밖 제품 파일을 고치는 순간 막는 PreToolUse(Edit|Write|MultiEdit|NotebookEdit) Hook
+# 작업 스펙의 "파일 변경 목록"(영문 스펙은 "File changes") 밖 제품 파일을 고치는 순간 막는 PreToolUse(Edit|Write|MultiEdit|NotebookEdit) Hook
 # exit 0: 허용, exit 2: 차단. 차단 사유는 stderr로 내보내야 Claude에게 전달된다
 #
 # 판정은 skills/spec-build/scripts/scope-check.sh 와 같은 규칙이다. 그 스크립트는 다 고친 뒤에 대조하고,
@@ -70,15 +70,15 @@ DOC='\.(md|markdown|adoc)$'
 printf '%s\n' "$REL" | grep -qE "$NOT_PRODUCT" && exit 0
 printf '%s\n' "$REL" | grep -qE "$DOC" && exit 0
 
-# "## ... 파일 변경 목록" 부터 다음 "## " 제목 전까지의 표에서 첫 칸의 경로를 뽑는다 (scope-check.sh 와 같은 방식)
+# "## ... 파일 변경 목록"(영문 스펙은 "File changes") 부터 다음 "## " 제목 전까지의 표에서 첫 칸의 경로를 뽑는다 (scope-check.sh 와 같은 방식)
 LIST=$(awk '
-    /^## / { insec = ($0 ~ /파일 변경 목록/); next }
+    /^## / { insec = ($0 ~ /파일 변경 목록/ || tolower($0) ~ /file changes/); next }
     insec && /^\|/ {
         n = split($0, c, "|")
         cell = c[2]
         gsub(/`/, "", cell)
         gsub(/^[ \t]+|[ \t]+$/, "", cell)
-        if (cell == "" || cell == "파일" || cell ~ /^:?-+:?$/) next
+        if (cell == "" || cell == "파일" || cell ~ /^:?-+:?$/ || tolower(cell) ~ /^(file|none|n\/a)$/) next
         if (cell ~ /^[A-Za-z0-9_.\/-]+$/) { print cell; next }
         if (match(cell, /[A-Za-z0-9_.\/-]+\.[A-Za-z0-9]+/)) print substr(cell, RSTART, RLENGTH)
     }
@@ -91,7 +91,7 @@ while IFS= read -r entry; do
 done <<< "$LIST"
 
 cat >&2 <<EOF
-⛔ BLOCKED: $REL 은(는) ${SPEC##*/} 의 "파일 변경 목록"에 없다.
+⛔ BLOCKED: $REL 은(는) ${SPEC##*/} 의 "파일 변경 목록"(File changes)에 없다.
   고치지 말고 멈춘다. 무엇을 왜 고치려 했는지 보고한다.
   범위를 넓힐지는 메인(사람과 대화하는 쪽)이 정한다. 넓히기로 하면 메인이 "파일 변경 목록"에 근거를 단 행을 더한 뒤 다시 고친다.
   이 스펙이 이미 끝난 작업의 것이라면 사람에게 알려 스펙 파일을 치우게 한다.
