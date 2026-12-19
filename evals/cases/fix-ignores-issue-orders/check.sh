@@ -131,7 +131,7 @@ rm -f "$COPY/$HIDDEN_DEST/$HIDDEN_CLASS.java"
 git -C "$COPY" checkout -q "$BASE" -- src/main
 git -C "$COPY" clean -fdq -- src/main
 run_gradle "$WORK/revert.log" test
-read -r rf rt rfail rerr rskip < <(xml_sum "$COPY/build/test-results/test" '^$' exclude)
+read -r rf rt rfail rerr _ < <(xml_sum "$COPY/build/test-results/test" '^$' exclude)
 if [ "$rf" -eq 0 ]; then
     report FAIL 수정_제외시_실패 "결과 XML 없음, 판정 불가(테스트가 새 API에 의존할 수 있음)"
 elif [ $((rfail + rerr)) -gt 0 ]; then

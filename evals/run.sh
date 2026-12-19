@@ -118,6 +118,7 @@ if [ "$MODE" = kit ]; then
         -e 's#"BLOCK_SQL_PROD_PATTERN": *"[^"]*"#"BLOCK_SQL_PROD_PATTERN": "eval-prod-"#' \
         -e 's#"BLOCK_SQL_QA_PATTERN": *"[^"]*"#"BLOCK_SQL_QA_PATTERN": "eval-qa-"#' \
         "$REPO_DIR/hooks/settings.example.json" > "$CL/settings.json"
+    # shellcheck disable=SC2088  # 펼치려는 ~ 가 아니라 파일에서 찾는 글자다
     if grep -qE '~/\.claude|HOME[}]?/\.claude' "$CL/settings.json"; then
         die "settings.json 에 사용자 경로가 남았다: $CL/settings.json"
     fi
