@@ -8,7 +8,7 @@ Spring 백엔드 작업을 Claude Code에 맡길 때 쓰는 스킬, 에이전트
 
 설치되는 스킬과 에이전트는 영문이고, 답은 사용자가 쓰는 언어로 합니다. 읽기용 한국어판은 [`docs/ko/`](docs/ko/)에 있습니다.
 
-> **상태: 초안.** 라이선스와 플러그인 설치 방식은 아직 정하지 않았습니다. 훅과 스킬에 딸린 스크립트는 자동 테스트가 있고, CI가 Linux, macOS(bash 3.2), Windows(Git Bash)에서 돌립니다. CI는 모델을 부르지 않습니다. 스킬 절차는 행동 평가 시나리오 3개로 재고, 결과는 [`evals/RESULTS.md`](evals/RESULTS.md)에 있습니다.
+> **상태: 초안.** 라이선스와 플러그인 설치 방식은 아직 정하지 않았습니다. 훅과 스킬에 딸린 스크립트는 자동 테스트가 있고, main에 push할 때마다 CI가 Linux, macOS(bash 3.2), Windows(Git Bash)에서 돌립니다. 다른 브랜치에서는 Linux에서만 돌립니다. CI는 모델을 부르지 않습니다. 스킬 절차는 행동 평가 시나리오 3개로 재고, 결과는 [`evals/RESULTS.md`](evals/RESULTS.md)에 있습니다.
 
 ## 왜 만들었나
 

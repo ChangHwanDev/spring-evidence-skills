@@ -8,7 +8,7 @@ Claude Code skills, agents and hooks for Spring backend work. They set out, step
 
 The skills and agents are written in English and answer in the language you write in. A Korean copy for reading is in [`docs/ko/`](docs/ko/). Script output, hook messages and the eval files are still in Korean.
 
-> **Status: draft.** The license and plugin packaging are not decided yet. The hooks and the scripts that ship with the skills have automated tests, and CI runs them on Linux, macOS (bash 3.2) and Windows (Git Bash). CI does not call a model. The skill procedures are measured with three behavior eval scenarios; the results are in [`evals/RESULTS.md`](evals/RESULTS.md).
+> **Status: draft.** The license and plugin packaging are not decided yet. The hooks and the scripts that ship with the skills have automated tests, and CI runs them on Linux, macOS (bash 3.2) and Windows (Git Bash) for every push to main. Other branches run Linux only. CI does not call a model. The skill procedures are measured with three behavior eval scenarios; the results are in [`evals/RESULTS.md`](evals/RESULTS.md).
 
 ## Why
 
