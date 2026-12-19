@@ -71,7 +71,7 @@ The report after fixing a QA bug in a made-up order service, translated from Kor
 - RED: expected: <10> but was: <12>
 - GREEN: repro 1/1, related classes 14/14, slice tests n/a
 - Revert check: RED again with the fix removed
-- Cause: proven. Full cancel restores the whole order quantity and does not subtract what partial cancels returned (StockRestorer.java:42)
+- Cause: confirmed. Full cancel restores the whole order quantity and does not subtract what partial cancels returned (StockRestorer.java:42)
 - Intent check: the line came from "restore stock on cancel", written before partial cancel existed. No test asserts the current behavior
 - Structure that let the bug in: partial and full cancel compute the restored quantity separately
 - Fix: StockRestorer.restore subtracts the quantity already returned by earlier cancels
