@@ -46,11 +46,11 @@ TMP=$(mktemp -d) || exit 2
 trap 'rm -rf "$TMP"' EXIT
 
 { git -c core.quotePath=false diff --name-only "$MB"; git -c core.quotePath=false ls-files --others --exclude-standard; } \
-    | grep -vE '\.(md|markdown|adoc)$' | sort -u > "$TMP/changed"
+    | grep -vE '\.(md|markdown|adoc)$' | LC_ALL=C sort -u > "$TMP/changed"
 
 find . \( -name .git -o -name node_modules \) -prune -o -type f -name 'TEST-*.xml' \
     \( -path '*/build/test-results/*' -o -path '*/target/surefire-reports/*' -o -path '*/target/failsafe-reports/*' \) -print \
-    | sed 's#^\./##' | sort > "$TMP/results"
+    | sed 's#^\./##' | LC_ALL=C sort > "$TMP/results"
 
 if [ ! -s "$TMP/results" ]; then
     echo "결과 파일 없음: 테스트 근거로 쓸 것이 없다"
@@ -94,7 +94,7 @@ while IFS= read -r M; do
     fi
     MISSING=$((MISSING + 1))
     printf '결과 없음\t%s\t(변경은 있는데 결과 파일이 없다)\n' "${M:-(루트)}"
-done < <(awk '/^src\// { print ""; next } { i = index($0, "/src/"); if (i > 0) print substr($0, 1, i - 1) }' "$TMP/changed" | sort -u)
+done < <(awk '/^src\// { print ""; next } { i = index($0, "/src/"); if (i > 0) print substr($0, 1, i - 1) }' "$TMP/changed" | LC_ALL=C sort -u)
 
 echo "기준: $BASE ($(git rev-parse --short "$MB")), 유효 후보 ${FRESH}, STALE ${STALE}, 결과 없음 ${MISSING}"
 [ "$STALE" -eq 0 ] && [ "$MISSING" -eq 0 ]

@@ -57,7 +57,7 @@ trap 'rm -rf "$TMP"' EXIT
 NOT_PRODUCT='(^|/)src/(test|testFixtures|integrationTest)/|(^|/)WORK-SPEC-[^/]*\.md$|(^|/)build/(test-results|classes|reports|tmp|libs|generated)/|(^|/)target/(surefire-reports|classes|test-classes|generated-sources)/'
 
 { git -c core.quotePath=false diff --name-only "$MB"; git -c core.quotePath=false ls-files --others --exclude-standard; } \
-    | grep -vE "$NOT_PRODUCT" | sort -u > "$TMP/changed"
+    | grep -vE "$NOT_PRODUCT" | LC_ALL=C sort -u > "$TMP/changed"
 
 # "## ... 파일 변경 목록"(영문 스펙은 "File changes") 부터 다음 "## " 제목 전까지의 표에서 첫 칸의 경로를 뽑는다
 awk '
@@ -71,7 +71,7 @@ awk '
         if (cell ~ /^[A-Za-z0-9_.\/-]+$/) { print cell; next }
         if (match(cell, /[A-Za-z0-9_.\/-]+\.[A-Za-z0-9]+/)) print substr(cell, RSTART, RLENGTH)
     }
-' "$SPEC" | grep -vE "$NOT_PRODUCT" | sort -u > "$TMP/spec"
+' "$SPEC" | grep -vE "$NOT_PRODUCT" | LC_ALL=C sort -u > "$TMP/spec"
 
 if [ ! -s "$TMP/spec" ]; then
     echo "스펙의 \"파일 변경 목록\"(File changes) 섹션에서 경로를 찾지 못했다: $SPEC" >&2

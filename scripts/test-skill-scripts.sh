@@ -155,6 +155,14 @@ for t in skills/spec-plan/references/workspec-template.md docs/ko/skills/spec-pl
     expect_rc  "hook: ${t##*/} 의 제목으로 목록 밖 편집을 막는다" 2 $rc "$out"
 done
 
+# macOS 의 UTF-8 정렬은 한글 이름끼리 같다고 본다
+new_repo scope-hangul
+printf '## 3. 파일 변경 목록\n| 파일 | 변경 내용 | 근거 |\n|---|---|---|\n| src/main/java/app/OrderService.java | cancel | R1 |\n' > WORK-SPEC-x.md
+echo a2 > src/main/java/app/OrderService.java
+echo k > "src/main/resources/주문.txt"; echo k > "src/main/resources/재고.txt"
+out=$(bash "$SB/scope-check.sh" WORK-SPEC-x.md origin/main 2>&1)
+expect_has "scope: 한글 이름의 새 파일을 모두 센다" "$out" "목록에 없는 변경 (2)"
+
 new_repo scope5
 git update-ref -d refs/remotes/origin/main
 git branch -M main

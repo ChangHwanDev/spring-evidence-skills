@@ -42,7 +42,7 @@ trap 'rm -rf "$TMP"' EXIT
 TEST_SRC='(^|/)src/(test|testFixtures|integrationTest)/'
 
 { git -c core.quotePath=false diff --name-only "$MB"; git -c core.quotePath=false ls-files --others --exclude-standard; } \
-    | grep -E '\.(java|kt)$' | grep -vE "$TEST_SRC" | sort -u > "$TMP/changed"
+    | grep -E '\.(java|kt)$' | grep -vE "$TEST_SRC" | LC_ALL=C sort -u > "$TMP/changed"
 
 : > "$TMP/direct"
 : > "$TMP/indirect"
@@ -62,7 +62,7 @@ while IFS= read -r f; do
         printf '%s\n' "$user" | grep -qE "$TEST_SRC" && continue
         grep -q '@Transactional' "$user" && printf '%s\t(%s 를 씀)\n' "$user" "$c"
     done
-done < "$TMP/changed" | sort -u > "$TMP/indirect"
+done < "$TMP/changed" | LC_ALL=C sort -u > "$TMP/indirect"
 
 D=$(grep -c '' "$TMP/direct")
 I=$(grep -c '' "$TMP/indirect")

@@ -28,7 +28,7 @@ if [ ! -d "$DIR/src/test" ]; then
 fi
 
 LIST=$(grep -rlE '@WebMvcTest' --include='*.java' --include='*.kt' "$DIR/src/test" 2>/dev/null \
-    | sed -E 's#.*/src/test/(java|kotlin)/##; s#\.(java|kt)$##; s#/#.#g' | sort -u)
+    | sed -E 's#.*/src/test/(java|kotlin)/##; s#\.(java|kt)$##; s#/#.#g' | LC_ALL=C sort -u)
 
 [ -z "$LIST" ] && exit 1
 
@@ -37,7 +37,7 @@ case "$MODE" in
     printf '%s\n' "$LIST" | awk '{ printf "%s--tests %s", (NR > 1 ? " " : ""), $0 } END { print "" }'
     ;;
 --maven)
-    printf '%s\n' "$LIST" | sed -E 's#.*\.##' | sort -u | paste -sd, -
+    printf '%s\n' "$LIST" | sed -E 's#.*\.##' | LC_ALL=C sort -u | paste -sd, -
     ;;
 "")
     printf '%s\n' "$LIST"

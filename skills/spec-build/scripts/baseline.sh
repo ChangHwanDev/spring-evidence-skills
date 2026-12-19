@@ -28,13 +28,14 @@ KEY=$(printf '%s' "$TOP" | tr -c 'A-Za-z0-9._-' '_')
 DIR="${SPEC_BUILD_BASELINE_DIR:-${TMPDIR:-/tmp}/spec-build-baseline}/$KEY"
 
 # git status 의 각 줄에서 경로만 뽑는다. 이름 변경(a -> b)은 새 경로를 쓴다
+# 정렬은 바이트 기준(LC_ALL=C)으로 한다. macOS 의 UTF-8 정렬은 한글 이름끼리 같다고 보고 sort -u 에서 하나를 버린다
 status_paths() {
     git -c core.quotePath=false status --porcelain -uall | while IFS= read -r line; do
         p="${line:3}"
         case "$p" in *" -> "*) p="${p##* -> }" ;; esac
         p="${p#\"}"; p="${p%\"}"
         printf '%s\n' "$p"
-    done | sort -u
+    done | LC_ALL=C sort -u
 }
 
 case "$CMD" in
@@ -57,7 +58,7 @@ diff)
     TMP=$(mktemp -d) || exit 2
     trap 'rm -rf "$TMP"' EXIT
     status_paths > "$TMP/now"
-    comm -13 "$DIR/paths.txt" "$TMP/now" > "$TMP/new"
+    LC_ALL=C comm -13 "$DIR/paths.txt" "$TMP/now" > "$TMP/new"
     : > "$TMP/overlap"
     while IFS= read -r line; do
         h="${line%% *}"; p="${line#* }"
