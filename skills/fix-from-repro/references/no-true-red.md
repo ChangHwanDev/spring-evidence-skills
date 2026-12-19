@@ -1,20 +1,20 @@
-# 진짜 RED를 만들 수 없을 때
+# When you cannot make a true RED
 
-진짜 RED는 "제품 코드의 실제 경로를 타서, 버그 증상과 같은 이유로 실패하는 테스트"다. 정적 호출, 외부 시스템, 테스트에서 띄울 수 없는 인프라 때문에 이걸 못 만들 때가 있다. 그때 목을 쌓아 RED처럼 보이게 만들면 회귀 테스트로 착각하게 된다.
+A true RED is "a test that goes through the actual path in product code and fails for the same reason as the bug symptom". Sometimes static calls, external systems, or infrastructure that cannot be started in a test make this impossible. If you then pile up mocks to make it look like RED, it gets mistaken for a regression test.
 
-거짓 재현의 흔한 모양:
+Common shapes of a false reproduction:
 
-- 저장소 실패 경로를 시험한다면서 예외 대신 `null`을 돌려주게 목을 잡아, 실제 오류 처리 코드는 한 번도 안 탄다
-- 버그가 있는 메서드를 목으로 바꿔 놓고, 목이 돌려주는 값을 단언한다
-- 경합이 일어나지 않는 동시성 테스트 ([concurrency-repro.md](concurrency-repro.md))
+- Claiming to test a repository failure path while the mock returns `null` instead of throwing, so the real error handling code never runs
+- Replacing the buggy method with a mock and asserting the value the mock returns
+- A concurrency test where no race happens ([concurrency-repro.md](concurrency-repro.md))
 
-이런 테스트를 만드는 대신 아래 네 종류 중 하나를 고르고, **테스트 파일 머리 주석에 종류와 고른 이유를 적는다.** 보고의 "재현 테스트" 줄에도 종류를 적고, "RED 확인"이라고 쓰지 않는다.
+Instead of writing such a test, pick one of the four kinds below and **write the kind and why you picked it in a comment at the top of the test file.** Write the kind on the "Repro test" line of the report too, and do not write "RED confirmed".
 
-| 종류 | 하는 일 | 약점 | 되돌림 확인(5단계) |
+| Kind | What it does | Weakness | Revert check (step 5) |
 |---|---|---|---|
-| 추출 후 테스트 | 문제 로직을 정적 호출이나 외부 연동에서 떼어 순수 메서드로 빼고, 그 메서드에 진짜 RED를 만든다 | 추출 자체가 제품 코드 변경이다. 추출 전 원래 경로는 여전히 테스트 밖이다 | 추출과 수정이 같이 치워지면 컴파일이 깨진다. 추출만 먼저 커밋할지 사용자에게 묻고, 안 되면 "불가: 테스트가 새 API에 의존" |
-| 구조 테스트 | 동작 대신 모양을 검사한다. 예: 매퍼 XML에 `${` 가 없다, 특정 서비스 메서드에 `@Transactional`이 붙어 있다(리플렉션, ArchUnit) | 모양이 맞아도 동작이 틀릴 수 있다 | 대개 가능. 수정을 치우면 모양이 원래대로라 실패한다 |
-| 모델 테스트 | 원래 로직을 테스트 안에 그대로 따라 쓴 모형을 만들어 버그를 보인다. 모형의 줄마다 원본 `파일:라인`을 주석으로 단다 | 원본이 바뀌면 모형이 어긋난다. 제품 코드를 직접 지키지 못한다 | 불가. 모형은 제품 코드를 부르지 않는다. "불가: 모델 테스트"로 적는다 |
-| 특성화 테스트 | 지금 동작을 있는 그대로 기록한다. 수정하면 깨지므로 그때 기대값을 뒤집는다 | 버그를 잡는 게 아니라 동작이 바뀐 걸 알리는 용도다 | 뒤집은 뒤에는 일반 회귀 테스트처럼 확인한다 |
+| Extract-then-test | Separates the faulty logic from the static call or external integration into a pure method, and makes a true RED on that method | The extraction itself is a product code change. The original path before extraction is still outside the tests | If the extraction and the fix are set aside together, compilation breaks. Ask the user whether to commit the extraction first. If not, "not possible: the test depends on the new API" |
+| Structure test | Checks shape instead of behavior. E.g. the mapper XML has no `${`, or a given service method has `@Transactional` (reflection, ArchUnit) | The behavior can be wrong even when the shape is right | Usually possible. With the fix set aside the shape is back to the original, so it fails |
+| Model test | Builds a model inside the test that copies the original logic as is, and shows the bug there. Each line of the model carries the original `file:line` in a comment | The model drifts when the original changes. It does not guard product code directly | Not possible. The model does not call product code. Write "not possible: model test" |
+| Characterization test | Records the current behavior as it is. The fix breaks it, and that is when you flip the expected value | It does not catch the bug. It only signals that the behavior changed | After flipping, check it like an ordinary regression test |
 
-고르는 순서: 추출이 작으면(한 메서드, 호출부 한 곳) 추출 후 테스트가 가장 낫다. 추출이 버그 수정보다 커지면 구조 테스트나 특성화 테스트로 남기고, 추출은 후속 제안에 적는다. 넷 다 맞지 않으면 테스트를 만들지 않고 수동 재현 절차만 남긴 뒤 묻는다.
+Order of choice: if the extraction is small (one method, one call site), extract-then-test is the best. If the extraction grows larger than the bug fix, leave a structure test or a characterization test and write the extraction under follow-ups. If none of the four fits, do not write a test. Leave only a manual repro procedure and ask.

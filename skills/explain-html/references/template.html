@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="__LANG__">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -176,7 +176,7 @@
     header.masthead{padding-top:38px}
   }
 
-/* ---- 다이어그램 공통 ---- */
+/* ---- shared by all diagrams ---- */
 figure.dg{margin:28px 0;padding:0}
 figure.dg svg{width:100%;max-width:100%;height:auto;display:block}
 figure.dg figcaption{margin-top:10px;font-size:13px;color:var(--ink-faint);text-align:center}
@@ -204,14 +204,14 @@ figure.dg figcaption{margin-top:10px;font-size:13px;color:var(--ink-faint);text-
     <p class="meta">__DATE__</p>
   </header>
 
-  <!-- 섹션 반복. num 은 01, 02 ... -->
+  <!-- repeat per section. num is 01, 02 ... -->
   <section>
     <h2><span class="num">01</span>__SECTION_TITLE__</h2>
 
-    <p>__짧은 도입 한두 문장. 도형이 말하는 걸 반복하지 말 것__</p>
+    <p>__one or two short intro sentences. do not repeat what the diagram says__</p>
 
     <figure class="dg">
-      <svg viewBox="0 0 880 220" role="img" aria-label="__대체 텍스트__">
+      <svg viewBox="0 0 880 220" role="img" aria-label="__alt text__">
         <defs>
           <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5"
                   markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -222,9 +222,9 @@ figure.dg figcaption{margin-top:10px;font-size:13px;color:var(--ink-faint);text-
             <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/>
           </marker>
         </defs>
-        <!-- 도형 본문 -->
+        <!-- diagram body -->
       </svg>
-      <figcaption>__그림 설명__</figcaption>
+      <figcaption>__caption__</figcaption>
     </figure>
   </section>
 

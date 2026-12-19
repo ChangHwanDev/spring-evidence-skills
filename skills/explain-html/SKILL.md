@@ -1,85 +1,87 @@
 ---
 name: explain-html
-description: 진행 중인 작업(변경 내용, 설계, 스펙, 버그 원인)을 인라인 SVG 도형 중심의 HTML 한 장으로 만든다. 코드를 열지 않아도 흐름과 판단 근거가 그림으로 보이게 한다. 로컬 파일만 만들고 외부 리소스를 쓰지 않는다. "html로 정리해줘", "그림으로 설명해줘", "리뷰용 문서", "스펙 보기 쉽게" 요청에 사용한다.
-argument-hint: "[대상: 브랜치, WORK-SPEC 경로, 주제]"
+description: Turns work in progress (a change, a design, a spec, a bug cause) into a single HTML page built around inline SVG diagrams, so that the flow and the reasons behind decisions are visible without opening the code. Creates a local file only and uses no external resources. Use for requests such as "put this together as html", "explain it with diagrams", "make a document for review", "make the spec easier to read" ("html로 정리해줘", "그림으로 설명해줘", "리뷰용 문서", "스펙 보기 쉽게").
+argument-hint: "[target: branch, WORK-SPEC path, topic]"
 ---
 
 # Explain HTML
 
-작업 정리 문서는 대개 글, 표, 코드블록으로 채워진다. 쓰는 사람은 맥락을 알아서 충분해 보이지만, 읽는 사람은 "이게 언제 실행되는지", "왜 이 방식인지", "값이 어떻게 변하는지"를 문장으로 다시 조립해야 한다. 그 비용이 문서를 안 읽게 만든다. 이 스킬의 목적은 **읽는 사람이 코드를 열지 않고 흐름과 판단 근거를 그림으로 이해하게 하는 것**이다.
+Documents that summarize work are usually filled with text, tables and code blocks. The writer knows the context, so it looks sufficient, but the reader has to piece together "when does this run", "why this approach" and "how does the value change" from sentences. That cost is what keeps people from reading the document. The purpose of this skill is **to let the reader understand the flow and the reasons behind decisions through diagrams, without opening the code**.
 
-**지킬 것 두 가지**
+**Two things to keep**
 
-1. **로컬 파일로만 만든다.** Artifact 같은 외부 발행 도구를 쓰지 않는다. 작업 문서에는 사내 코드와 설계가 담기고, 외부 발행은 그 자체로 유출 경로가 된다.
-2. **외부 리소스를 참조하지 않는다.** CDN 스크립트, 웹폰트 링크, 원격 이미지 모두 쓰지 않는다. 오프라인에서도 그대로 열려야 하고, 사내 문서가 밖으로 요청을 보내면 안 된다. 그래서 다이어그램은 인라인 SVG로 직접 그린다(mermaid는 CDN이 필요해 쓰지 않는다).
+1. **Create local files only.** Do not use external publishing tools such as Artifact. Work documents contain internal code and designs, and external publishing is itself a leak path.
+2. **Do not reference external resources.** No CDN scripts, no web font links, no remote images. The file must open as is offline, and an internal document must not send requests outside. So draw diagrams directly as inline SVG (do not use mermaid, because it needs a CDN).
 
-## 1. 무엇을, 누구에게
+**Output language.** Write everything the user reads (reports, documents, questions) in the language the user writes in. If the invocation has no text, follow the language of the spec, the issue or the recent commit messages. Translate the headings, labels and verdict words (`HOLDS`, `CONFIRMED`, `N/A` and so on) of the templates below into that language too. Keep `STALE` and `PARTIAL` as they are. When handing work to a subagent, tell it this language. WORK-SPEC headings are the exception: they follow the heading table in `spec-plan/references/workspec-template.md`. Code, comments and test names follow the repo's existing conventions. If a document made by another skill is in another language, match the headings and marks named here by meaning.
 
-대상을 정한다. 브랜치 변경이면 `git diff`, 설계면 WORK-SPEC 같은 작업 문서, 특정 기능이면 그 소스. 대화에 맥락이 쌓여 있으면 그것을 먼저 쓰고 모자란 부분만 읽는다.
+## 1. What, and for whom
 
-읽는 사람에 따라 도형이 달라진다.
+Decide the target. For a branch change it is `git diff`, for a design a working document such as WORK-SPEC, for a specific feature its source. If context has built up in the conversation, use that first and read only what is missing.
 
-- 개발자만 본다: 코드 구조, 데이터 흐름, 판정 규칙
-- 기획과 QA가 섞인다: 업무 흐름, 화면 동선, 판단 근거를 앞에 두고 코드 구조는 뒤로. 기술 용어에는 처음 나올 때 쉬운 설명을 붙인다
-- 모르겠으면 앞은 업무 언어, 뒤로 갈수록 기술 상세. 앞에서 그만 읽어도 요지는 전달된다
+The diagrams depend on the reader.
 
-## 2. 섹션 나누기
+- Developers only: code structure, data flow, decision rules
+- Planners and QA included: put the business flow, screen navigation and reasons behind decisions first, and the code structure later. Add a simple explanation to a technical term when it first appears
+- If you do not know: business language at the front, more technical detail toward the back. The point still gets across if the reader stops early
 
-**문제 해결**이면: 무슨 일이 일어나나(증상, 재현 조건) / 원인 / 먼저 걸러 낸 안 / 확정안 / 무엇이 달라지나 / 감수하는 것 / 구현 / 남은 것
+## 2. Split into sections
 
-**기능 구현**이면: 요구사항(원문에 가깝게) / 확정 정책과 설계 판단 / 데이터 구조 / 동작 흐름 / 영향 범위 / 수정 내역 / 남은 결정 / 배포 체크리스트
+For **problem solving**: what happens (symptoms, conditions to reproduce) / cause / options ruled out first / chosen option / what changes / what we accept / implementation / what is left
 
-둘 다 안 맞으면 내용에 맞게 새로 짠다. 다만 **"기각한 안"과 "남은 결정"은 웬만하면 남긴다.** 나중에 읽는 사람이 가장 궁금해하는 것이 "왜 저렇게 안 했지"이고, 답이 없으면 같은 논의가 반복된다.
+For **building a feature**: requirements (close to the original text) / confirmed policies and design decisions / data structure / how it flows / affected area / what was modified / open decisions / deployment checklist
 
-WORK-SPEC을 보여 줄 때는 이 레포의 스킬 흐름과 맞춘다: 파일 변경 목록(근거 열), 소유와 의존 방향, 쿼리와 인덱스(EXPLAIN 설계와 구현 후), 결정 기록. 원본은 마크다운 스펙이고 HTML은 보기용 사본이다. 결정이 바뀌면 스펙을 고치고 HTML은 다시 만든다.
+If neither fits, make a new outline that fits the content. But **keep "rejected options" and "open decisions" wherever possible.** What a later reader wonders about most is "why didn't they do it that way", and without an answer the same discussion repeats.
 
-## 3. 도형 먼저, 글은 줄인다
+When showing a WORK-SPEC, match the skill flow of this repo: File changes (with the Basis column), Ownership and dependency direction, Queries and indexes (EXPLAIN (design) and EXPLAIN (after build)), Decision log. The original is the markdown spec, and the HTML is a copy for viewing. If a decision changes, fix the spec and generate the HTML again.
 
-| 설명하려는 것 | 도형 |
+## 3. Diagrams first, less text
+
+| What you want to explain | Diagram |
 |---|---|
-| 시간 순서, 단계 | 가로 파이프라인. 단계마다 언제 실행되는지 라벨 |
-| 분기, 격리 | 갈래 흐름도. 한쪽이 실패해도 다른 쪽이 도는 구조면 시각적으로 분리 |
-| 선택지 비교 | 후보 카드를 나란히, 탈락 사유를 카드 안에 |
-| 테이블 관계 | 관계도. 잇는 선에 조인 키 |
-| 판정 규칙 | 입력 상태, 판정, 결과. **실제 예시 값**을 넣는다 |
-| 전후 비교 | 좌우 대비. 전이 왼쪽, 후가 오른쪽. 바뀐 부분만 강조색 |
-| 트랜잭션, 락 순서 | 세로 시퀀스. 커밋 지점과 락 획득, 해제를 점으로 표시 |
+| Time order, steps | Horizontal pipeline. Label each step with when it runs |
+| Branching, isolation | Forked flow. If one side keeps running when the other fails, separate them visually |
+| Comparing options | Candidate cards side by side, with the rejection reason inside the card |
+| Table relations | Relation diagram. Join keys on the connecting lines |
+| Decision rules | Input state, decision, result. Put in **real example values** |
+| Before and after | Left and right contrast. Before on the left, after on the right. Accent color only on what changed |
+| Transaction, lock order | Vertical sequence. Mark the commit point and lock acquire and release with dots |
 
-추상 라벨 대신 실제 값을 넣는다. `필드A → 필드B`보다 `PENDING → SHIPPED`가 빨리 읽힌다. 도형을 넣었으면 같은 말을 반복하는 문장은 지우고, 그림이 말하지 못하는 것(예외 조건, 이유, 주의점)만 남긴다.
+Use real values instead of abstract labels. `PENDING → SHIPPED` reads faster than `fieldA → fieldB`. Once a diagram is in, delete sentences that repeat it, and keep only what the diagram cannot say (exception conditions, reasons, cautions).
 
-코드는 전문을 붙이지 않는다. 핵심 몇 줄만 인용하고 나머지는 `파일:라인`으로 가리킨다. 붙이는 기준은 "이 줄을 안 보면 도형이 이해되지 않는가"다.
+Do not paste the full code. Quote only the few key lines and point to the rest with `file:line`. The test for including a line is "is the diagram impossible to understand without seeing this line".
 
-## 4. SVG와 골격
+## 4. SVG and skeleton
 
-도형별 뼈대와 좌표 계산은 `references/svg-recipes.md`, CSS 토큰과 다크모드는 `references/template.html`에 있다. 새 도형을 그리기 전에 읽고, 골격은 템플릿을 복사해 시작한다.
+The skeletons and coordinate calculations per diagram are in `references/svg-recipes.md`, and the CSS tokens and dark mode are in `references/template.html`. Read them before drawing a new diagram, and start the skeleton by copying the template. Put the document's language code (`ko`, `en`) in `__LANG__` of the template.
 
-- `viewBox`를 지정하고 폭은 CSS `max-width:100%`
-- 글자 크기 13~15. SVG는 자동 줄바꿈이 없으니 `<tspan>`으로 나눈다
-- 색은 CSS 변수(`var(--accent)`, `var(--warn)`, `var(--ok)`). 강조색은 흐름과 구조, 경고색은 문제와 기각, ok는 확정과 통과에 쓴다
-- 한 그림에 개념 5~7개까지. 넘으면 둘로 쪼갠다
+- Set a `viewBox` and set the width with CSS `max-width:100%`
+- Font size 13 to 15. SVG has no automatic line wrapping, so split lines with `<tspan>`
+- Use CSS variables for colors (`var(--accent)`, `var(--warn)`, `var(--ok)`). Use the accent color for flow and structure, the warning color for problems and rejections, and ok for confirmed and passed
+- At most 5 to 7 concepts in one diagram. If there are more, split it in two
 
-## 5. 저장
+## 5. Save
 
-- 위치: `${EXPLAIN_HTML_DIR:-$HOME/explain-html}/{이슈 키 또는 주제}/`. 레포 안에 두지 않는다
-- 이름: 무슨 작업인지 파일명만 봐도 알게 `대문자-하이픈.html` (예: `ORDER-CANCEL-STOCK-RESTORE.html`)
-- 저장 뒤 절대 경로를 알려 준다
+- Location: `${EXPLAIN_HTML_DIR:-$HOME/explain-html}/{issue key or topic}/`. Do not put it inside the repo
+- Name: `UPPERCASE-HYPHEN.html`, so that the file name alone tells which work it is (for example `ORDER-CANCEL-STOCK-RESTORE.html`)
+- After saving, give the absolute path
 
-## 6. 마지막 점검
+## 6. Final check
 
-- 도형 없이 글만 있는 섹션이 남았나
-- 도형과 바로 아래 문장이 같은 말을 하나
-- "왜 이 방식인가"에 답하는 섹션이 있나
-- 외부 링크, CDN, 원격 이미지가 있나 (`grep -nE "https?://" {파일}`로 확인)
-- 다크모드에서 SVG 글자가 배경에 묻히나, 창을 좁히면 도형이 잘리나. 헤드리스 브라우저가 있으면 스크린샷으로 확인한다
+- Is there still a section with only text and no diagram
+- Do a diagram and the sentence right below it say the same thing
+- Is there a section that answers "why this approach"
+- Are there external links, CDNs or remote images (check with `grep -nE "https?://" {file}`)
+- Does SVG text disappear into the background in dark mode, and are diagrams cut off when the window is narrowed. If there is a headless browser, check with a screenshot
 
-## 하지 않는 것
+## What this does not do
 
-- 외부 발행, CDN, 차트 라이브러리
-- 코드 전문 붙여넣기
-- 내용 없는 장식용 도형
-- 원본 문서(스펙, 코드)를 HTML에서만 고치기
+- External publishing, CDNs, chart libraries
+- Pasting the full code
+- Decorative diagrams with no content
+- Fixing the original (spec, code) only in the HTML
 
-## 왜 이렇게 했나
+## Why it works this way
 
-- 스펙과 리뷰 결과가 길어지면 마크다운으로는 한눈에 안 읽힌다. 그래서 원본은 마크다운으로 두고, 사람이 볼 때만 그림 중심 HTML을 만든다. 이 레포의 `docs/index.html`도 같은 원칙(원본에서 생성, 외부 리소스 없음)으로 만든다
-- 외부 리소스 금지는 사내 코드와 설계가 담긴 문서가 열리는 순간 외부로 요청을 보내지 않게 하려는 것이다
+- When specs and review results get long, markdown cannot be taken in at a glance. So the original stays in markdown, and diagram-centered HTML is made only when a person is going to look at it. `docs/index.html` in this repo is made on the same principle (generated from the original, no external resources)
+- External resources are banned so that a document containing internal code and designs does not send a request outside the moment it is opened

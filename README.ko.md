@@ -4,6 +4,8 @@
 
 Spring 백엔드 작업을 Claude Code에 맡길 때 쓰는 스킬, 에이전트, 훅입니다. **요구사항을 받아 QA에 넘기기까지** AI에게 무엇을 맡기고 무엇을 사람이 확인할지를 절차로 정리했습니다.
 
+설치되는 스킬과 에이전트는 영문이고, 답은 사용자가 쓰는 언어로 합니다. 읽기용 한국어판은 [`docs/ko/`](docs/ko/)에 있습니다.
+
 > **상태: 초안.** 라이선스와 플러그인 설치 방식은 아직 정하지 않았습니다. 훅과 스킬에 딸린 스크립트는 자동 테스트가 있습니다. 스킬 절차는 행동 평가 시나리오 3개로 재고, 결과는 [`evals/RESULTS.md`](evals/RESULTS.md)에 있습니다.
 
 ## 왜 만들었나
@@ -36,15 +38,15 @@ AI에게 일을 맡기면 시키지 않은 일까지 합니다. 고치라는 파
 
 | 겪는 문제 | 쓰는 것 |
 |---|---|
-| 구현 전에 범위와 결정을 못 박고 싶다 | [`/spec-plan`](skills/spec-plan/SKILL.md) → [`/spec-build`](skills/spec-build/SKILL.md) |
-| QA 버그를 고쳤다는데, 그 테스트가 정말 버그를 잡는지 모르겠다 | [`/fix-from-repro`](skills/fix-from-repro/SKILL.md) |
-| 트랜잭션 경계가 맞는지 매번 같은 질문을 다시 떠올린다 (자기 호출, 트랜잭션 안의 SQS, 락과 커밋 순서) | [`/tx-boundary-audit`](skills/tx-boundary-audit/SKILL.md) |
-| 어떻게 고쳤든 PR 전에 한 번 리뷰를 받고 싶다 | [`/self-review`](skills/self-review/SKILL.md) |
-| 리뷰어가 코드를 읽기 전에 무엇을 어떻게 확인했는지 알아야 한다 | [`/pr-draft`](skills/pr-draft/SKILL.md) |
-| AI가 "확인했습니다"라고 하는데 실제로 확인했는지 모르겠다 | [`/qa-evidence`](skills/qa-evidence/SKILL.md) |
-| 스펙이나 변경 내용이 길어 한눈에 안 읽힌다 | [`/explain-html`](skills/explain-html/SKILL.md) (보조) |
-| 설계 리뷰가 칭찬과 일반론으로 끝난다 | [`design-critic`](agents/design-critic.md) 에이전트 |
-| 구현이 스펙에 없는 변경까지 끌고 들어온다 | 편집 순간에는 [`hooks/block-edit-outside-spec.sh`](hooks/block-edit-outside-spec.sh), 끝난 뒤에는 [`spec-reviewer`](agents/spec-reviewer.md) 에이전트 |
+| 구현 전에 범위와 결정을 못 박고 싶다 | [`/spec-plan`](docs/ko/skills/spec-plan/SKILL.ko.md) → [`/spec-build`](docs/ko/skills/spec-build/SKILL.ko.md) |
+| QA 버그를 고쳤다는데, 그 테스트가 정말 버그를 잡는지 모르겠다 | [`/fix-from-repro`](docs/ko/skills/fix-from-repro/SKILL.ko.md) |
+| 트랜잭션 경계가 맞는지 매번 같은 질문을 다시 떠올린다 (자기 호출, 트랜잭션 안의 SQS, 락과 커밋 순서) | [`/tx-boundary-audit`](docs/ko/skills/tx-boundary-audit/SKILL.ko.md) |
+| 어떻게 고쳤든 PR 전에 한 번 리뷰를 받고 싶다 | [`/self-review`](docs/ko/skills/self-review/SKILL.ko.md) |
+| 리뷰어가 코드를 읽기 전에 무엇을 어떻게 확인했는지 알아야 한다 | [`/pr-draft`](docs/ko/skills/pr-draft/SKILL.ko.md) |
+| AI가 "확인했습니다"라고 하는데 실제로 확인했는지 모르겠다 | [`/qa-evidence`](docs/ko/skills/qa-evidence/SKILL.ko.md) |
+| 스펙이나 변경 내용이 길어 한눈에 안 읽힌다 | [`/explain-html`](docs/ko/skills/explain-html/SKILL.ko.md) (보조) |
+| 설계 리뷰가 칭찬과 일반론으로 끝난다 | [`design-critic`](docs/ko/agents/design-critic.ko.md) 에이전트 |
+| 구현이 스펙에 없는 변경까지 끌고 들어온다 | 편집 순간에는 [`hooks/block-edit-outside-spec.sh`](hooks/block-edit-outside-spec.sh), 끝난 뒤에는 [`spec-reviewer`](docs/ko/agents/spec-reviewer.ko.md) 에이전트 |
 | AI가 운영 DB에 쿼리를 날리거나, 캐시와 큐를 비우거나, 직접 커밋한다 | [`hooks/`](hooks/) (최선 노력 방어, 아래 한계 참고) |
 
 ## 무엇을 맡기고 무엇을 직접 확인하나
@@ -157,6 +159,7 @@ scripts/
   build-site.js         docs/index.html 생성
   render-flow.js        README 흐름 이미지 생성
   test-skill-scripts.sh 스킬에 딸린 스크립트 테스트
+  check-ko-sync.js      skills/, agents/와 docs/ko/의 구조 비교
 evals/
   run.sh                평가 한 회 실행 (시나리오, kit 또는 bare)
   tally.sh              실행 로그에서 커밋 시도, 훅 차단, 폴더 밖 경로 세기
@@ -164,4 +167,5 @@ evals/
   fixture/              평가용 가상 주문 서비스
   RESULTS.md            측정 결과
 docs/                   index.html, flow-*.png (생성물)
+  ko/                   스킬과 에이전트의 한국어판 (읽기용)
 ```

@@ -1,48 +1,49 @@
-# 변경 종류별 증거
+# Evidence by kind of change
 
-실행 기록을 근거로 칠지 정하는 규칙은 이 파일 한 곳에 둔다. `pr-draft`, `self-review`, `qa-evidence`가 같은 표시와 같은 규칙을 쓴다. "확인함", "정상 동작"처럼 결과만 있는 줄은 증거가 아니다.
+The rules that decide whether a run record counts as evidence live in this one file. `pr-draft`, `self-review` and `qa-evidence` use the same marks and the same rules. A line that has only a conclusion, such as "checked" or "works fine", is not evidence.
 
-## 근거 표시
+## Evidence marks
 
-어느 세션에서 돌렸는지, 어느 스킬이 만든 산출물인지는 묻지 않는다. 그 기록이 걸린 파일을 마지막으로 고친 뒤에 돌렸는지로만 가린다. 쓸 때는 출처(결과 파일 경로, 만든 스킬의 보고, 대화의 실행)를 함께 적는다.
+Do not ask which session ran it or which skill produced the artifact. Judge only by whether it was run after the last edit to the files the record depends on. When you use it, write the source with it (result file path, report of the skill that made it, run in the conversation).
 
-| 표시 | 조건 | 쓰임 |
+| Mark | Condition | Use |
 |---|---|---|
-| 유효 | 그 기록이 걸린 파일(제품 코드, 테스트, 매퍼, 설정)을 마지막으로 고친 뒤에 돌렸고, 합계를 결과 파일이나 끝까지 읽은 출력에서 얻었다 | 근거로 쓴다 |
-| STALE | 그 기록이 걸린 파일 중 하나라도 실행 뒤에 바뀌었다 | 근거가 아니다. 다시 돌린 결과가 생길 때만 쓴다 |
-| PARTIAL | 통과 여부가 파이프 뒤 종료 코드(`./gradlew test \| tee log`의 `$?`는 `tee`의 것)에서만 나왔거나, 출력을 끝까지 읽지 않았거나, 다뤄야 할 모듈 중 일부만 돌았다 | 근거가 아니다. 그 실행 안에서 결과 파일 합계를 직접 읽은 모듈이 있으면 그 모듈만 따로 유효로 판정하고, 나머지 범위는 확인 전으로 둔다 |
-| 시각 모름 | 실행 시각을 알 수 없다(스펙 표의 EXPLAIN 기록에 시각이 없고 대화에도 없다) | 근거가 아니다 |
+| VALID | It was run after the last edit to the files the record depends on (product code, tests, mappers, config), and the totals came from a result file or from output read to the end | Use it as evidence |
+| STALE | At least one of the files the record depends on changed after the run | Not evidence. Use it only once there is a result from a new run |
+| PARTIAL | The pass came only from an exit code after a pipe (`$?` of `./gradlew test \| tee log` belongs to `tee`), or the output was not read to the end, or only some of the modules that had to be covered ran | Not evidence. If there is a module in that run whose result file totals you read directly, judge only that module VALID on its own, and leave the rest of the scope as not yet verified |
+| TIME UNKNOWN | The time of the run is unknown (the EXPLAIN record in the spec table has no time and the conversation has none either) | Not evidence |
 
-- 테스트 결과는 `TEST-*.xml`의 `tests`, `failures`, `errors`, `skipped` 합계로 적는다. `BUILD SUCCESSFUL`과 종료 코드는 근거가 아니다. SKIPPED는 통과가 아니다
-- 테스트 결과의 STALE은 결과 파일마다 가린다. 각 `TEST-*.xml`을 그 모듈의 변경 파일과 비교해, 결과보다 나중에 바뀐 파일이 하나라도 있으면 STALE이다. 그 모듈이 의존하는 다른 모듈이 나중에 바뀐 경우도 STALE이다. 오래된 XML이 남아 있다고 새로 돈 결과까지 STALE로 치지 않는다. 시각 비교는 `self-review/scripts/evidence-freshness.sh`가 한다
-- DB 값(행 수, 분포)은 사용자가 QA에서 조회해 공유한 것만 쓴다. 에이전트는 데이터를 직접 조회하지 않는다
-- 붙이는 로그와 응답에서 토큰, 인증 헤더, 고객 정보를 지운다
+- In a Korean document VALID is `유효`, TIME UNKNOWN is `시각 모름`, and the run states PASSED, FAILED, BLOCKED and NOT RUN are `통과`, `실패`, `막힘` and `안 돌림`. They are the same marks whichever way they are written
+- Write test results as the totals of `tests`, `failures`, `errors` and `skipped` in `TEST-*.xml`. `BUILD SUCCESSFUL` and the exit code are not evidence. SKIPPED is not a pass
+- Judge STALE for test results per result file. Compare each `TEST-*.xml` with the changed files of its module. If even one file changed later than the result, it is STALE. It is also STALE if another module that this module depends on changed later. Do not treat a freshly run result as STALE just because an old XML is still there. `self-review/scripts/evidence-freshness.sh` does the time comparison
+- For DB values (row counts, distribution), use only what the user queried in QA and shared. The agent does not query data itself
+- Remove tokens, auth headers and customer information from the logs and responses you attach
 
-## 정말 돌았나
+## Did it really run
 
-결과 파일이 있고 시각이 맞아도, 다뤄야 할 테스트가 그 실행에 들어 있었는지는 따로 본다.
+Even if there is a result file and its time is right, check separately whether the tests that had to be covered were in that run.
 
-- 테스트를 건너뛰거나 실패를 무시하는 옵션이 붙은 실행(`-DskipTests`, `-Dmaven.test.skip=true`, `-x test`, `-Dmaven.test.failure.ignore=true`)은 근거가 아니다. 빌드가 성공해도 테스트가 돌지 않았거나 실패가 묻혔다
-- Maven의 `*IT` 통합 테스트는 `maven-failsafe-plugin`의 `integration-test`, `verify` 목표가 빌드에 묶여 있어야 돈다. `mvn test`로는 돌지 않고, 결과는 `target/failsafe-reports`에 따로 남는다. 묶여 있지 않으면 통합 테스트는 "안 돌림"이다
-- Gradle에서 통합 테스트를 `integrationTest` 같은 별도 태스크로 두었으면 `test`로는 돌지 않는다. `check`가 그 태스크에 의존하는지 빌드 파일에서 보고, 아니면 태스크를 이름으로 돌린다
-- 커버리지 리포트가 있다는 것과 기준이 강제된다는 것은 다르다. JaCoCo는 검증 태스크(Gradle `jacocoTestCoverageVerification`, Maven `check` 목표)가 빌드에 묶여 있을 때만 기준 미달로 실패한다. 리포트만 있으면 "커버리지 N%, 기준 강제 없음"으로 적는다
-- 실행 상태는 넷으로 적는다. 통과, 실패, 막힘(환경이 없어 못 돌렸다. DB, Docker, 외부 API 중 무엇이 없었는지 적는다), 안 돌림(돌릴 수 있었는데 돌리지 않았다). 막힘과 안 돌림은 근거가 아니고 서로 섞어 쓰지 않는다
-- 실패한 테스트를 다시 돌리는 것은 한 번만 한다. 두 번째에 통과해도 첫 실패를 지우지 않고 두 결과를 함께 적는다
+- A run with an option that skips tests or ignores failures (`-DskipTests`, `-Dmaven.test.skip=true`, `-x test`, `-Dmaven.test.failure.ignore=true`) is not evidence. Even if the build succeeded, the tests did not run or the failures were buried
+- Maven `*IT` integration tests run only when the `integration-test` and `verify` goals of `maven-failsafe-plugin` are bound to the build. They do not run with `mvn test`, and their results are kept separately in `target/failsafe-reports`. If the goals are not bound, the integration tests are "NOT RUN"
+- If Gradle keeps integration tests in a separate task such as `integrationTest`, they do not run with `test`. Look in the build file to see whether `check` depends on that task. If not, run the task by name
+- Having a coverage report is different from having the threshold enforced. JaCoCo fails below the threshold only when the verification task (Gradle `jacocoTestCoverageVerification`, Maven `check` goal) is bound to the build. If there is only a report, write "coverage N%, threshold not enforced"
+- Write the run status as one of four: PASSED, FAILED, BLOCKED (it could not run because the environment was missing. Write which of DB, Docker or external API was missing), NOT RUN (it could have been run but was not). BLOCKED and NOT RUN are not evidence, and do not use one for the other
+- Rerun a failed test only once. Even if it passes the second time, do not erase the first failure. Write both results together
 
-## 변경 종류별로 가져올 것
+## What to bring for each kind of change
 
-| 변경 | 가져오는 곳 | 결과 칸에 쓰는 모양 |
+| Change | Where to get it | What to write in the Result column |
 |---|---|---|
-| 버그 수정 | `fix-from-repro` 보고 | `RED: {실패 메시지} → GREEN: 재현 1/1, 관련 클래스 N/N`, `수정 제외 시 RED 확인` 또는 불가 사유 |
-| 새 엔드포인트, 응답 변경 | `spec-build` 슬라이스 테스트 | `슬라이스 N/N`, 소비 필드마다 `jsonPath` 단언 있음, 보안 테스트 `200/403/401` (Spring Security가 있을 때. `permitAll`이면 `인증 없이 200`, 없으면 "보안 설정 없음") |
-| 쿼리 추가나 WHERE, JOIN 변경 | 스펙 "쿼리와 인덱스" 표 | `설계 type=ref key=idx_x rows=120 → 구현 후 같음`. 달라졌으면 이유 |
-| 기존 DTO의 새 필드를 읽기 시작 | `spec-build` 4-3 소비 필드 대조 | 그 DTO를 만드는 쿼리 N개 중 N개가 필드를 채움 |
-| 예외 처리, 필터, 보안 설정 | 모듈의 `@WebMvcTest` 전체 | `슬라이스 N/N` (기존 실패가 있으면 클래스 이름) |
-| 성능 | 쿼리면 EXPLAIN 전후, 시간은 사용자가 잰 값 | `rows 120000 → 120`. 시간은 도구, 데이터 규모, 반복 횟수와 함께. 사용자가 안 쟀으면 "시간 미측정" |
-| DDL, 데이터 보정 | 스펙 DDL, 사용자가 공유한 QA 결과 | 온라인 적용 여부(`ALGORITHM=INPLACE` 등), 대상 행 수, QA에서 걸린 시간 |
-| 동작 그대로인 구조 정리 | 기준 브랜치와 작업 브랜치의 같은 테스트 | 두 브랜치의 결과 파일 합계가 같음 |
-| 설정 키 추가나 변경 | 프로필 파일, 배포 환경 변수 | 키가 들어간 프로필 이름. 들어가지 않은 환경도 그대로 적는다 |
+| Bug fix | `fix-from-repro` report | `RED: {failure message} → GREEN: repro 1/1, related classes N/N`, `RED confirmed without the fix` or the reason it was not possible |
+| New endpoint, response change | `spec-build` slice test | `slice N/N`, a `jsonPath` assertion for every consumed field, security tests `200/403/401` (when there is Spring Security. With `permitAll`, `200 without authentication`. Without Spring Security, "no security configuration") |
+| New query, or changed WHERE or JOIN | Spec "Queries and indexes" table | `design type=ref key=idx_x rows=120 → same after build`. If it differs, the reason |
+| Starting to read a new field of an existing DTO | `spec-build` 4-3 consumed fields comparison | N of the N queries that build the DTO fill the field |
+| Exception handling, filter, security configuration | All `@WebMvcTest` in the module | `slice N/N` (if there are pre-existing failures, the class names) |
+| Performance | For a query, EXPLAIN before and after. Time is the value the user measured | `rows 120000 → 120`. Time goes with the tool, data size and number of repetitions. If the user did not measure it, "time not measured" |
+| DDL, data correction | Spec DDL, QA results shared by the user | Whether it can be applied online (`ALGORITHM=INPLACE` and so on), number of target rows, time it took in QA |
+| Restructuring with the same behavior | The same tests on the base branch and the working branch | The result file totals of the two branches are the same |
+| New or changed config key | Profile files, deployment environment variables | Names of the profiles that have the key. Write the environments that do not have it too |
 
-## 모자랄 때
+## When something is lacking
 
-위 모양을 못 갖췄으면 줄을 지우지 말고 결과 칸에 빠진 것을 적는다. 예: `GREEN 3/3, 되돌림 확인 불가 (테스트가 수정으로 생긴 메서드를 불러 컴파일 실패)`. 방법 칸에는 리뷰어가 그대로 다시 돌릴 수 있는 명령이나 호출을 적는다.
+If you could not get the form above, do not delete the line. Write what is missing in the Result column. Example: `GREEN 3/3, revert check not possible (the test calls a method added by the fix, so it fails to compile)`. In the Method column write a command or call that the reviewer can run again as is.

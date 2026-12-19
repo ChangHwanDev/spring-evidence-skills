@@ -1,34 +1,34 @@
-# DB 스키마와 실행 계획 조회
+# Looking up the DB schema and execution plans
 
-스펙을 쓰기 전에 실제 컬럼과 인덱스를 확인하는 절차다. 인덱스 이름을 추측으로 쓰지 않기 위해서다.
+This procedure checks the real columns and indexes before writing the spec. Its purpose is to avoid writing index names from guesses.
 
-## 규칙
+## Rules
 
-이 절차는 QA나 로컬 DB에 읽기 전용으로 접속할 수 있을 때만 쓴다. 접속할 수 없으면 조회를 건너뛰고 스펙에 "스키마 미확인"으로 남긴다.
+Use this procedure only when you have read-only access to a QA or local DB. If you cannot connect, skip the lookup and record "schema unverified" in the spec.
 
-- **운영 DB는 보지 않는다.** 스키마 조회라도 QA나 로컬만 쓴다. `hooks/block-dangerous-sql.sh`가 함께 막는다
-- **쓰지 않는다.** DML(`INSERT`, `UPDATE`, `DELETE`)도 DDL도 실행하지 않는다. 테이블 변경은 스펙에 DDL로 적을 뿐이다. `EXPLAIN ANALYZE`도 쿼리를 실제로 실행하므로 쓰지 않는다
-- **테이블 데이터는 읽지 않는다.** 스키마(`SHOW`, `DESCRIBE`, `INFORMATION_SCHEMA`)와 실행 계획(`EXPLAIN`)만 본다. QA 데이터에는 운영에서 복사한 개인정보가 섞일 수 있고, 에이전트가 읽은 값은 모델로 넘어간다. 훅이 테이블 데이터 `SELECT`와 데이터 덤프를 막는다
-- 훅은 QA DML을 기본으로 막고, 테스트 데이터를 넣어야 하는 사용자만 환경변수로 명시해 연다(설정은 훅 머리 주석). 이 스킬들은 그 설정이 필요 없다. 열려 있어도 위 규칙대로 쓰지 않는다
-- 데이터 값이 꼭 필요하면 사용자에게 요청한다. 사용자가 필요한 만큼만(개수, 분포, 가린 예시) 조회해 전달한다
-- 접속 정보를 스펙, 커밋, 이 문서에 적지 않는다
+- **Do not look at the production DB.** Use only QA or local, even for schema lookups. `hooks/block-dangerous-sql.sh` blocks it as well
+- **Do not write.** Do not run DML (`INSERT`, `UPDATE`, `DELETE`) or DDL. A table change is only written in the spec as DDL. Do not use `EXPLAIN ANALYZE` either, because it actually runs the query
+- **Do not read table data.** Look only at the schema (`SHOW`, `DESCRIBE`, `INFORMATION_SCHEMA`) and execution plans (`EXPLAIN`). QA data can contain personal information copied from production, and values the agent reads go to the model. The hook blocks `SELECT` on table data and data dumps
+- The hook blocks QA DML by default, and only users who need to insert test data open it explicitly with an environment variable (the setting is in the comment at the top of the hook). These skills do not need that setting. Even if it is open, do not write, as the rule above says
+- If you really need data values, ask the user. The user queries only as much as needed (counts, distribution, masked examples) and passes it on
+- Do not write connection details in the spec, in commits or in this document
 
-## 접속
+## Connecting
 
-접속 정보는 프로젝트 설정(`application-*.yml`의 `spring.datasource.*`)이나 사용자에게서 받는다. 비밀번호는 명령줄 인자 대신 MySQL 로그인 경로로 넘긴다.
+Get the connection details from the project configuration (`spring.datasource.*` in `application-*.yml`) or from the user. Pass the password through a MySQL login path, not as a command line argument.
 
 ```bash
-mysql_config_editor set --login-path=qa-orders --host={QA 호스트} --user={계정} --password   # 한 번만, 사용자가 직접
-mysql --login-path=qa-orders -D {스키마} -e "SHOW INDEX FROM orders;"
+mysql_config_editor set --login-path=qa-orders --host={QA host} --user={account} --password   # once only, by the user
+mysql --login-path=qa-orders -D {schema} -e "SHOW INDEX FROM orders;"
 ```
 
-`-p{비밀번호}` 형태는 셸 기록과 프로세스 목록에 남으므로 쓰지 않는다. 로그인 경로를 만들 수 없으면 사용자에게 조회를 요청한다.
+Do not use the `-p{password}` form, because it stays in the shell history and the process list. If a login path cannot be created, ask the user to run the lookup.
 
-운영 차단 훅은 접속 대상(호스트, 로그인 경로 이름)을 보고 판단한다. 로그인 경로 이름에 환경을 드러낸다(`qa-orders`, `prod-orders`). `db1`처럼 이름만으로 운영인지 알 수 없으면 훅이 운영 접속을 막지 못한다.
+The hook that blocks production judges by the connection target (host, login path name). Make the environment visible in the login path name (`qa-orders`, `prod-orders`). If the name alone does not show whether it is production, as with `db1`, the hook cannot block a production connection.
 
-접속이 안 되면 조회를 건너뛰고 스펙에 "스키마 미확인"으로 적는다.
+If you cannot connect, skip the lookup and write "schema unverified" in the spec.
 
-## 쓰는 조회
+## Queries to use
 
 ```sql
 SHOW CREATE TABLE {table};
@@ -45,81 +45,81 @@ FROM INFORMATION_SCHEMA.TABLES
 WHERE TABLE_SCHEMA = '{schema}' AND TABLE_NAME IN ('{table1}', '{table2}');
 ```
 
-`TABLE_ROWS`는 추정치다. 수십 행짜리 코드 테이블인지, 큰 테이블인지 가르는 데만 쓴다.
+`TABLE_ROWS` is an estimate. Use it only to tell a code table with a few dozen rows from a large table.
 
-## 쿼리 문장 점검 (EXPLAIN 전)
+## Query text check (before EXPLAIN)
 
-실행 계획을 보기 전에 SQL 문장만 읽고 거른다. 계획 표는 "인덱스를 안 탔다"는 결과만 보여 주고 이유는 문장에 있는 경우가 많다. 동적 SQL은 EXPLAIN에 쓸 분기를 펼친 문장으로 본다. 문장 점검과 계획이 엇갈리면 계획을 믿는다.
+Before looking at the execution plan, read only the SQL text and filter out problems. The plan table shows only the result, "the index was not used", and the reason is often in the text. For dynamic SQL, look at the expanded statement of the branch you will use for EXPLAIN. If the text check and the plan disagree, trust the plan.
 
-| 문장에 보이는 것 | 왜 문제인가 | 고치는 방향 |
+| What you see in the text | Why it is a problem | How to fix it |
 |---|---|---|
-| 필터 컬럼을 함수로 감쌈 (`DATE(created_at) = ?`, `UPPER(code) = ?`) | 컬럼 값을 바꾼 뒤 비교하므로 그 컬럼의 인덱스를 못 쓴다 | 범위 조건으로 바꾼다 (`created_at >= ? AND created_at < ?`) |
-| 앞에 와일드카드가 붙은 `LIKE '%어'` | B-tree 인덱스는 앞부분이 정해져야 탈 수 있다 | 앞 고정 검색으로 바꿀 수 있는지 묻거나, 전문 검색을 "미확정 결정"으로 보낸다 |
-| `ORDER BY`만 있고 `LIMIT`이 없음 | 조건에 맞는 전체를 정렬한다. 큰 테이블이면 filesort가 커진다 | 화면이나 배치가 실제로 쓰는 건수만큼 `LIMIT`, 또는 정렬 컬럼을 인덱스 뒤쪽에 맞춘다 |
-| 큰 `OFFSET` (`LIMIT 20 OFFSET 100000`) | 버릴 행까지 모두 읽는다. 뒤 페이지일수록 느려진다 | 마지막 키 기준 조회(`WHERE id < ? ORDER BY id DESC LIMIT 20`) |
-| `NOT IN (서브쿼리)` | 서브쿼리 결과에 NULL이 하나라도 있으면 결과가 비어 버린다 | `NOT EXISTS`나 `LEFT JOIN ... IS NULL` |
-| 문자 컬럼을 숫자와 비교 (`VARCHAR` 컬럼에 숫자 바인딩, `order_no = 12345`) | 행마다 컬럼 값이 숫자로 변환되어 그 컬럼의 인덱스를 못 쓴다. `possible_keys`에는 있는데 `key`가 NULL로 나오거나 `type`이 `index`, `ALL`이 된다. 반대로 숫자 컬럼에 문자를 바인딩하면 상수 쪽이 변환되어 보통 인덱스를 탄다 | 바인딩 타입을 컬럼 타입에 맞춘다. MyBatis는 파라미터의 자바 타입과 `jdbcType`을 확인 |
-| 조인 컬럼의 문자셋이나 콜레이션이 다름 | 한쪽 컬럼이 변환되어 조인 대상 쪽 인덱스를 못 쓴다 | 두 테이블의 `SHOW CREATE TABLE`로 컬럼 정의를 대조한다. 맞추는 DDL은 "미확정 결정"으로 |
-| MyBatis `${...}` 치환 | 값이 SQL 문장에 그대로 붙어 주입 위험이 있고, 값마다 다른 문장이 된다 | `#{...}`로 바꾼다. 정렬 컬럼처럼 `${}`가 꼭 필요하면 호출부에서 값 출처를 확인하고 허용 목록으로 막는다 |
+| A filter column wrapped in a function (`DATE(created_at) = ?`, `UPPER(code) = ?`) | The column value is transformed before comparison, so the index on that column cannot be used | Change it to a range condition (`created_at >= ? AND created_at < ?`) |
+| `LIKE '%term'` with a leading wildcard | A B-tree index can be used only when the leading part is fixed | Ask whether it can become a prefix search, or send full-text search to "Open decisions" |
+| `ORDER BY` with no `LIMIT` | Everything that matches the condition is sorted. On a large table the filesort gets big | Add a `LIMIT` for the number of rows the screen or batch really uses, or line up the sort column with the trailing part of the index |
+| A large `OFFSET` (`LIMIT 20 OFFSET 100000`) | It reads all the rows it will throw away too. Later pages get slower | Query from the last key (`WHERE id < ? ORDER BY id DESC LIMIT 20`) |
+| `NOT IN (subquery)` | If the subquery result has even one NULL, the result comes back empty | `NOT EXISTS` or `LEFT JOIN ... IS NULL` |
+| A string column compared with a number (a number bound to a `VARCHAR` column, `order_no = 12345`) | The column value is converted to a number on every row, so the index on that column cannot be used. It appears in `possible_keys` but `key` is NULL, or `type` becomes `index` or `ALL`. The other way round, binding a string to a numeric column converts the constant side and usually uses the index | Match the bind type to the column type. In MyBatis, check the Java type of the parameter and `jdbcType` |
+| Join columns with different character sets or collations | One of the columns gets converted, so the index on the joined side cannot be used | Compare the column definitions with `SHOW CREATE TABLE` on both tables. The DDL to align them goes to "Open decisions" |
+| MyBatis `${...}` substitution | The value is pasted straight into the SQL text, which risks injection and makes a different statement for each value | Change it to `#{...}`. If `${}` is really needed, as for a sort column, check at the call site where the value comes from and restrict it with an allowlist |
 
-걸린 항목은 고치거나, 그대로 두는 이유를 SQL 코드블록 아래에 한 줄로 적는다.
+Fix each item that is caught, or write the reason for leaving it as one line below the SQL code block.
 
-## 실행 계획 (EXPLAIN)
+## Execution plan (EXPLAIN)
 
-설계 단계(`/spec-plan`)와 구현 뒤(`/spec-build`) 모두 이 기준을 쓴다.
+Both the design step (`/spec-plan`) and the check after implementation (`/spec-build`) use these criteria.
 
 ```sql
-EXPLAIN SELECT ...;                 -- 조회
-EXPLAIN UPDATE ... WHERE ...;       -- UPDATE, DELETE도 앞에 EXPLAIN을 붙이면 실행하지 않고 계획만 본다
-EXPLAIN FORMAT=TREE SELECT ...;     -- 조인 순서를 볼 때
+EXPLAIN SELECT ...;                 -- read query
+EXPLAIN UPDATE ... WHERE ...;       -- with EXPLAIN in front, UPDATE and DELETE are not run either, only the plan is shown
+EXPLAIN FORMAT=TREE SELECT ...;     -- to see the join order
 ```
 
-- 바인딩 값은 데이터를 조회하지 않고 정한다. 코드의 enum과 상수, 테스트 픽스처, 화면 기본값에서 가져온다. 분포가 치우친 컬럼(상태값 등)은 값마다 따로 보고, 분포가 결과를 가를 것 같으면 `SHOW INDEX`의 `Cardinality`를 참고하거나 사용자에게 건수를 요청한다
-- MyBatis 동적 SQL은 가장 자주 쓰일 분기 하나를 실제 SQL로 펼쳐서 본다. 어느 분기를 봤는지 적는다
+- Choose bind values without querying data. Take them from enums and constants in the code, test fixtures and screen defaults. For columns with a skewed distribution (such as status values), look at each value separately. If the distribution is likely to decide the result, refer to `Cardinality` in `SHOW INDEX` or ask the user for the counts
+- For MyBatis dynamic SQL, expand the one branch that will be used most often into real SQL and look at that. Write down which branch you looked at
 
-`EXPLAIN ANALYZE`는 쿼리를 실제로 실행하므로 쓰지 않는다. 훅이 막는다.
+Do not use `EXPLAIN ANALYZE`, because it actually runs the query. The hook blocks it.
 
-불합격 기준:
+Fail criteria:
 
-| 보는 것 | 불합격 |
+| What to look at | Fail |
 |---|---|
-| `type` | `ALL`, `index` (수십 행짜리 코드 테이블은 제외) |
+| `type` | `ALL`, `index` (except code tables with a few dozen rows) |
 | `key` | NULL |
-| `Extra` | 큰 테이블에서 `Using filesort`, `Using temporary` |
-| `rows` | 결과 건수에 비해 지나치게 큼. 기준은 "이 화면이나 배치가 실제로 몇 건을 다루나"와 비교한다 |
+| `Extra` | `Using filesort`, `Using temporary` on a large table |
+| `rows` | Far too large for the number of result rows. Compare it with "how many rows does this screen or batch really handle" |
 
-`rows`는 통계 기반 추정치다. 다른 기준을 통과했는데 `rows`만 이상하면 `ANALYZE TABLE`을 돌리지 말고(통계를 바꾸는 명령이고 훅도 막는다) 사용자에게 알린다.
+`rows` is an estimate based on statistics. If the other criteria pass and only `rows` looks odd, do not run `ANALYZE TABLE` (it is a command that changes statistics, and the hook blocks it too). Tell the user.
 
-### 판독 표 (MySQL)
+### Reading table (MySQL)
 
-불합격 기준만으로 원인이 안 보일 때 열별로 이렇게 읽는다.
+When the fail criteria alone do not show the cause, read each column like this.
 
-| 열 | 읽는 법 | 이상할 때 의심할 것 |
+| Column | How to read it | What to suspect when it looks wrong |
 |---|---|---|
-| `type` | 좋은 순서로 `const`, `eq_ref`, `ref`, `range`, `index`, `ALL`. `index`는 인덱스 전체를 훑는 것이라 `ALL`과 비슷하게 본다 | 구동 조건의 선두 컬럼이 인덱스 첫 컬럼과 다름 |
-| `possible_keys`와 `key` | 후보가 있는데 `key`가 NULL이면 옵티마이저가 버린 것이다 | 문자 컬럼을 숫자와 비교, 함수로 감싼 컬럼, 선택도가 낮은 값(상태값 하나가 대부분) |
-| `key_len` | 복합 인덱스에서 앞에서부터 몇 개 컬럼을 썼는지 바이트로 알려 준다. 아래 계산으로 컬럼 수를 거꾸로 센다 | 기대보다 짧으면 중간 컬럼이 범위 조건이거나 조건에서 빠졌다 |
-| `rows`와 `filtered` | `rows`는 읽을 것으로 추정한 행 수, `rows` × `filtered`%는 조건을 거쳐 다음 테이블과 조인될 추정 건수다. 둘 다 통계 기반 추정치이고 실제 건수는 데이터를 읽어야 알 수 있으므로 사용자에게 요청한다 | `rows`가 크고 `filtered`가 낮으면 인덱스가 필터 조건 일부만 덮는다 |
-| `Extra` | `Using index`는 테이블을 안 읽는 커버링이라 좋다. `Using index condition`은 인덱스 단계에서 일부 걸러 냈다는 뜻이다 | `Using filesort`, `Using temporary`, `Using join buffer`(조인 컬럼에 인덱스가 없음) |
+| `type` | From best to worst: `const`, `eq_ref`, `ref`, `range`, `index`, `ALL`. `index` scans the whole index, so treat it much like `ALL` | The leading column of the driving condition differs from the first column of the index |
+| `possible_keys` and `key` | If there are candidates but `key` is NULL, the optimizer rejected them | A string column compared with a number, a column wrapped in a function, a value with low selectivity (one status value is most of the table) |
+| `key_len` | Tells in bytes how many columns of a composite index were used, counted from the front. Work back to the number of columns with the calculation below | If it is shorter than expected, a middle column is a range condition or is missing from the conditions |
+| `rows` and `filtered` | `rows` is the estimated number of rows to read. `rows` × `filtered`% is the estimated number of rows that pass the conditions and get joined with the next table. Both are estimates based on statistics. The real count can only be known by reading data, so ask the user | If `rows` is large and `filtered` is low, the index covers only part of the filter conditions |
+| `Extra` | `Using index` is covering, which does not read the table, so it is good. `Using index condition` means some rows were filtered out at the index stage | `Using filesort`, `Using temporary`, `Using join buffer` (no index on the join column) |
 
-`key_len` 계산: 컬럼마다 바이트를 더한다. `INT` 4, `BIGINT` 8, `DATE` 3, `DATETIME` 5, `VARCHAR(n)`은 n × 문자당 최대 바이트(utf8mb4는 4) + 2. NULL 허용 컬럼은 1을 더한다. 예를 들어 `idx(store_id BIGINT NOT NULL, status VARCHAR(20) utf8mb4 NOT NULL)`에서 `key_len=8`이면 `store_id`만, `90`이면 두 컬럼을 다 쓴 것이다. 컬럼 정의는 `SHOW CREATE TABLE`에서 확인한다.
+`key_len` calculation: add up the bytes of each column. `INT` 4, `BIGINT` 8, `DATE` 3, `DATETIME` 5, `VARCHAR(n)` is n × maximum bytes per character (4 for utf8mb4) + 2. Add 1 for a nullable column. For example, with `idx(store_id BIGINT NOT NULL, status VARCHAR(20) utf8mb4 NOT NULL)`, `key_len=8` means only `store_id` was used, and `90` means both columns were used. Check the column definitions in `SHOW CREATE TABLE`.
 
-### 고칠 때
+### When fixing
 
-- 한 번에 하나만 바꾼다(문장, 조인 순서, 인덱스 중 하나). 여러 개를 한꺼번에 바꾸면 무엇이 효과였는지 알 수 없다
-- 바꾸기 전 EXPLAIN을 기준선으로 남기고, 바꾼 뒤 같은 바인딩 값으로 다시 본다. 스펙에는 `전 → 후`로 적는다
-- 여기서 측정은 EXPLAIN 비교까지다. 실제 실행 시간은 쿼리를 돌려 데이터를 읽어야 하므로 에이전트가 재지 않고 필요하면 사용자에게 요청한다
+- Change only one thing at a time (one of: the query text, the join order, the index). If you change several at once, you cannot tell which one had the effect
+- Keep the EXPLAIN from before the change as the baseline, and look again with the same bind values after the change. Write it in the spec as `before → after`
+- Measurement here goes only as far as comparing EXPLAIN. Real execution time requires running the query and reading data, so the agent does not measure it and asks the user if it is needed
 
-## 인덱스를 새로 제안할 때
+## When proposing a new index
 
-- `SHOW INDEX`로 기존 인덱스를 `Seq_in_index` 순서로 펼친다. 제안하려는 인덱스의 컬럼이 기존 복합 인덱스의 왼쪽 앞부분과 같으면 이미 덮인 것이다. 예: 기존 `(store_id, status, created_at)`가 있으면 `(store_id)`와 `(store_id, status)`는 추가하지 않는다. 대신 쿼리가 그 인덱스를 타도록 조건을 고친다
-- 컬럼은 같고 순서만 다른 인덱스는 중복이 아니다. 구동 조건의 등호 컬럼이 앞에 오는 쪽을 고른다
-- 인덱스는 하나 늘 때마다 그 테이블의 INSERT, UPDATE 비용이 는다. 쓰기가 잦은 테이블이면 이 비용을 "미확정 결정"의 선택지 설명에 적는다
-- 반대로 기존 인덱스끼리 왼쪽 앞부분이 겹쳐 하나가 불필요해 보여도 이번 작업에서 지우지 않는다. "범위 밖"에 한 줄로 남긴다
+- List the existing indexes from `SHOW INDEX` in `Seq_in_index` order. If the columns of the index you want to propose equal the leftmost prefix of an existing composite index, it is already covered. Example: if `(store_id, status, created_at)` exists, do not add `(store_id)` or `(store_id, status)`. Instead, fix the conditions so that the query uses that index
+- An index with the same columns in a different order is not a duplicate. Choose the one where the equality columns of the driving condition come first
+- Every added index raises the INSERT and UPDATE cost of that table. If the table is written to often, put this cost in the description of the options in "Open decisions"
+- In the other direction, even if existing indexes share a leftmost prefix and one looks unnecessary, do not drop it in this work. Leave one line in "Out of scope"
 
-## 스펙에 옮기는 것
+## What to carry into the spec
 
-- "쿼리와 인덱스" 표의 구동 인덱스: `SHOW INDEX`의 `Key_name`과 `Seq_in_index` 순서의 컬럼 목록
-- "EXPLAIN (설계)" 열: `type`, `key`, `rows`, `Extra` 요지와 쓴 바인딩 값. 고쳐서 다시 봤으면 `전 → 후`
-- SQL 코드블록 아래: 문장 점검 결과(`해당 없음` 또는 걸린 항목과 처리)
-- 신규 컬럼 DDL: 기존 테이블의 문자셋, collation, 코멘트 관례를 `SHOW CREATE TABLE`에서 따라 쓴다
+- The driving index in the "Queries and indexes" table: `Key_name` from `SHOW INDEX` and the column list in `Seq_in_index` order
+- The "EXPLAIN (design)" column: the gist of `type`, `key`, `rows` and `Extra`, and the bind values used. If you fixed it and looked again, `before → after`
+- Below the SQL code block: the result of the query text check (`N/A`, or the items caught and how they were handled)
+- DDL for new columns: follow the character set, collation and comment conventions of the existing table as shown in `SHOW CREATE TABLE`

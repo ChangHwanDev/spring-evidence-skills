@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// SKILL.md, 에이전트, 훅, README에서 사람이 읽는 docs/index.html 하나를 만든다.
+// docs/ko의 한국어판 스킬과 에이전트, 훅, README에서 사람이 읽는 docs/index.html 하나를 만든다.
 // 원본은 마크다운이고 HTML은 생성물이다. HTML을 직접 고치지 않는다.
 //   node scripts/build-site.js
 // 외부 라이브러리와 네트워크를 쓰지 않는다. 생성된 파일은 오프라인에서 열린다.
@@ -10,6 +10,9 @@ const { spawnSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
+const KO = 'docs/ko';
+// 한국어판 첫머리의 원본 안내 줄은 페이지에 싣지 않는다
+const readKo = (p) => read(`${KO}/${p}`).replace(/^> 한국어판:.*\n\n?/m, '');
 
 // ── 마크다운 (이 레포에서 쓰는 문법만) ─────────────────────────────────
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -20,8 +23,10 @@ function inline(s) {
   s = esc(s)
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, t, href) => {
-      const local = href.match(/^(skills|agents)\/([^/]+)/);
-      if (local) return `<a href="#${local[2].replace(/\.md$/, '')}">${t}</a>`;
+      const local = href.match(/^(?:docs\/ko\/)?(skills|agents)\/([^/]+)/);
+      if (local) return `<a href="#${local[2].replace(/(\.ko)?\.md$/, '')}">${t}</a>`;
+      // 이 페이지는 내려받아 여는 파일이라 레포 안 상대 경로는 열리지 않는다. 글자만 남긴다
+      if (!/^(https?:|#)/.test(href)) return t;
       return `<a href="${href}">${t}</a>`;
     });
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${esc(codes[i])}</code>`);
@@ -133,15 +138,15 @@ function steps(body) {
 }
 
 const SKILL_ORDER = ['spec-plan', 'spec-build', 'self-review', 'tx-boundary-audit', 'pr-draft', 'qa-evidence', 'fix-from-repro', 'explain-html'];
-const skills = SKILL_ORDER.filter((n) => fs.existsSync(path.join(ROOT, 'skills', n, 'SKILL.md'))).map((name) => {
-  const { meta, body } = frontmatter(read(`skills/${name}/SKILL.md`));
-  const refDir = path.join(ROOT, 'skills', name, 'references');
-  const refs = fs.existsSync(refDir) ? fs.readdirSync(refDir).filter((f) => f.endsWith('.md')).map((f) => ({ f, md: read(`skills/${name}/references/${f}`) })) : [];
+const skills = SKILL_ORDER.filter((n) => fs.existsSync(path.join(ROOT, KO, 'skills', n, 'SKILL.ko.md'))).map((name) => {
+  const { meta, body } = frontmatter(readKo(`skills/${name}/SKILL.ko.md`));
+  const refDir = path.join(ROOT, KO, 'skills', name, 'references');
+  const refs = fs.existsSync(refDir) ? fs.readdirSync(refDir).filter((f) => f.endsWith('.ko.md')).map((f) => ({ f: f.replace(/\.ko\.md$/, '.md'), md: readKo(`skills/${name}/references/${f}`) })) : [];
   return { name, meta, body, refs, kind: 'skill' };
 });
-const agents = fs.readdirSync(path.join(ROOT, 'agents')).filter((f) => f.endsWith('.md')).map((f) => {
-  const { meta, body } = frontmatter(read(`agents/${f}`));
-  return { name: meta.name || f.replace(/\.md$/, ''), meta, body, refs: [], kind: 'agent' };
+const agents = fs.readdirSync(path.join(ROOT, KO, 'agents')).filter((f) => f.endsWith('.ko.md')).map((f) => {
+  const { meta, body } = frontmatter(readKo(`agents/${f}`));
+  return { name: meta.name || f.replace(/\.ko\.md$/, ''), meta, body, refs: [], kind: 'agent' };
 });
 const readme = read('README.ko.md');
 
@@ -259,7 +264,7 @@ li.sub{margin-left:18px;list-style:circle}
 .muted{color:var(--muted);font-size:13px}
 </style></head><body><div class="wrap">
 <h1>spring-evidence-skills</h1>
-<p class="muted">이 페이지는 <code>scripts/build-site.js</code>가 마크다운 원본에서 만든 것이다. 원본: SKILL.md, agents/*.md, hooks/</p>
+<p class="muted">이 페이지는 <code>scripts/build-site.js</code>가 마크다운 원본에서 만든 것이다. 원본: docs/ko/(설치되는 영문판의 한국어판), hooks/</p>
 <nav><a href="#flow">흐름</a><a href="#delegate">맡기는 것과 검증</a><a href="#skills">스킬</a><a href="#agents">에이전트</a><a href="#hooks">훅</a></nav>
 <div class="intro">${markdown(intro)}</div>
 

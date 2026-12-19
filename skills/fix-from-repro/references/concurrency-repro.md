@@ -1,27 +1,27 @@
-# 동시성 재현 테스트
+# Concurrency repro tests
 
-## 락을 빼도 통과하는 테스트
+## A test that passes even without the lock
 
-재고 차감처럼 "읽고, 계산하고, 쓴다"는 로직을 스레드 두 개로 동시에 부르는 테스트가 있다. 실제 운영에서는 읽기와 쓰기 사이에 DB 왕복, 다른 서비스 호출이 끼어 수십 ms가 걸린다. 테스트에서는 같은 JVM, 로컬 DB라 그 틈이 거의 없다. 첫 스레드가 읽기부터 쓰기까지 끝낸 뒤에 둘째 스레드가 읽기를 시작하면 경합이 없고, 락이 없어도 결과가 맞는다.
+Take a test that calls "read, calculate, write" logic, such as a stock deduction, from two threads at once. In production, a DB round trip or a call to another service sits between the read and the write, and it takes tens of ms. In a test, everything runs in the same JVM with a local DB, so there is almost no gap. If the second thread starts reading after the first has finished everything from read to write, there is no race, and the result is right even without a lock.
 
-이 테스트는 GREEN이지만 아무것도 지키지 않는다. 그래서 동시성 버그의 재현 테스트는 두 가지를 갖춰야 한다.
+This test is GREEN but guards nothing. So a repro test for a concurrency bug needs two things.
 
-1. **출발을 맞춘다.** `CountDownLatch`로 모든 스레드가 준비된 뒤 한 번에 출발시킨다. `ExecutorService`에 넣기만 하면 차례로 돌 수 있다.
-2. **틈을 벌린다.** 읽기와 쓰기 사이에 지연을 넣어 운영의 간격을 흉내 낸다. 제품 코드에 테스트용 지연을 넣지 않고, 테스트에서 읽기 쪽 빈을 감싸거나(`@MockitoSpyBean` + `doAnswer`로 반환 전 대기. Spring Boot 3.3 이하는 `@SpyBean`) 테스트 전용 훅을 쓴다.
+1. **Align the start.** Use a `CountDownLatch` to release all threads at once after every one is ready. If you only submit them to an `ExecutorService`, they may run one after another.
+2. **Widen the gap.** Put a delay between the read and the write to imitate the interval in production. Do not put a test delay in product code. Wrap the bean on the read side in the test (`@MockitoSpyBean` + `doAnswer` to wait before returning; `@SpyBean` on Spring Boot 3.3 and earlier) or use a test-only hook.
 
-재현용 지연은 고정 sleep 금지 규칙의 예외다. 넣는 줄에 이유를 주석으로 단다. 예: `// 읽기와 쓰기 사이 간격을 벌려 경합을 만든다. 없으면 락 없이도 통과한다`
+A delay used for reproduction is an exception to the rule against fixed sleeps. Put the reason in a comment on the line that adds it. Example: `// Widens the gap between read and write to create the race. Without it the test passes even with no lock`
 
-결과 확인은 지연과 다르다. 모든 스레드가 끝났는지는 `executor.awaitTermination`이나 래치로, 비동기 후처리는 Awaitility 조건 대기로 확인한다. 결과 확인용 `Thread.sleep`은 쓰지 않는다.
+Checking results is different from the delay. Check that all threads have finished with `executor.awaitTermination` or a latch, and check asynchronous follow-up work with an Awaitility conditional wait. Do not use `Thread.sleep` to check results.
 
-## 락을 빼고 RED 확인 (선택)
+## Confirm RED with the lock removed (optional)
 
-락으로 고친 버그라면 SKILL.md 5단계의 되돌림 확인이 RED를 보여도, 그게 락 때문인지 같이 바뀐 다른 줄 때문인지 구분이 안 될 수 있다. 다음으로 확인한다.
+For a bug fixed with a lock, even when the revert check in step 5 of SKILL.md shows RED, you may not be able to tell whether the lock or another line changed with it is the reason. Check it as follows.
 
-1. 5단계를 끝내고 수정이 복원된 상태에서 시작한다.
-2. Redisson `RLock` 획득과 해제 부분만 주석 처리한다. 다른 수정은 그대로 둔다.
-3. 재현 테스트를 돌린다. 결과 파일로 RED인지 본다.
-4. 주석 처리를 되돌리고 `git diff`로 락 부분이 원래대로인지 확인한 뒤 다시 GREEN을 본다.
+1. Start after step 5 is finished and the fix is restored.
+2. Comment out only the Redisson `RLock` acquisition and release. Leave the rest of the fix as it is.
+3. Run the repro test. Check in the result file that it is RED.
+4. Undo the commenting out, confirm with `git diff` that the lock code is back as it was, then see GREEN again.
 
-3에서 통과하면 테스트가 경합을 만들지 못한 것이다. 위의 출발 맞추기와 틈 벌리기를 다시 보고 테스트를 고친다. 이 확인은 손으로 한 편집이라, 4의 diff 확인을 빼먹지 않는다.
+If it passes at 3, the test did not create the race. Go over aligning the start and widening the gap above again, and fix the test. This check is an edit made by hand, so do not skip the diff check in 4.
 
-보고의 "되돌림 확인" 줄에 "락 제외 시 RED 확인" 또는 "락 제외 확인 생략"을 덧붙인다.
+Append "RED confirmed with the lock removed" or "lock removal check skipped" to the "Revert check" line of the report.

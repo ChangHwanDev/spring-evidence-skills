@@ -1,54 +1,54 @@
-# 결정 인터뷰
+# Decision interview
 
-스펙에 조용히 가정된 분기를 사용자 결정으로 바꾸는 절차다. 목표는 **질문 수를 줄이면서 정책 판단은 빠짐없이 받는 것**이다. 질문이 많을수록 사용자는 지치고, 지친 사용자는 "아무거나"로 답한다.
+This procedure turns the branches silently assumed in the spec into user decisions. The goal is to **ask fewer questions while still getting every policy judgment**. The more questions there are, the more tired the user gets, and a tired user answers "whatever".
 
-## 1. 질문 전에 거르기
+## 1. Filter before asking
 
-"미확정 결정"과 크로스 체크에서 넘어온 항목을 하나씩 아래 순서로 거른다.
+Take the items in "Open decisions" and those carried over from the cross-check one by one, and filter them in the order below.
 
-| 항목 성격 | 처리 |
+| Nature of the item | Handling |
 |---|---|
-| 사실 (화면을 쓰는지, 데이터가 있는지, 기존 동작이 어떤지) | 묻지 않는다. 코드, 로그, 문서로 찾는다. 찾을 수 없을 때만 묻는다 |
-| "가정 점검"의 행 | `성립`은 묻지 않는다. `충돌`은 스펙을 고친다(고치는 방향이 정책이면 질문). `모름`은 먼저 찾고, 찾아도 안 풀리면서 답에 따라 설계가 갈릴 때만 질문으로 남긴다. 사실만 모르는 것이면 사용자에게 사실 확인을 요청한다 |
-| 요청에 없는 경로, 화면, 기존 버그 | 묻지 않는다. "범위 밖"이나 "리스크와 주의"에 한 줄로 적는다 |
-| 추천이 분명하고 되돌리기 쉬운 결정 (범위에서 빼기, 기존 패턴 따르기) | 묻지 않고 추천안으로 정한다. 결정 기록에 `기본값`으로 표시하고 보고에 나열한다 |
-| 사용자의 정책 판단이 결과를 가르는 것 | **질문으로 남긴다** |
+| A fact (whether a screen is used, whether data exists, how existing behavior works) | Do not ask. Find it in the code, logs and documents. Ask only when it cannot be found |
+| A row in "Assumption check" | Do not ask about `HOLDS`. For `CONFLICTS`, fix the spec (if the direction of the fix is a policy matter, ask). For `UNKNOWN`, look for the answer first, and keep it as a question only when looking does not settle it and the design changes depending on the answer. If only a fact is unknown, ask the user to check the fact |
+| A path, screen or existing bug that is not in the request | Do not ask. Write one line in "Out of scope" or "Risks and cautions" |
+| A decision with a clear recommendation that is easy to reverse (leaving something out of scope, following an existing pattern) | Do not ask, and go with the recommendation. Mark it `default` in the Decision log and list it in the report |
+| Something where the user's policy judgment decides the outcome | **Keep it as a question** |
 
-범위를 넓히는 쪽은 기본값이 될 수 없다.
+The option that widens scope can never be the default.
 
-사용자가 직접 말한 값(기간, 상한, 기본값)은 그대로 쓴다. 다른 값이 낫다고 보면 이유와 대가를 한 줄로 적어 선택지로만 남긴다.
+Use values the user stated directly (periods, limits, defaults) as they are. If you think another value is better, write the reason and the cost in one line and leave it only as an option.
 
-## 2. 라운드 진행
+## 2. Running the rounds
 
-- 앞선 결정에 따라 질문이 바뀌는 것은 뒤 라운드로 미룬다. 지금 답할 수 있는 것만 한 라운드에 묻는다
-- 한 라운드는 최대 4개. `AskUserQuestion`으로 묻고, 각 질문의 첫 선택지에 추천안을 두고 `(추천)`과 이유 한 줄을 붙인다
-- 질문은 결과가 어떻게 갈리는지를 담는다. "A로 하면 기존 데이터는 그대로, B로 하면 마이그레이션이 필요" 같은 식이다
-- 답이 새 분기를 만들면 다음 라운드에 넣는다
+- Put off questions that change with an earlier decision to a later round. Ask in one round only what can be answered now
+- At most 4 questions per round. Ask with `AskUserQuestion`, put the recommendation as the first option of each question, and attach `(recommended)` and a one-line reason
+- A question must say how the outcomes differ. For example, "with A the existing data stays as it is, with B a migration is needed"
+- If an answer creates a new branch, put it in the next round
 
-## 3. 마지막 라운드: 범위 되묻기
+## 3. Last round: asking about scope again
 
-요청에 없는데 스펙에 들어온 항목이 하나라도 있으면, 마지막 라운드에서 반드시 한 표로 보여 주고 뺄지 묻는다. 그런 항목이 없으면 이 라운드는 하지 않는다.
+If even one item got into the spec without being in the request, you must show such items in one table in the last round and ask whether to remove them. If there are none, do not hold this round.
 
-| 항목 | 들어온 경로 | 요청과의 관계 |
+| Item | How it got in | Relation to the request |
 |---|---|---|
-| 목록 API에 정렬 파라미터 추가 | 크로스 체크 지적 | 요청은 필터만 말함 |
-| 기존 데이터 정리 배치 | 내 제안 | 요청은 신규 건만 말함 |
+| Add a sort parameter to the list API | Cross-check finding | The request mentions only a filter |
+| Batch to clean up existing data | My suggestion | The request mentions only new records |
 
-"들어온 경로"는 리뷰 지적, 내 제안, 인터뷰에서 넓어진 결정 중 하나다. 사용자가 범위를 직접 쳐낼 수 있는 유일한 지점이라 가치가 크다.
+"How it got in" is one of: a review finding, my suggestion, a decision that widened during the interview. This is valuable because it is the only point where the user can cut the scope directly.
 
-## 4. 기록
+## 4. Recording
 
-결정마다 스펙 본문의 해당 섹션을 고치고, "결정 기록" 표에 한 행을 남긴다.
+For each decision, fix the relevant section of the spec body and leave one row in the "Decision log" table.
 
-| # | 질문 | 결정 | 기각한 선택지와 이유 | 구분 | 반영 위치 |
+| # | Question | Decision | Rejected options and reasons | Source | Applied in |
 |---|---|---|---|---|---|
 
-- "구분" 열에 `사용자`, `기본값`, `구현자 판단` 중 하나를 적는다. 사용자가 묶어서 "응"이라고 한 것을 개별 사용자 결정으로 쓰지 않는다
-- 사용자의 질문("~아닐까?")은 결정이 아니다. 질문으로 남긴다
-- 번호 칸에는 "미확정 결정"에서 쓰던 D번호를 그대로 적는다. 거르는 단계에서 기본값으로 정한 것과 인터뷰 중에 새로 생긴 결정은 이어지는 번호를 받는다. 번호를 다시 쓰지 않는다
-- 결정된 항목은 "미확정 결정"에서 지운다. 질문의 출처가 "가정 점검"의 `모름`이었으면 그 행의 판정을 `성립`으로, 근거를 결정 번호(D번호)로 바꾼다
+- In the "Source" column, write one of `user`, `default`, `implementer's call`. Do not record something the user approved in bulk with a "yes" as individual user decisions
+- A question from the user ("couldn't it be ~?") is not a decision. Keep it as a question
+- In the number cell, write the D number used in "Open decisions" unchanged. Items set by default during filtering and decisions that newly come up during the interview get the next numbers in sequence. Do not reuse numbers
+- Delete decided items from "Open decisions". If the question came from an `UNKNOWN` in "Assumption check", change that row's verdict to `HOLDS` and its basis to the decision number (D number)
 
-## 끝내는 조건
+## When to stop
 
-- 남은 질문이 없다
-- 또는 사용자가 충분하다고 한다. 그러면 즉시 멈추고 남은 항목을 스펙의 "후속 작업" 섹션으로 옮긴다
+- There are no questions left
+- Or the user says it is enough. Then stop at once and move the remaining items to the "Follow-ups" section of the spec

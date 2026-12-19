@@ -1,197 +1,199 @@
 ---
 name: self-review
-description: PR을 올리기 전에 지금 브랜치의 변경(커밋, 작업 트리, 새 파일)을 리뷰한다. 변경 종류에 맞는 리뷰어만 골라 병렬로 돌리고, 남아 있는 테스트와 EXPLAIN 결과가 지금 코드의 근거인지 먼저 가린 뒤, 지적을 리뷰어별로 합쳐 레포 밖 보고 파일로 남긴다. /spec-build 뒤, /fix-from-repro 뒤, 손으로 고친 뒤 어디서든 쓴다. 코드는 고치지 않는다.
-argument-hint: "[기준 브랜치]"
+description: Reviews the changes on the current branch (commits, working tree, new files) before a PR is opened. Picks only the reviewers that fit the kind of change and runs them in parallel, first sorts out whether the existing test and EXPLAIN results are evidence for the current code, then merges the findings by reviewer into a report file outside the repo. Use it anywhere, after /spec-build, after /fix-from-repro, or after a manual edit. Does not fix code.
+argument-hint: "[base branch]"
 disable-model-invocation: true
 ---
 
 # Self Review
 
-변경이 어떻게 만들어졌든 PR 전에 한 번 거치는 리뷰다. 리뷰어를 늘리는 대신 이 레포에 있는 리뷰어 중 변경에 맞는 것만 부르고, 나머지 관점은 이미 있는 기계 검사에 맡긴다. 리뷰 결과보다 먼저 "지금 손에 있는 테스트 결과가 지금 코드의 것인가"를 가린다. 오래된 통과 기록 위에서 한 리뷰는 안심만 준다.
+A review every change goes through once before a PR, however the change was made. Instead of adding reviewers, it calls only those reviewers in this repo that fit the change and leaves the other angles to the machine checks that already exist. Before any review result, it sorts out "do the test results at hand belong to the current code?" A review on top of an old pass record gives only false comfort.
 
-이 스킬은 판정과 보고만 한다. 고치는 일은 사용자가 따로 요청하거나, 부른 스킬(`/spec-build` 5단계)이 맡는다.
+This skill only judges and reports. Fixing is done when the user asks for it separately, or by the skill that called this one (`/spec-build` step 5).
 
-**스크립트.** 기계로 가리는 판정은 이 스킬 폴더의 `scripts/`에 있다. `{스킬 폴더}`는 이 SKILL.md가 있는 디렉터리의 절대 경로다: `${CLAUDE_SKILL_DIR}`. 이 값이 경로로 바뀌어 보이지 않으면(`/spec-build`가 이 문서를 파일로 읽은 경우) 읽은 SKILL.md의 디렉터리를 쓴다. 소스를 읽지 말고 `bash {스크립트} --help`로 쓰는 법만 본 뒤 그대로 돌린다. 종료 코드 2는 "입력을 쓸 수 없음"이고 통과가 아니다.
+**Scripts.** The verdicts made by machine are in `scripts/` of this skill folder. `{skill folder}` is the absolute path of the directory that holds this SKILL.md: `${CLAUDE_SKILL_DIR}`. If that value does not show up as a path (when `/spec-build` read this document as a file), use the directory of the SKILL.md you read. Do not read the source. Look only at the usage with `bash {script} --help`, then run it as is. Exit code 2 means "the input cannot be used". It is not a pass.
 
-## 사용법
+**Output language.** Write everything the user reads (reports, documents, questions) in the language the user writes in. If the invocation has no text, follow the language of the spec, the issue or the recent commit messages. Translate the headings, labels and verdict words (`HOLDS`, `CONFIRMED`, `N/A` and so on) of the templates below into that language too. Keep `STALE` and `PARTIAL` as they are. When handing work to a subagent, tell it this language. WORK-SPEC headings are the exception: they follow the heading table in `spec-plan/references/workspec-template.md`. Code, comments and test names follow the repo's existing conventions. If a document made by another skill is in another language, match the headings and marks named here by meaning.
+
+## Usage
 
 ```
-/self-review            # 기준 브랜치 자동
-/self-review develop    # 기준 브랜치 지정
+/self-review            # base branch chosen automatically
+/self-review develop    # base branch given
 ```
 
-## 1. 범위
+## 1. Scope
 
-### 기준 브랜치 정하기
+### Choosing the base branch
 
-다른 스킬도 이 규칙을 그대로 쓴다. 원격이 있으면 `{기준}`은 언제나 `origin/main` 같은 원격 추적 이름이다. 오래된 로컬 브랜치를 기준으로 잡으면 남이 머지한 변경까지 diff에 섞인다. 원격이 없는 레포만 예외로 로컬 브랜치 이름을 쓴다(아래 "원격이 없을 때").
+Other skills use these rules as they are. If there is a remote, `{base}` is always a remote-tracking name such as `origin/main`. With an old local branch as the base, changes merged by others get mixed into the diff. Only a repo with no remote is an exception and uses the local branch name (see "When there is no remote" below).
 
-1. `git fetch origin`. 원격은 있는데 fetch가 실패하면(네트워크, 인증) 멈추지 않는다. 이미 받아 둔 원격 추적 브랜치로 2~4를 이어 가고, 보고 첫 줄에 "fetch 안 됨: {이유}. 기준은 마지막으로 받은 {기준}"이라고 적는다. 기준이 오래됐으면 남이 머지한 변경이 diff에 섞일 수 있어서다
-2. 인자가 있으면 그것. 원격이 있을 때 `origin/`이 없으면 앞에 붙인다(`develop` → `origin/develop`)
-3. 없으면 `git symbolic-ref --short refs/remotes/origin/HEAD` (`origin/xxx`를 돌려준다. 실패하면 다음으로)
-4. `origin/main`이 있으면 그것, 없으면 `origin/master`
-5. 다 없으면 묻는다
+1. `git fetch origin`. If there is a remote but the fetch fails (network, authentication), do not stop. Continue with 2 to 4 on the remote-tracking branches already fetched, and write "fetch failed: {reason}. The base is {base} as last fetched" on the first line of the report. This is because an old base can mix changes merged by others into the diff
+2. If there is an argument, use it. When there is a remote and the argument has no `origin/`, put it in front (`develop` → `origin/develop`)
+3. If not, `git symbolic-ref --short refs/remotes/origin/HEAD` (returns `origin/xxx`. If it fails, go on to the next)
+4. `origin/main` if it exists, otherwise `origin/master`
+5. If none exists, ask
 
-**원격이 없을 때** (`git remote`가 비었다). 원격 추적 브랜치가 없어 1~4가 모두 실패한다.
+**When there is no remote** (`git remote` is empty). There are no remote-tracking branches, so 1 to 4 all fail.
 
-- 인자가 있으면 `origin/`을 붙이지 않고 로컬 브랜치 이름 그대로 쓴다
-- 인자가 없으면 로컬 `main`, 없으면 `master`. 둘 다 없으면 묻는다
-- 현재 브랜치가 그 기준 자신이면 diff가 비므로 멈추고 알린다
-- 보고 첫 줄에 "원격 없음. 기준은 로컬 {브랜치}"라고 적는다
+- If there is an argument, use it as the local branch name without adding `origin/`
+- If there is no argument, use local `main`, otherwise `master`. If neither exists, ask
+- If the current branch is the base itself, the diff is empty, so stop and say so
+- Write "No remote. The base is local {branch}" on the first line of the report
 
-### 범위
+### Scope
 
-merge-base부터 커밋된 것, 커밋되지 않은 것, 새 파일 전부다.
+Everything since the merge-base: what is committed, what is not committed, and new files.
 
 ```bash
-git diff --stat "$(git merge-base {기준} HEAD)"
-{ git diff --name-only "$(git merge-base {기준} HEAD)"; git ls-files --others --exclude-standard; } | sort -u
+git diff --stat "$(git merge-base {base} HEAD)"
+{ git diff --name-only "$(git merge-base {base} HEAD)"; git ls-files --others --exclude-standard; } | sort -u
 ```
 
-두 번째 명령의 출력이 변경 파일 목록이다. 셸 변수는 다음 명령으로 이어지지 않으므로 값을 변수에 담아 두지 않는다.
+The output of the second command is the list of changed files. Shell variables do not carry over to the next command, so do not keep values in variables.
 
-- 변경이 없으면 "리뷰할 변경 없음"으로 끝낸다
-- 현재 브랜치가 기준과 같은 브랜치(예: `main`에서 `origin/main` 기준)면 아직 push하지 않은 커밋과 작업 트리만 범위에 든다. 그 사실을 보고 첫 줄에 적는다
-- 레포가 여럿인 작업이면 레포마다 따로 돌리고 보고 파일도 따로 만든다
+- If there are no changes, finish with "no changes to review"
+- If the current branch is the same branch as the base (e.g. on `main` with base `origin/main`), only commits not yet pushed and the working tree are in scope. Write that fact on the first line of the report
+- If the work spans several repos, run it separately for each repo and make a separate report file for each
 
-**스펙 찾기.** WORK-SPEC은 언제나 구현 레포 루트(`git rev-parse --show-toplevel`)에 있다. 이 대화에서 쓰던 것이 있으면 그것, 없으면 루트의 `WORK-SPEC*.md`. 여럿이면 브랜치 이름의 이슈 키로 고르고, 못 고르면 묻는다. 없으면 스펙이 없는 작업이다.
+**Finding the spec.** The WORK-SPEC is always at the root of the repo being implemented (`git rev-parse --show-toplevel`). If one was in use in this conversation, use it. Otherwise use `WORK-SPEC*.md` at the root. If there are several, choose by the issue key in the branch name, and ask if you cannot choose. If there is none, this is work without a spec.
 
-## 2. 증거 점검 (리뷰 전)
+## 2. Evidence check (before the review)
 
-리뷰어를 띄우기 전에, 이 변경에 대해 이미 있는 실행 결과를 모아 지금 코드의 근거인지 가린다. 어느 세션, 어느 스킬이 만든 기록인지는 따지지 않는다. 표시(유효, STALE, PARTIAL, 시각 모름)와 판정 규칙은 `../pr-draft/references/evidence-by-change.md` 한 곳을 따른다.
+Before starting reviewers, collect the run results that already exist for this change and sort out whether they are evidence for the current code. It does not matter which session or which skill made the record. For the marks (VALID, STALE, PARTIAL, TIME UNKNOWN) and the rules for judging, follow `../pr-draft/references/evidence-by-change.md` and nothing else.
 
-| 찾는 것 | 어디서 |
+| What to find | Where |
 |---|---|
-| 테스트 결과 | 변경된 모듈의 `build/test-results/**/TEST-*.xml`, `target/surefire-reports/TEST-*.xml`, `target/failsafe-reports/TEST-*.xml` |
-| EXPLAIN 결과 | WORK-SPEC "쿼리와 인덱스" 표의 "EXPLAIN (구현 후)" 열, 대화에서 돌린 EXPLAIN |
-| 그 밖의 실행 | 대화에서 돌린 정적 검사, API 호출 결과, `fix-from-repro` 보고 |
+| Test results | `build/test-results/**/TEST-*.xml`, `target/surefire-reports/TEST-*.xml`, `target/failsafe-reports/TEST-*.xml` of the changed modules |
+| EXPLAIN results | The "EXPLAIN (after build)" column of the "Queries and indexes" table in the WORK-SPEC, and EXPLAIN runs in the conversation |
+| Other runs | Static analysis and API call results from the conversation, and the `fix-from-repro` report |
 
-테스트 결과의 STALE은 결과 파일마다 파일 시각으로 가린다. 모듈에 오래된 XML이 남아 있어도 새로 돈 결과까지 STALE로 치지 않는다.
+STALE for test results is decided per result file by file time. Old XML left in a module does not make newly run results STALE too.
 
 ```bash
-bash "{스킬 폴더}/scripts/evidence-freshness.sh" {기준}
+bash "{skill folder}/scripts/evidence-freshness.sh" {base}
 ```
 
-결과 파일마다 `유효 후보`나 `STALE`이 한 줄씩 나오고, `src/` 아래가 바뀌었는데 결과 파일이 하나도 없는 모듈은 `결과 없음`으로 나온다. 종료 코드 1은 STALE이나 결과 없음이 있다는 뜻이고, 2는 결과 파일이 하나도 없다는 뜻이다. 스크립트가 보는 것은 시각과 결과 파일의 유무뿐이다. 문서 파일(`req.md`, README 같은 `.md`)의 변경은 근거를 낡게 하지 않으므로 세지 않는다.
+Each result file prints one line with `유효 후보` (candidate valid) or `STALE`, and a module where something under `src/` changed but no result file exists prints `결과 없음` (no results). Exit code 1 means there is a STALE or `결과 없음` entry, and 2 means there is no result file at all. The script looks only at times and at whether result files exist. A change to a document file (`.md` such as `req.md` or README) does not make evidence stale, so it is not counted.
 
-- `유효 후보`를 유효로 올리려면 합계를 그 결과 파일에서 읽고, 다뤄야 할 모듈이 다 돌았는지 본다(PARTIAL 규칙)
-- `결과 없음` 모듈은 안 돌린 것이다. 보고의 "근거로 치지 않은 실행"에 `{모듈} 테스트`, 표시 `안 돌림`으로 적는다
-- 스크립트는 결과 파일을 같은 모듈의 변경하고만 비교한다. 그 모듈이 의존하는 다른 모듈이 결과 뒤에 바뀌었으면 `유효 후보`로 나와도 STALE로 내린다
+- To raise `유효 후보` to VALID, read the totals from that result file and check that every module that had to be covered was run (the PARTIAL rule)
+- A `결과 없음` module was not run. Write it under "Runs not counted as evidence" in the report as `{module} tests` with the mark `NOT RUN`
+- The script compares a result file only with changes in the same module. If another module that this module depends on changed after the result, lower it to STALE even if it printed `유효 후보`
 
-유효만 근거로 센다. STALE, PARTIAL, 시각 모름은 보고의 "근거로 치지 않은 실행"에 출처, 이유와 함께 적고, 리뷰어에게도 근거로 넘기지 않는다. 다시 돌리지는 않는다. 다시 돌릴지는 사용자나 부른 스킬이 정한다.
+Count only VALID as evidence. Write STALE, PARTIAL and TIME UNKNOWN under "Runs not counted as evidence" in the report with the source and the reason, and do not pass them to reviewers as evidence either. Do not rerun them. Whether to rerun is decided by the user or the calling skill.
 
-## 3. 리뷰어 고르기
+## 3. Choosing reviewers
 
-| 리뷰어 | 언제 | 넘기는 것 |
+| Reviewer | When | What to pass |
 |---|---|---|
-| `design-critic` 에이전트 | 항상 | "구현 뒤 모드"라고 밝힌다(대상은 스펙이 아니라 diff다). `{기준}`, 변경 파일 목록, 스펙이 있으면 설계 의도를 읽는 용도로 스펙 경로 |
-| `spec-reviewer` 에이전트 | 이 작업의 WORK-SPEC이 있을 때 | 스펙 경로, `{기준}` |
-| `tx-boundary-audit` 스킬 | 변경 파일에 `@Transactional`이 있거나, 변경된 클래스를 `@Transactional` 클래스가 쓸 때 | `{기준}`. 범용 에이전트를 띄워 그 안에서 스킬을 실행하게 한다 |
+| `design-critic` agent | Always | State that it is "after-implementation mode" (the target is the diff, not the spec). `{base}`, the list of changed files, and, if there is a spec, the spec path for reading the design intent |
+| `spec-reviewer` agent | When there is a WORK-SPEC for this work | Spec path, `{base}` |
+| `tx-boundary-audit` skill | When a changed file has `@Transactional`, or a `@Transactional` class uses a changed class | `{base}`. Start a general-purpose agent and have it run the skill inside |
 
-`tx-boundary-audit` 조건은 기계로 가린다.
+The condition for `tx-boundary-audit` is decided by machine.
 
 ```bash
-bash "{스킬 폴더}/scripts/tx-related.sh" {기준}
+bash "{skill folder}/scripts/tx-related.sh" {base}
 ```
 
-"직접"은 변경 파일에 `@Transactional`이 있는 경우, "간접"은 변경된 클래스를 `@Transactional` 클래스가 쓰는 경우다. 테스트 소스(`src/test` 등)는 양쪽에서 보지 않는다. 테스트 클래스의 `@Transactional`은 롤백용이다. 종료 코드 1이면 둘 다 빈 것이다. 부르지 않고 보고에 "트랜잭션 관련 변경 없음"으로 적는다.
+`직접` (direct) means a changed file has `@Transactional`, and `간접` (indirect) means a `@Transactional` class uses a changed class. Test sources (`src/test` and the like) are left out on both sides. `@Transactional` on a test class is for rollback. Exit code 1 means both are empty. Do not call the skill, and write "no transaction-related changes" in the report.
 
-고른 리뷰어는 **한 메시지에서 병렬로** 띄운다. 각 리뷰어에게 2단계에서 유효로 판정한 실행 결과만 근거로 넘긴다.
+Start the chosen reviewers **in parallel in one message**. Pass each reviewer, as evidence, only the run results judged VALID in step 2.
 
-**따로 리뷰어를 두지 않는 관점.** 범용 성능, 보안, 테스트, 컨벤션 리뷰어는 만들지 않는다. 이미 있는 장치를 쓰고, 돌렸는지만 보고에 적는다.
+**Angles without a separate reviewer.** Do not create general performance, security, test or convention reviewers. Use what already exists, and write in the report only whether it was run.
 
-| 관점 | 쓰는 것 |
+| Angle | What to use |
 |---|---|
-| 쿼리 성능 | `../spec-plan/references/db-schema.md`의 쿼리 문장 점검과 EXPLAIN |
-| 테스트 | `../spec-build/SKILL.md` 4-4의 슬라이스 테스트와 `jsonPath` 단언 확인, 같은 문서 3단계의 결과 파일 판정 |
-| 컨벤션, 형식 | 프로젝트의 정적 검사(Checkstyle, Spotless, PMD, ktlint). 정적 검사가 못 보는 프로젝트 관례는 `design-critic`의 일관성 각도가 본다 |
-| 보안 | Claude Code 내장 `/security-review`. 필요하면 사용자에게 돌리라고 안내한다 |
+| Query performance | Query text check and EXPLAIN in `../spec-plan/references/db-schema.md` |
+| Tests | Slice tests and the `jsonPath` assertion check in `../spec-build/SKILL.md` 4-4, and judging by result files in step 3 of the same document |
+| Conventions, formatting | The project's static analysis (Checkstyle, Spotless, PMD, ktlint). Project conventions that static analysis cannot see are covered by the consistency angle of `design-critic` |
+| Security | Claude Code's built-in `/security-review`. If it is needed, tell the user to run it |
 
-## 4. 합치기
+## 4. Merging
 
-- **리뷰어별로 묶는다.** 리뷰어 사이에서 순위를 다시 매기지 않는다. 판정 체계가 서로 달라(이탈과 누락, 무너지는 지점, 확인과 의심) 한 줄로 세우면 근거가 섞인다
-- **같은 위치는 합친다.** 두 리뷰어가 같은 파일:라인을 지적했으면 한 항목으로 두고 출처를 둘 다 적는다
-- **두 리뷰어가 따로 짚은 것을 맨 앞에 둔다.** 서로 다른 축에서 같은 지점을 찾았다는 것이 가장 강한 신호다
-- **리뷰어 규칙을 그대로 적용한다.** 실패 시나리오("이대로 머지되면 무엇이 어긋나는가", "누가 무엇을 잃는가")를 한 문장으로 쓰지 못한 지적은 빼고, 뺀 수만 센다. 철회한 지적은 철회로 둔다
-- 리뷰어가 낸 "미확인", "미확인 가정", `의심`은 지적이 아니라 "확인하지 못한 것"으로 모은다
+- **Group by reviewer.** Do not rank again across reviewers. Their verdict systems differ (Deviation and Missing, Where it breaks, CONFIRMED and SUSPECTED), so putting them in one line mixes up the evidence
+- **Merge the same location.** If two reviewers pointed at the same file:line, keep one item and write both sources
+- **Put what two reviewers found separately at the very front.** Finding the same spot along different axes is the strongest signal
+- **Apply the reviewers' own rules as they are.** Drop findings whose failure scenario ("What goes wrong if this is merged as is", "Who loses what") could not be written in one sentence, and count only how many were dropped. Keep withdrawn findings as withdrawn
+- "Unverified", "Unverified assumptions" and `SUSPECTED` from reviewers are not findings. Collect them under "Could not verify"
 
-**반드시 고칠 것**으로 올리는 기준:
+What goes up as **Must fix**:
 
-| 리뷰어 | 반드시 고칠 것 | 사람이 정할 것 |
+| Reviewer | Must fix | For a person to decide |
 |---|---|---|
-| `spec-reviewer` | 이탈, 누락, 범위 밖 중 요청 안 한 동작과 투기적 일반화 | 스펙 결함 |
-| `design-critic` | "무너지는 지점" 표의 항목 | 되돌릴 수 없는 결정에 걸린 항목 |
-| `tx-boundary-audit` | `확인` | 없음 (`의심`은 확인하지 못한 것) |
+| `spec-reviewer` | Deviation, Missing, and, within Out of scope, Unrequested behavior and Speculative generality | Spec defect |
+| `design-critic` | Items in the "Where it breaks" table | Items that hang on a decision that cannot be undone |
+| `tx-boundary-audit` | `CONFIRMED` | None (`SUSPECTED` goes under Could not verify) |
 
-범위 밖의 가능하게 하는 작업은 언급만 하고 고칠 것에 넣지 않는다.
+Enabling work within Out of scope is only mentioned. Do not put it in what to fix.
 
-## 5. 보고
+## 5. Report
 
-보고 파일은 레포 밖에 쓴다. 레포에 두면 다음 커밋에 섞인다.
+Write the report file outside the repo. If it is in the repo, it gets mixed into the next commit.
 
 ```bash
 D="${SELF_REVIEW_DIR:-$HOME/self-review}"; mkdir -p "$D"
 echo "$D/$(basename "$(git rev-parse --show-toplevel)")-$(git branch --show-current | tr '/' '-').md"
 ```
 
-출력된 경로가 보고 파일이다. 같은 이름의 파일이 있으면 덮어쓴다. 이전 회차와 비교가 필요하면 사용자가 복사해 둔다.
+The printed path is the report file. If a file with the same name exists, overwrite it. If a comparison with the previous round is needed, the user keeps a copy.
 
 ```markdown
-# 셀프 리뷰: {레포} {브랜치}
+# Self-review: {repo} {branch}
 
-- 기준: {기준} ({merge-base 짧은 SHA}), 변경 파일 {N}개, 리뷰 시각 {YYYY-MM-DD HH:MM}
-- 스펙: {경로 / 없음}
-- 리뷰어: design-critic / spec-reviewer ({부름 / 스펙 없음}) / tx-boundary-audit ({부름 / 트랜잭션 관련 변경 없음})
+- Base: {base} ({merge-base short SHA}), {N} changed files, reviewed at {YYYY-MM-DD HH:MM}
+- Spec: {path / none}
+- Reviewers: design-critic / spec-reviewer ({called / no spec}) / tx-boundary-audit ({called / no transaction-related changes})
 
-## 근거로 치지 않은 실행
-| 실행 | 표시 | 이유 |
+## Runs not counted as evidence
+| Run | Mark | Reason |
 |---|---|---|
 
-## 반드시 고칠 것
-| # | 출처 | 파일:라인 | 무엇 | 안 고치면 |
+## Must fix
+| # | Source | file:line | What | If not fixed |
 |---|---|---|---|---|
-{두 리뷰어가 따로 짚은 것 먼저}
+{what two reviewers found separately comes first}
 
-## 사람이 정할 것
-{스펙 결함, 되돌리기 어려운 결정. 항목과 선택지}
+## For a person to decide
+{spec defects, decisions that are hard to undo. Items and options}
 
-## 리뷰어별 결과
+## Results by reviewer
 ### design-critic
-{원 보고의 표와 상세. 철회한 지적 포함}
+{tables and details of the original report, including withdrawn findings}
 ### spec-reviewer
 ### tx-boundary-audit
 
-## 확인하지 못한 것
-{리뷰어별 미확인, 의심. 무엇을 보면 판정되는지}
+## Could not verify
+{unverified and SUSPECTED items by reviewer, and what to look at to settle each}
 
-## 돌리지 않은 관점
-{쿼리 성능, 보안, 정적 검사 중 이번에 돌리지 않은 것과 돌리는 방법}
+## Angles not run
+{which of query performance, security and static analysis were not run this time, and how to run them}
 ```
 
-터미널에는 짧게 쓴다.
+Keep the terminal output short.
 
 ```
-셀프 리뷰: {보고 파일 경로}
-- design-critic {N}건 / spec-reviewer {N}건 (스펙 결함 {N}) / tx-boundary-audit 확인 {N} 의심 {N}
-- 반드시 고칠 것: {파일:라인 — 한 줄} ...
-- 확인하지 못한 것: {N}건 ({가장 중요한 하나})
-- 근거로 치지 않은 실행: 없음 / {실행 — STALE, PARTIAL, 시각 모름}
+Self-review: {report file path}
+- design-critic {N} / spec-reviewer {N} (spec defects {N}) / tx-boundary-audit CONFIRMED {N} SUSPECTED {N}
+- Must fix: {file:line, one line} ...
+- Could not verify: {N} ({the most important one})
+- Runs not counted as evidence: none / {run: STALE, PARTIAL, TIME UNKNOWN}
 ```
 
-## 하지 않는 것
+## What this does not do
 
-- 코드, 테스트, 스펙 수정. 고칠 것을 찾아도 고치지 않는다
-- 커밋, 스테이징, push
-- 테스트나 EXPLAIN을 다시 돌려 STALE을 지우기. 다시 돌릴지는 부른 쪽이 정한다
-- 리뷰어가 없는 관점을 위해 범용 리뷰어를 즉석에서 만들기
-- 리뷰어 사이의 순위 다시 매기기, 실패 시나리오 없는 지적 살리기
-- 레포 안에 보고 파일 쓰기
+- Edit code, tests or the spec. Even when it finds something to fix, it does not fix it
+- Commit, stage or push
+- Rerun tests or EXPLAIN to clear a STALE. Whether to rerun is decided by the caller
+- Make up a general-purpose reviewer on the spot for an angle that has no reviewer
+- Rank again across reviewers, or bring back findings without a failure scenario
+- Write the report file inside the repo
 
-## 왜 이렇게 했나
+## Why it works this way
 
-- 리뷰어를 셋으로 둔 이유: 성능, 보안, 컨벤션 같은 범용 관점은 Claude Code 내장 `/code-review`, `/security-review`와 겹친다. 이 레포가 더할 수 있는 것은 스펙 대조, 적대적 설계 리뷰, 트랜잭션 경계처럼 그 도구들이 보지 않는 축이다
-- 리뷰어를 변경 종류로 고르는 이유: 트랜잭션이 없는 변경에 트랜잭션 감사를 돌리면 "해당 없음"으로 채운 표가 진짜 지적을 가린다
-- 증거 점검을 리뷰 앞에 둔 이유: 리뷰어가 "테스트 통과"를 전제로 판단하는데, 그 통과가 마지막 수정 전 것이면 판단 전체가 틀린 전제 위에 선다
-- 리뷰어 사이에서 순위를 다시 매기지 않는 이유: 판정 체계가 다른 결과를 한 줄로 세우면 각 리뷰어가 붙인 근거의 무게가 사라진다. 대신 두 리뷰어가 따로 찾은 지점만 앞으로 올린다
-- `/spec-build`는 이 문서를 읽어 5단계로 쓴다. `disable-model-invocation`을 켜 두어 모델이 스스로 부르지 않으므로, 스킬 도구 대신 파일을 읽어 같은 절차를 따른다
-- STALE과 PARTIAL 규칙은 `../pr-draft/references/evidence-by-change.md` 한 곳에 두었다. 같은 근거를 스킬마다 다르게 판정하지 않게 하려는 것이다
+- Why there are three reviewers: general angles such as performance, security and conventions overlap with Claude Code's built-in `/code-review` and `/security-review`. What this repo can add are the axes those tools do not look at: comparison with the spec, adversarial design review, and transaction boundaries
+- Why reviewers are chosen by the kind of change: running a transaction audit on a change without transactions gives a table full of "N/A" that hides the real findings
+- Why the evidence check comes before the review: reviewers judge on the premise that "tests pass". If that pass is from before the last edit, the whole judgment stands on a false premise
+- Why findings are not ranked again across reviewers: putting results from different verdict systems in one line loses the weight of the evidence each reviewer attached. Instead, only the spots two reviewers found separately are moved to the front
+- `/spec-build` reads this document and uses it as its step 5. `disable-model-invocation` is on, so the model does not call this skill by itself. `/spec-build` therefore reads the file instead of using the Skill tool and follows the same procedure
+- The STALE and PARTIAL rules are kept in one place, `../pr-draft/references/evidence-by-change.md`, so that the same evidence is not judged differently by each skill

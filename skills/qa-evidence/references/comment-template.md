@@ -1,23 +1,23 @@
-# QA 댓글 형식
+# QA comment format
 
 ```
-QA 진행한 내용 공유드립니다.
+Sharing the QA that was done.
 
-QA 체크리스트
-✅ 주문을 취소하면 재고가 원래대로 돌아간다
-✅ 이미 출고된 주문은 취소가 막힌다
+QA checklist
+✅ Cancelling an order puts the stock back to what it was
+✅ Cancelling an order that has already shipped is blocked
 ```
 
-구성은 인사 한 줄, "QA 체크리스트" 제목, ✅ 항목 목록이다. 항목은 동작 문장 하나로 끝내고 근거를 붙이지 않는다.
+It consists of one greeting line, the "QA checklist" heading, and the list of ✅ items. Each item is a single behavior sentence with no evidence attached.
 
-넣지 않는 것:
+Leave out:
 
-- ⬜ 미확인, ➖ 해당 없음 항목
-- 환경 줄, 항목별 근거("단위 테스트로 확인" 등), 테스트 통과 건수 섹션
-- "완료로 넘기겠습니다" 같은 마무리 문장
-- 클래스명, 파일 경로, 내부 결정 번호
-- 멘션 (요청받았을 때만)
+- ⬜ Unverified and ➖ N/A items
+- An environment line, evidence per item (such as "verified by unit test"), a section with the number of passed tests
+- Closing sentences such as "I will move this to done"
+- Class names, file paths, internal decision numbers
+- Mentions (only when asked)
 
-말투는 존댓말이다. 사용자 명의로 나가는 글이면 봇 서명을 넣지 않는다. 팀이 AI 작성 표기를 요구하면 그 규칙을 따른다.
+When writing in Korean, use polite speech. If the comment goes out under the user's name, do not add a bot signature. If the team requires AI authorship to be marked, follow that rule.
 
-트래커가 체크박스를 지원하면 체크박스로 올린다. Jira는 `jira.md`를 본다.
+If the tracker supports checkboxes, post it with checkboxes. For Jira see `jira.md`.

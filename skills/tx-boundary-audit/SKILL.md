@@ -1,115 +1,117 @@
 ---
 name: tx-boundary-audit
-description: 변경된 Spring 코드의 트랜잭션 경계를 고정된 항목으로 점검하고 파일:라인 근거 표로 보고한다. 자기 호출로 프록시를 우회하는 곳, 트랜잭션 안의 외부 호출(SQS, SES, HTTP, ES), 락이 커밋보다 먼저 풀리는 순서, REQUIRES_NEW의 커넥션 점유, MyBatis와 JPA의 트랜잭션 매니저와 flush 시점, 예외와 롤백을 본다. @Transactional이 걸린 코드를 바꿨거나 "트랜잭션 경계 봐줘" 요청에 사용한다. 코드는 고치지 않는다.
-argument-hint: "[클래스, 메서드, 또는 기준 브랜치]"
+description: Audits the transaction boundaries of changed Spring code against a fixed list of items and reports a table with file:line evidence. Looks at self-invocation that bypasses the proxy, external calls inside a transaction (SQS, SES, HTTP, ES), locks released before the commit, connections held by REQUIRES_NEW, transaction managers and flush timing across MyBatis and JPA, and exceptions and rollback. Use it when code under @Transactional was changed, or for requests such as "check the transaction boundaries" ("트랜잭션 경계 봐줘"). Does not fix code.
+argument-hint: "[class, method, or base branch]"
 ---
 
 # Tx Boundary Audit
 
-트랜잭션 버그는 테스트가 통과해도 남는다. 단위 테스트는 프록시를 거치지 않고, 동시 요청을 만들지 않고, 외부 시스템이 실패하는 순간을 재현하지 않기 때문이다. 이 스킬은 코드 리뷰에서 매번 다시 떠올려야 하는 질문을 고정된 항목으로 만들어, 변경분에 대해 하나씩 근거를 붙여 답한다.
+Transaction bugs remain even when the tests pass. Unit tests do not go through the proxy, do not create concurrent requests, and do not reproduce the moment an external system fails. This skill turns the questions that have to be recalled in every code review into fixed items, and answers them one by one for the change, with evidence.
 
-**원칙 세 가지**
+**Three principles**
 
-1. **설명이 아니라 감사다.** 트랜잭션 일반론을 쓰지 않는다. 이 변경의 어느 줄이 어느 항목에 걸리는지만 쓴다.
-2. **확인과 의심을 나눈다.** 코드만으로 성립하는 것은 `확인`, 런타임 설정(데이터소스 라우팅, 프록시 모드, 풀 크기)에 달린 것은 `의심`과 확인 방법을 적는다.
-3. **고치지 않는다.** 대안은 한 줄 힌트까지만. 고칠지와 어떻게 고칠지는 사람이 정한다.
+1. **This is an audit, not an explanation.** Do not write general transaction theory. Write only which line of this change is caught by which item.
+2. **Separate CONFIRMED from SUSPECTED.** What holds from the code alone is `CONFIRMED`. What depends on runtime settings (datasource routing, proxy mode, pool size) is `SUSPECTED`, written with how to check it.
+3. **Do not fix.** Alternatives go no further than a one-line hint. Whether to fix and how to fix is decided by a person.
 
-## 쓰지 않을 때
+**Output language.** Write everything the user reads (reports, documents, questions) in the language the user writes in. If the invocation has no text, follow the language of the spec, the issue or the recent commit messages. Translate the headings, labels and verdict words (`HOLDS`, `CONFIRMED`, `N/A` and so on) of the templates below into that language too. Keep `STALE` and `PARTIAL` as they are. When handing work to a subagent, tell it this language. WORK-SPEC headings are the exception: they follow the heading table in `spec-plan/references/workspec-template.md`. Code, comments and test names follow the repo's existing conventions. If a document made by another skill is in another language, match the headings and marks named here by meaning.
 
-- 트랜잭션이 없는 변경 (조회 화면, 순수 계산, 설정)
-- 프레임워크를 안 쓰는 배치 스크립트나 수동 커넥션 관리 코드. 항목이 맞지 않는다
+## When not to use it
 
-## 1. 범위 정하기
+- Changes without transactions (read-only screens, pure calculation, configuration)
+- Batch scripts that do not use the framework, or code that manages connections by hand. The items do not fit
 
-인자가 클래스나 메서드면 그것만 본다. 없으면 커밋되지 않은 변경까지 포함한 diff에서 고른다.
+## 1. Set the scope
+
+If the argument is a class or a method, look only at that. If not, pick from the diff, including uncommitted changes.
 
 ```bash
-git diff --name-only $(git merge-base {기준} HEAD)
+git diff --name-only $(git merge-base {base} HEAD)
 git ls-files --others --exclude-standard
 ```
 
-`{기준}`은 `origin/main` 같은 원격 추적 이름이다. 인자로 받지 않았으면 `../self-review/SKILL.md` 1절 "기준 브랜치 정하기"로 정한다.
+`{base}` is a remote-tracking name such as `origin/main`. If it was not given as an argument, choose it by `../self-review/SKILL.md` section 1 "Choosing the base branch".
 
-변경된 메서드마다 트랜잭션 안에서 실행되는지 판단하려면 위로 따라가야 한다. 변경 메서드 자체에 `@Transactional`이 없어도 호출자가 트랜잭션을 열었으면 그 안이다. 호출자를 grep으로 진입점(컨트롤러, 리스너, 스케줄러)까지 따라간다.
+To decide whether each changed method runs inside a transaction, you have to follow it upward. Even if the changed method itself has no `@Transactional`, it is inside one if a caller opened a transaction. Follow the callers with grep up to the entry point (controller, listener, scheduler).
 
-## 2. 트랜잭션 지도
+## 2. Transaction map
 
-점검 전에 변경 범위의 트랜잭션 구조를 한 번 그린다. 항목 판정은 이 지도를 근거로 한다.
+Before checking, draw the transaction structure of the changed scope once. Verdicts on the items are based on this map.
 
 ```
-OrderController.cancel                          (트랜잭션 없음)
-└─ OrderCancelService.cancel                    @Transactional (REQUIRED, txManager=기본)
-   ├─ lock: redisson "order:{id}"               획득 L42 / 해제 L58 (finally)
+OrderController.cancel                          (no transaction)
+└─ OrderCancelService.cancel                    @Transactional (REQUIRED, txManager=default)
+   ├─ lock: redisson "order:{id}"               acquired L42 / released L58 (finally)
    ├─ OrderMapper.updateStatus                  MyBatis
    ├─ StockService.restore                      @Transactional(REQUIRES_NEW)
-   └─ sqsClient.sendMessage                     외부 호출 L55
+   └─ sqsClient.sendMessage                     external call L55
 ```
 
-함께 확인할 설정:
+Settings to check along with it:
 
-- 트랜잭션 매니저 빈이 몇 개인지, 어느 것이 `@Primary`인지 (`PlatformTransactionManager` 빈 정의 grep)
-- 데이터소스가 여럿인지, `readOnly`로 리더와 라이터를 나누는 라우팅이 있는지 (`AbstractRoutingDataSource` grep). 있으면 `LazyConnectionDataSourceProxy`로 감쌌는지도 본다. 감싸지 않으면 `readOnly` 표시가 서기 전에 커넥션을 가져와 라우팅이 언제나 라이터를 고른다
-- MyBatis `SqlSessionFactory`가 JPA와 같은 데이터소스를 쓰는지
+- How many transaction manager beans there are and which one is `@Primary` (grep for `PlatformTransactionManager` bean definitions)
+- Whether there are several datasources, and whether there is routing that splits reader and writer by `readOnly` (grep for `AbstractRoutingDataSource`). If there is, also check that it is wrapped in `LazyConnectionDataSourceProxy`. Without the wrapper, the connection is taken before the `readOnly` flag is set, and the routing always picks the writer
+- Whether the MyBatis `SqlSessionFactory` uses the same datasource as JPA
 
-## 3. 점검 항목
+## 3. Items to check
 
-| # | 항목 | 무엇을 찾나 | 왜 문제인가 |
+| # | Item | What to look for | Why it is a problem |
 |---|---|---|---|
-| T1 | 자기 호출 | 같은 클래스 안에서 `@Transactional` 메서드를 직접 부르는 곳. `private`, `final` 메서드의 `@Transactional` | 프록시를 거치지 않아 전파 설정(REQUIRES_NEW 등)과 롤백 설정이 무시된다 |
-| T2 | 트랜잭션 안의 외부 호출 | 트랜잭션 범위 안의 SQS 발행, SES 발송, HTTP 클라이언트(RestTemplate, WebClient, Feign), ES 색인, 메시지 발행 | 롤백돼도 외부로 이미 나간다. 외부 응답을 기다리는 동안 커넥션과 락을 잡고 있다 |
-| T3 | 락과 커밋 순서 | 분산 락(Redisson 등)의 획득, 해제와 트랜잭션 경계의 위치. 락 해제가 `@Transactional` 메서드 안의 `finally`에 있는지. `SELECT ... FOR UPDATE`가 트랜잭션 밖에서 실행되는지 | 분산 락이 커밋보다 먼저 풀리면, 다음 요청이 커밋 전 데이터를 읽고 같은 일을 또 한다. 순서는 락 획득, 트랜잭션 시작, 커밋, 락 해제여야 한다. `FOR UPDATE`의 행 락은 커밋 때 풀려 이 순서 문제가 없지만, 트랜잭션 밖(자동 커밋)에서 실행되면 문장이 끝나자마자 풀려 락 구실을 못 한다 |
-| T4 | REQUIRES_NEW | `propagation = REQUIRES_NEW`를 쓰는 호출 | 바깥 트랜잭션이 커넥션을 쥔 채 안쪽이 하나 더 가져간다. 이 경로를 타는 동시 요청 수가 풀 크기 이상이면 모두 바깥 커넥션만 쥔 채 안쪽 커넥션을 기다리다 멈춘다(교착). 안쪽 커밋은 바깥이 롤백돼도 남는다 |
-| T5 | readOnly | `readOnly = true` 안의 쓰기(바깥이 `readOnly`로 연 트랜잭션에 참여한 쓰기 포함). 라우팅이 있으면 방금 쓴 값을 `readOnly` 조회로 바로 읽는 곳, 읽기만 하는데 `readOnly`가 없어 라이터로 가는 곳 | `readOnly` 안의 쓰기는 리더로 가 실패하거나, JPA가 flush를 건너뛰어 예외 없이 사라진다. 쓰고 바로 리더에서 읽으면 복제 지연으로 방금 쓴 값이 안 보인다 |
-| T6 | MyBatis와 JPA 혼용 | 같은 트랜잭션에서 JPA로 저장한 뒤 MyBatis로 같은 테이블을 읽거나 쓰는 곳. 트랜잭션 매니저와 데이터소스가 같은지 | JPA 변경은 flush 전까지 DB에 없어서 MyBatis가 옛 값을 읽는다. 매니저가 다르면 한 트랜잭션처럼 보여도 따로 커밋된다 |
-| T7 | 예외와 롤백 | 체크 예외를 던지는 `@Transactional` 메서드(`rollbackFor` 없음). 트랜잭션 안에서 예외를 잡고 삼키는 곳 | 체크 예외는 기본으로 롤백되지 않는다. 안쪽 `REQUIRED` 메서드의 예외를 바깥에서 삼키면 rollback-only 표시가 남아 커밋 시점에 `UnexpectedRollbackException`이 난다 |
-| T8 | 커밋 뒤 실행 | `@TransactionalEventListener`의 phase, `AFTER_COMMIT` 리스너 안의 DB 쓰기, `TransactionSynchronization`, 트랜잭션 안에서 부르는 `@Async` | 트랜잭션 밖에서 발행하면 리스너가 실행되지 않는다(`fallbackExecution` 없을 때). `AFTER_COMMIT` 리스너의 쓰기는 이미 커밋이 끝난 트랜잭션에 얹혀 커밋되지 않는다(새 트랜잭션이 필요하다). `@Async`는 트랜잭션을 이어받지 않는다 |
-| T9 | 범위 크기 | 루프 안의 대량 처리, 페이징 없는 전체 처리가 한 트랜잭션인 곳 | 언두 로그와 락이 길어지고, 중간 실패 시 전부 롤백된다 |
+| T1 | Self-invocation | Places that call a `@Transactional` method directly within the same class. `@Transactional` on `private` or `final` methods | The call does not go through the proxy, so propagation settings (REQUIRES_NEW and the like) and rollback settings are ignored |
+| T2 | External calls inside a transaction | SQS publishing, SES sending, HTTP clients (RestTemplate, WebClient, Feign), ES indexing and message publishing within the transaction scope | Even if it rolls back, the call has already gone out. The connection and locks are held while waiting for the external response |
+| T3 | Order of lock and commit | Where a distributed lock (Redisson and the like) is acquired and released relative to the transaction boundary. Whether the lock release is in a `finally` inside the `@Transactional` method. Whether `SELECT ... FOR UPDATE` runs outside a transaction | If the distributed lock is released before the commit, the next request reads the data from before the commit and does the same work again. The order must be lock acquisition, transaction start, commit, lock release. The row lock of `FOR UPDATE` is released at commit, so it does not have this order problem. But if it runs outside a transaction (autocommit), it is released as soon as the statement ends and does not work as a lock |
+| T4 | REQUIRES_NEW | Calls that use `propagation = REQUIRES_NEW` | The inner transaction takes one more connection while the outer one still holds its own. If the number of concurrent requests on this path is at or above the pool size, they all hold only their outer connection and hang waiting for an inner one (deadlock). The inner commit remains even if the outer one rolls back |
+| T5 | readOnly | Writes inside `readOnly = true` (including writes that join a transaction opened as `readOnly` by the outer method). If there is routing, places that read a just-written value right away with a `readOnly` query, and places that only read but go to the writer because `readOnly` is missing | A write inside `readOnly` goes to the reader and fails, or JPA skips the flush and it disappears without an exception. Reading from the reader right after a write may not show the value just written, because of replication lag |
+| T6 | Mixing MyBatis and JPA | Places in the same transaction that save with JPA and then read or write the same table with MyBatis. Whether the transaction manager and datasource are the same | JPA changes are not in the DB until flush, so MyBatis reads the old value. If the managers differ, they commit separately even though it looks like one transaction |
+| T7 | Exceptions and rollback | `@Transactional` methods that throw checked exceptions (without `rollbackFor`). Places that catch and swallow an exception inside a transaction | Checked exceptions do not roll back by default. If the outer method swallows an exception from an inner `REQUIRED` method, the rollback-only mark remains and `UnexpectedRollbackException` is thrown at commit time |
+| T8 | Running after commit | The phase of `@TransactionalEventListener`, DB writes inside an `AFTER_COMMIT` listener, `TransactionSynchronization`, and `@Async` called inside a transaction | If the event is published outside a transaction, the listener does not run (without `fallbackExecution`). A write in an `AFTER_COMMIT` listener joins a transaction that has already finished committing, so it is not committed (a new transaction is needed). `@Async` does not inherit the transaction |
+| T9 | Size of the scope | Places where bulk processing in a loop, or processing everything without paging, is one transaction | The undo log grows and locks are held longer, and a failure midway rolls everything back |
 
-항목마다 변경 범위 안에서 걸리는 지점을 찾고, 지점마다 코드를 읽어 성립하는지 확인한다. 성립하지 않으면 버린다.
+For each item, find the places it catches within the changed scope, and read the code at each place to check that the problem holds. If it does not hold, drop it.
 
-## 4. 판정
+## 4. Verdicts
 
-| 판정 | 의미 |
+| Verdict | Meaning |
 |---|---|
-| 확인 | 코드만으로 문제가 성립한다. 파일:라인과 문제가 되는 순서를 적는다 |
-| 의심 | 런타임 설정이나 데이터에 달렸다. 무엇을 보면 확정되는지 적는다 |
-| 해당 없음 | 이 변경에 그 항목이 없다 |
+| CONFIRMED | The problem holds from the code alone. Write file:line and the sequence that causes the problem |
+| SUSPECTED | It depends on runtime settings or data. Write what to look at to settle it |
+| N/A | This change has nothing for that item |
 
-확인 항목에는 재현 방법을 한 줄 단다. 예: "두 스레드가 같은 주문으로 cancel을 동시에 부르면 둘 다 재고를 복원한다." 이 줄은 `/fix-from-repro`로 회귀 테스트를 만들 때 그대로 쓸 수 있다.
+Add one line on how to reproduce it to each CONFIRMED item. Example: "If two threads call cancel for the same order at once, both restore the stock." This line can be used as is when making a regression test with `/fix-from-repro`.
 
-## 5. 보고
+## 5. Report
 
 ```markdown
-## 트랜잭션 경계 감사
+## Transaction boundary audit
 
-범위: {클래스 또는 diff 기준}
-트랜잭션 매니저: {N개, 기본은 X} / 라우팅: {있음 / 없음} / MyBatis 데이터소스: {JPA와 같음 / 다름}
+Scope: {class, or the diff base}
+Transaction managers: {N, default is X} / Routing: {yes / no} / MyBatis datasource: {same as JPA / different}
 
-### 트랜잭션 지도
-{2단계의 트리}
+### Transaction map
+{the tree from step 2}
 
-### 결과
+### Results
 
-| # | 항목 | 판정 | 파일:라인 | 문제가 되는 순서 | 재현 또는 확인 방법 |
+| # | Item | Verdict | file:line | Sequence that causes the problem | How to reproduce or check |
 |---|---|---|---|---|---|
 
-### 의심 항목 확인 방법
-{항목별로 무엇을 보면 확정되는지}
+### How to check the SUSPECTED items
+{for each item, what to look at to settle it}
 
-### 해당 없음
-{T번호만 나열}
+### N/A
+{list the T numbers only}
 ```
 
-대안은 결과 표 아래에 항목별 한 줄 힌트만 쓴다(예: "T2: SQS 발행을 `@TransactionalEventListener(phase = AFTER_COMMIT)`으로 옮기는 안"). 대안의 대가(커밋 뒤 발행 실패 시 유실)도 같이 적는다.
+Write alternatives only as a one-line hint per item below the results table (e.g. "T2: move the SQS publish to `@TransactionalEventListener(phase = AFTER_COMMIT)`"). Write the cost of the alternative with it (the message is lost if publishing fails after the commit).
 
-## 하지 않는 것
+## What this does not do
 
-- 코드 수정
-- 트랜잭션 일반론 설명
-- 변경 범위 밖 코드의 감사 (지도를 그리려고 읽는 것은 괜찮다)
-- 확인하지 않은 지점을 `확인`으로 쓰기
+- Edit code
+- Explain general transaction theory
+- Audit code outside the changed scope (reading it to draw the map is fine)
+- Write `CONFIRMED` for a place that was not checked
 
-## 왜 이렇게 했나
+## Why it works this way
 
-- 트랜잭션을 어떻게 쓰는지 설명하는 문서는 변경된 코드가 그 규칙을 어겼는지 알려 주지 않는다. 그래서 이 스킬은 설명 대신 diff를 입력으로 받아 고정 항목의 감사 표를 낸다
-- T3(락 해제와 커밋 순서), T6(MyBatis와 JPA 혼용), T2의 SQS, SES 항목은 분산 락과 두 매퍼를 함께 쓰는 스택에서 놓치기 쉬운 지점이라 항목으로 넣었다
+- A document that explains how to use transactions does not tell you whether the changed code broke those rules. So instead of explaining, this skill takes the diff as input and produces an audit table over fixed items
+- T3 (order of lock release and commit), T6 (mixing MyBatis and JPA) and the SQS and SES part of T2 are included as items because they are easy to miss in a stack that uses distributed locks together with both mappers

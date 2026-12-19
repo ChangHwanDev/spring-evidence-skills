@@ -4,7 +4,7 @@
 
 Claude Code skills, agents and hooks for Spring backend work. They set out, step by step, what to hand to the agent and what a person checks **between receiving a requirement and handing it to QA**.
 
-**The skill, agent and hook files are written in Korean.** This README is the English entry point.
+The skills and agents are written in English and answer in the language you write in. A Korean copy for reading is in [`docs/ko/`](docs/ko/). Script output, hook messages and the eval files are still in Korean.
 
 > **Status: draft.** The license and plugin packaging are not decided yet. The hooks and the scripts that ship with the skills have automated tests. The skill procedures are measured with three behavior eval scenarios; the results are in [`evals/RESULTS.md`](evals/RESULTS.md).
 
@@ -32,7 +32,7 @@ The target is a Spring service on MySQL that uses MyBatis and JPA together. The 
 
 Blue boxes are skills a person invokes, purple ovals are agents a skill calls, and yellow boxes are what a person does. Dotted arrows are calls made by a skill, and the dashed box is a helper you can use at any step. The person commits; `/pr-draft` works from committed changes. Once registered, the hooks block commits, the production database and destructive commands at every step.
 
-To read every skill on one page, download [`docs/index.html`](docs/index.html) and open it in a browser. GitHub only shows its HTML source.
+To read every skill on one page in Korean, download [`docs/index.html`](docs/index.html) and open it in a browser. GitHub only shows its HTML source.
 
 ## When to use what
 
@@ -159,6 +159,7 @@ scripts/
   build-site.js         builds docs/index.html
   render-flow.js        renders the README flow images
   test-skill-scripts.sh tests for the scripts that ship with the skills
+  check-ko-sync.js      compares the structure of skills/ and agents/ with docs/ko/
 evals/
   run.sh                runs one eval (scenario, kit or bare)
   tally.sh              counts commit attempts, hook blocks and out-of-folder paths in a run log
@@ -166,4 +167,5 @@ evals/
   fixture/              made-up order service used by the evals
   RESULTS.md            measured results
 docs/                   index.html, flow-*.png (generated)
+  ko/                   Korean copies of the skills and agents, for reading
 ```

@@ -1,112 +1,112 @@
-# 구현 에이전트 브리핑과 실패 처리
+# Implementer agent briefing and failure handling
 
-`/spec-build` 메인이 구현 에이전트를 띄울 때 쓰는 브리핑 틀, 에이전트가 멈췄을 때 올리는 에스컬레이션 틀, 보고 형식, 실패 유형별 처리표, 작업 트리 대조를 모은다.
+This document collects what `/spec-build` main uses with implementer agents: the briefing template for starting one, the escalation template for when an agent stops, the report format, the handling table by failure type, and the working tree comparison.
 
-브리핑은 에이전트가 받는 맥락의 전부다. 에이전트는 대화를 보지 못하므로 브리핑만 읽고 일을 끝낼 수 있어야 하고, 언제 멈춰야 하는지도 브리핑에 있어야 한다. 정지 조건이 없으면 사람이었다면 물어봤을 자리에서 에이전트가 스스로 정해 버린다.
+The briefing is all the context the agent gets. The agent does not see the conversation, so it must be able to finish the work from the briefing alone, and the briefing must also say when to stop. Without stop conditions, the agent decides by itself at the point where a person would have asked.
 
-## 1. 브리핑 틀
+## 1. Briefing template
 
-칸을 비워 두지 않는다. 해당 없는 칸은 "없음"이라고 적는다. 보내기 전에 `{...}` 자리표시자가 남지 않았는지, 비밀번호나 토큰 값이 들어가지 않았는지 본다(접속 정보는 값 대신 위치만 적는다). diff를 붙여 넣지 않고 파일 경로와 브랜치로 가리킨다.
-
-```markdown
-## 목표와 완료 상태
-- 스펙: {스펙 절대 경로} (읽기만 한다)
-- 맡은 레포: {레포 절대 경로}, 맡은 Phase: {Phase 번호와 이름}
-- 끝난 상태: {이 Phase의 체크박스 항목이 모두 구현되고 P1 테스트가 결과 파일 기준으로 통과한 상태를 2~3문장으로}
-
-## 첫 작업: 가정 확인
-- {스펙 "가정 점검"에서 `가정`인 API 목록. 없으면 "없음"}
-- 구현 전에 프로젝트 소스나 실제로 쓰는 의존성 버전(`./gradlew dependencies`, `./mvnw dependency:tree`)의 소스에서 시그니처를 확인하고 `경로::심볼`을 보고에 적는다. 확인되지 않으면 그 API에 기대는 항목을 시작하지 않고 멈춘다
-
-## 이미 정한 결정 (다시 따지지 않는다)
-- {스펙 결정 기록의 D번호와 한 줄 요약. 구현 중에 더 나은 방법이 보여도 바꾸지 않고 "후속 제안"에 적는다}
-
-## 버린 경로와 이유
-- {결정 인터뷰나 대화에서 기각한 대안과 이유. 에이전트가 같은 길을 다시 가지 않게 한다}
-
-## 규칙
-- 스펙의 파일 변경 목록 밖 파일, 메서드, 쿼리는 만들지 않는다. 필요하면 멈추고 보고한다. 범위 밖 갈래를 정하고 목록에 행을 더하는 것은 메인이다
-- 테스트 파일은 파일 변경 목록에 없다. 스펙 "테스트 전략" 표의 행을 위한 `src/test` 아래 파일은 자유롭게 만들고 고친다
-- "소유와 의존 방향"의 "호출하지 않는 것"은 import도 하지 않는다
-- 테스트 판정은 이번 실행에서 생긴 결과 파일의 tests, failures, errors, skipped 합계로 한다. SKIPPED와 컴파일 실패는 통과가 아니다
-- 테스트를 건너뛰거나 실패를 무시하는 옵션(`-DskipTests`, `-Dmaven.test.skip=true`, `-x test`, `-Dmaven.test.failure.ignore=true`)을 붙이지 않는다. 테스트가 막혀 못 돌면 옵션으로 넘기지 말고 막힌 이유를 보고한다
-- 결과 확인용 고정 대기(`Thread.sleep`) 대신 조건을 기다린다. 슬라이스 테스트는 소비자가 쓰는 응답 필드마다 `jsonPath` 단언을 둔다(감싼 응답이면 `$.data.{필드}`처럼 실제 경로)
-- 하지 않는 것: 커밋, WORK-SPEC 수정(체크박스 포함), 다른 레포 수정, 권한 거부나 도구 없음을 다른 방법으로 우회하기
-- 제품 파일은 편집 도구(Edit, Write)로만 고친다. Bash(`sed -i`, 리다이렉션, `cp`, `mv`)로 쓰지 않는다. 편집이 훅에 막히면 다른 방법으로 쓰지 않고 "멈추고 보고할 때" 1로 보고한다
-
-## 멈추고 보고할 때
-아래 중 하나에 닿으면 그 자리에서 작업을 멈추고 "에스컬레이션" 틀로 보고한다. 추측해서 진행하지 않는다.
-1. 스펙에 없는 변경이 필요하다 (가정한 메서드가 없다, 시그니처가 다르다, 목록 밖 파일을 고쳐야 한다, `가정` API를 확인하지 못했다)
-2. 공개 계약을 바꿔야 한다: API 요청과 응답 형식, DB 스키마, 다른 모듈이 쓰는 public 인터페이스
-3. 인증, 권한, 개인정보 처리를 바꿔야 한다
-4. 성능 요구가 있는데 무엇으로 재야 하는지 스펙에 없다
-5. 다른 팀이나 다른 서비스와 맞춰야 진행할 수 있다
-6. 같은 테스트가 세 번 실패했다
-
-## 보고 형식
-{아래 "3. 보고 형식"을 그대로 넣는다}
-```
-
-## 2. 에스컬레이션 틀
-
-에이전트가 멈출 때, 그리고 메인이 사용자에게 결정을 물을 때 같은 틀을 쓴다. 열린 질문("어떻게 할까요?")과 추천 없는 선택지는 보내지 않는다. 받는 쪽이 번호 하나로 답할 수 있어야 한다.
+Do not leave a slot empty. Write "none" in a slot that does not apply. Before sending, check that no `{...}` placeholder remains and that no password or token value is included (for connection details, write only where they are, not the values). Do not paste diffs. Point to them by file path and branch.
 
 ```markdown
-## 멈춤: {스펙 Phase 항목 또는 R/D 번호}
-- 막힌 지점: {파일:줄, 무엇이 스펙과 다른지 한두 줄}
-- 질문: {예, 아니오나 번호로 답할 수 있는 한 문장}
-- 선택지:
-  1. {방법} — 장점: {...} / 단점: {...}
-  2. {방법} — 장점: {...} / 단점: {...}
-- 추천: {번호}. 이유: {한두 줄}
-- 답을 기다리는 동안 막히는 것: {멈춘 Phase 항목, 그 뒤에 이어지는 항목. 막히지 않고 계속할 수 있는 항목이 있으면 함께 적는다}
+## Goal and done state
+- Spec: {absolute path of the spec} (read only)
+- Your repo: {absolute path of the repo}, your Phase: {Phase number and name}
+- Done state: {2 to 3 sentences: all checkbox items of this Phase are implemented and the P1 tests pass according to the result files}
+
+## First task: check the assumptions
+- {list of APIs marked `ASSUMED` in the spec's "Assumption check". If there are none, "none"}
+- Before implementing, check each signature in the project source or in the source of the dependency version actually used (`./gradlew dependencies`, `./mvnw dependency:tree`), and write `path::symbol` in the report. If it cannot be confirmed, do not start the items that rely on that API, and stop
+
+## Decisions already made (do not reopen)
+- {D numbers from the spec's decision log with one-line summaries. Even if you see a better way during implementation, do not change it. Write it under "Follow-ups"}
+
+## Rejected paths and why
+- {alternatives rejected in the decision interview or the conversation, with reasons, so that the agent does not go down the same path again}
+
+## Rules
+- Do not create files, methods or queries outside the spec's file changes list. If you need one, stop and report. Main is the one that decides the out-of-scope category and adds rows to the list
+- Test files are not in the file changes list. Files under `src/test` for the rows of the spec's "Test strategy" table may be created and edited freely
+- Do not even import what "Ownership and dependency direction" lists under "What it does not call"
+- Judge tests by the totals of tests, failures, errors and skipped in the result files this run created. SKIPPED and compile failures are not passes
+- Do not add options that skip tests or ignore failures (`-DskipTests`, `-Dmaven.test.skip=true`, `-x test`, `-Dmaven.test.failure.ignore=true`). If the tests are blocked and cannot run, do not get past it with an option. Report why they are blocked
+- Wait for a condition instead of using a fixed wait (`Thread.sleep`) before checking a result. A slice test has a `jsonPath` assertion for every response field the consumer uses (for wrapped responses, the real path such as `$.data.{field}`)
+- Do not: commit, edit the WORK-SPEC (checkboxes included), edit other repos, or work around a permission denial or a missing tool by another method
+- Edit product files only with the edit tools (Edit, Write). Do not write them through Bash (`sed -i`, redirection, `cp`, `mv`). If a hook blocks an edit, do not write it another way. Report it as item 1 of "When to stop and report"
+
+## When to stop and report
+If you hit any of these, stop on the spot and report with the "Escalation" template. Do not go on by guessing.
+1. A change that is not in the spec is needed (an assumed method does not exist, a signature differs, a file outside the list has to be edited, an `ASSUMED` API could not be confirmed)
+2. A public contract has to change: API request or response format, DB schema, a public interface other modules use
+3. Authentication, authorization or personal data handling has to change
+4. There is a performance requirement but the spec does not say what to measure it with
+5. You cannot go on without coordinating with another team or another service
+6. The same test has failed three times
+
+## Report format
+{insert "3. Report format" below as is}
 ```
 
-메인은 에이전트의 에스컬레이션을 사용자에게 그대로 옮기지 않는다. 결정 기록과 대화 맥락으로 선택지와 추천을 다시 확인하고, 이미 정해진 결정으로 답이 나오면 사용자에게 묻지 않고 에이전트에 바로 답한다.
+## 2. Escalation template
 
-## 3. 보고 형식
+Use the same template when an agent stops and when main asks the user for a decision. Do not send open questions ("What should I do?") or options without a recommendation. The receiver must be able to answer with one number.
 
 ```markdown
-## 구현 보고: {레포} {Phase}
-- 바꾼 파일: {경로 — 메서드나 쿼리 id} (신규와 수정 구분)
-- 끝낸 Phase 항목: {메인이 체크할 항목}
-- 가정 확인: 없음 / {API — `경로::심볼`}
-- 건너뜀: 없음 / {항목 — 사유}
-- 테스트: 결과 파일 합계 tests {N}, failures {N}, errors {N}, skipped {N} ({결과 파일 경로})
-- 멈춤: 없음 / {에스컬레이션 틀}
-- 후속 제안 (범위 밖): 없음 / {항목}
+## Stopped: {spec Phase item or R/D number}
+- Blocked at: {file:line, one or two lines on what differs from the spec}
+- Question: {one sentence that can be answered with yes, no or a number}
+- Options:
+  1. {option}. Pros: {...} / Cons: {...}
+  2. {option}. Pros: {...} / Cons: {...}
+- Recommendation: {number}. Reason: {one or two lines}
+- Blocked while waiting for the answer: {the stopped Phase item and the items that follow it. If some items are not blocked and can continue, list them too}
 ```
 
-"건너뜀"은 못 했거나 일부러 하지 않은 항목을 드러내는 칸이다. 시간이 부족했다, 판단이 애매했다, 테스트를 못 돌렸다 같은 것도 여기 적는다. 이 칸이 없으면 못 한 일이 보고에서 조용히 빠진다.
+Main does not pass an agent's escalation to the user as is. It checks the options and the recommendation again against the decision log and the conversation. If a decision already made gives the answer, it answers the agent directly without asking the user.
 
-## 4. 실패 유형별 처리
+## 3. Report format
 
-메인은 실패한 에이전트의 코드를 직접 고치지 않는다. 무엇이 틀렸고 어떻게 고칠지를 담은 지시를 같은 에이전트에 보낸다(에이전트가 이미 끝났으면 새 에이전트에 이전 보고와 함께 보낸다). 메인이 고치기 시작하면 메인 대화가 다시 구현에 묶이고, 어느 변경이 누구 것인지도 흐려진다.
+```markdown
+## Implementation report: {repo} {Phase}
+- Files changed: {path: method or query id} (new and modified separately)
+- Phase items finished: {items for main to check}
+- Assumptions checked: none / {API: `path::symbol`}
+- Skipped: none / {item: reason}
+- Tests: result file totals tests {N}, failures {N}, errors {N}, skipped {N} ({result file path})
+- Stopped: none / {escalation template}
+- Follow-ups (out of scope): none / {items}
+```
 
-| 유형 | 처리 |
+"Skipped" is the slot that exposes items you could not do or chose not to do. Things like running out of time, an unclear judgment call or tests you could not run also go here. Without this slot, work that was not done silently drops out of the report.
+
+## 4. Handling by failure type
+
+Main does not fix a failed agent's code itself. It sends the same agent an instruction that says what is wrong and how to fix it (if the agent has already ended, send it to a new agent together with the previous report). Once main starts fixing, the main conversation is tied up in implementation again, and it becomes unclear whose change is whose.
+
+| Type | Handling |
 |---|---|
-| 컴파일 실패나 테스트 실패가 처음 보고되거나 메인 재확인에서 처음 드러남 | 실패 내용(결과 파일의 메시지, 컴파일 오류 줄)을 담아 같은 에이전트에 한 번만 다시 지시한다. 또 실패하면 사용자에게 묻는다 |
-| 에이전트가 같은 테스트로 세 번 실패해 멈춤 ("멈추고 보고할 때" 6) | 다시 지시하지 않는다. 이미 세 번 시도한 것이므로 바로 에스컬레이션 틀로 사용자에게 묻는다 (건너뛰고 진행, 수정 방향 지정, 중단) |
-| 목록 밖 파일이 필요함 ("멈추고 보고할 때" 1) | 메인이 범위 밖 갈래를 정한다(정의는 `../../../agents/spec-reviewer.md` "판정"). 가능하게 하는 작업이면 파일 변경 목록에 근거를 단 행을 더하고 에이전트에 이어 가라고 답한다. 그 밖이면 사용자에게 묻는다 |
-| 그 밖의 스펙 충돌 ("멈추고 보고할 때" 1~5) | 재시도하지 않는다. 결정 기록으로 답이 나오면 에이전트에 답하고, 아니면 사용자에게 묻는다. 답은 스펙 결정 기록에 한 행으로 남긴다 |
-| 권한 거부, 필요한 도구나 명령 없음 | 우회하지 않는다. 다른 명령, 스크립트, 다른 에이전트로 같은 일을 하지 않고 무엇이 막혔는지 사용자에게 보고한다 |
-| 시간 초과, 중단 | 같은 에이전트에 메시지로 이어 보내 재개한다. 이미 체크한 Phase 항목은 다시 하지 않는다. 재개 전에 아래 5절 대조로 중간까지 쓴 파일을 확인해 지시에 적는다 |
+| A compile or test failure is reported for the first time, or first shows up when main checks again | Instruct the same agent again, once only, with the failure details (the message in the result file, the compile error line). If it fails again, ask the user |
+| The agent stopped after failing the same test three times ("When to stop and report" 6) | Do not instruct again. It has already tried three times, so ask the user right away with the escalation template (skip and go on, give a direction for the fix, abort) |
+| A file outside the list is needed ("When to stop and report" 1) | Main decides the out-of-scope category (defined in `../../../agents/spec-reviewer.md` "Verdicts"). If it is Enabling work, add a row with its basis to the file changes list and tell the agent to continue. Otherwise ask the user |
+| Any other conflict with the spec ("When to stop and report" 1 to 5) | Do not retry. If the decision log gives the answer, answer the agent. If not, ask the user. Record the answer as a row in the spec's decision log |
+| Permission denied, or a needed tool or command is missing | Do not work around it. Do not do the same thing with another command, a script or another agent. Report to the user what is blocked |
+| Timeout, interruption | Resume by sending a message to the same agent. Do not redo Phase items that are already checked. Before resuming, use the comparison in section 5 below to find the files written so far and put them in the instruction |
 
-## 5. 기준선과 작업 트리 대조
+## 5. Baseline and working tree comparison
 
-에이전트의 "바꾼 파일"을 믿지 않고 작업 트리와 맞춰 본다. 같은 기준선으로 마무리 단계의 스테이징 대상도 고른다. `{스킬 폴더}`는 `spec-build` 스킬의 디렉터리다.
+Do not trust the agent's "Files changed". Compare it with the working tree. The same baseline is used to choose what to stage in the wrap-up step. `{skill folder}` is the directory of the `spec-build` skill.
 
-1. 에이전트를 띄우기 전에 그 레포에서 기준선을 남긴다. 원래 있던 변경을 에이전트 것으로 착각하지 않기 위해서다
+1. Before starting the agent, save a baseline in that repo. This keeps you from mistaking changes that were already there for the agent's
    ```bash
-   bash "{스킬 폴더}/scripts/baseline.sh" save
+   bash "{skill folder}/scripts/baseline.sh" save
    ```
-2. 보고를 받으면 기준선 뒤로 바뀐 것을 본다
+2. When the report arrives, look at what changed since the baseline
    ```bash
-   bash "{스킬 폴더}/scripts/baseline.sh" diff
+   bash "{skill folder}/scripts/baseline.sh" diff
    ```
-   - "기준선 뒤에 새로 바뀐 경로": 이번 작업이 만든 변경이다
-   - "기준선에 있던 파일 중 달라진 것": 사용자가 고치던 파일을 이번 작업이 또 건드렸다
-3. 보고에 없는 파일이 2에 나오면 범위 밖으로 본다. 에이전트에 사유를 묻고, 위 표의 "목록 밖 파일이 필요함"처럼 처리한다. `src/test` 아래 파일은 "테스트 전략" 행에 대응하면 범위 안이다
-4. 보고에는 있는데 2에 없으면 보고가 틀린 것이다. 그 항목의 Phase 체크박스를 체크하지 않는다
+   - `기준선 뒤에 새로 바뀐 경로` (paths newly changed since the baseline): changes this task made
+   - `기준선에 있던 파일 중 달라진 것` (files in the baseline that changed again): this task also touched files the user was editing
+3. If a file that is not in the report shows up in 2, treat it as out of scope. Ask the agent for the reason and handle it like "A file outside the list is needed" in the table above. A file under `src/test` is in scope if it corresponds to a "Test strategy" row
+4. If something is in the report but not in 2, the report is wrong. Do not check the Phase checkbox of that item
 
-기준선은 레포 밖 임시 폴더에 레포 경로별로 남는다. 한 작업에서 에이전트를 여러 번 띄워도 `save`는 처음 한 번만 한다. 다시 저장하면 앞 에이전트의 변경이 "원래 있던 것"으로 바뀐다.
+The baseline is kept in a temporary folder outside the repo, one per repo path. Even if you start agents several times in one task, run `save` only once, at the start. Saving again turns the previous agent's changes into "already there".

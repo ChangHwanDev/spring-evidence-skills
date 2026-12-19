@@ -1,193 +1,195 @@
 ---
 name: pr-draft
-description: 현재 브랜치의 변경을 분석해 PR 제목과 본문을 만든다. 다이어그램을 반드시 넣고, 검증 증거와 되돌리기 난이도를 함께 적는다. 본문은 레포 밖 파일로 저장하고 클립보드에 넣는다. PR 생성, push, 리뷰어 지정은 하지 않는다.
-argument-hint: "[기준 브랜치]"
+description: Analyzes the changes on the current branch and writes a PR title and body. Always includes a diagram, and states the verification evidence and how hard the change is to undo. Saves the body to a file outside the repo and puts it on the clipboard. Does not create the PR, push, or assign reviewers.
+argument-hint: "[base branch]"
 disable-model-invocation: true
 ---
 
 # PR Draft
 
-리뷰어는 코드를 읽기 전에 무엇이 왜 바뀌었는지, 어떻게 확인했는지, 잘못되면 얼마나 아픈지를 먼저 알아야 한다. 이 스킬은 그 세 가지를 본문 앞쪽에 둔다.
+Before reading the code, a reviewer needs to know what changed and why, how it was checked, and how much it hurts if it goes wrong. This skill puts those three things near the top of the body.
 
-PR 생성, push, 리뷰어 지정은 하지 않는다. 사용자가 GitHub 웹에서 직접 만든다.
+Do not create the PR, push, or assign reviewers. The user creates the PR in the GitHub web UI.
 
-## 1. 변경 수집
+**Output language.** Write everything the user reads (reports, documents, questions) in the language the user writes in. If the invocation has no text, follow the language of the spec, the issue or the recent commit messages. Translate the headings, labels and verdict words (`HOLDS`, `CONFIRMED`, `N/A` and so on) of the templates below into that language too. Keep `STALE` and `PARTIAL` as they are. When handing work to a subagent, tell it this language. WORK-SPEC headings are the exception: they follow the heading table in `spec-plan/references/workspec-template.md`. Code, comments and test names follow the repo's existing conventions. If a document made by another skill is in another language, match the headings and marks named here by meaning.
 
-`{기준}`은 `../self-review/SKILL.md` 1절 "기준 브랜치 정하기"로 정한 원격 추적 이름(`origin/main` 등)이고 그대로 쓴다. 커밋은 사람이 한다. 이 스킬은 커밋이 끝난 뒤에 쓴다.
+## 1. Collect the changes
 
-병렬로 모은다.
+`{base}` is the remote-tracking name (`origin/main` or similar) chosen by `../self-review/SKILL.md` section 1 "Choosing the base branch". Use it as is. A person makes the commits. Use this skill after the commits are done.
+
+Collect in parallel.
 
 - `git branch --show-current`
-- `git log {기준}..HEAD --oneline`
-- `git diff {기준}...HEAD --stat`과 전체 diff
-- `git diff {기준}...HEAD --shortstat` (본문의 "파일 N개(+A / -D)")
+- `git log {base}..HEAD --oneline`
+- `git diff {base}...HEAD --stat` and the full diff
+- `git diff {base}...HEAD --shortstat` (for "N files (+A / -D)" in the body)
 - `git status --short`
-- 셀프 리뷰 보고 `${SELF_REVIEW_DIR:-$HOME/self-review}/{레포명}-{브랜치명의 / 를 - 로}.md`가 있으면 읽는다. 남은 "반드시 고칠 것"은 "머지 위험"에, "근거로 치지 않은 실행"은 "확인한 것"에서 빼거나 부족한 점으로 적는 데 쓴다
-- WORK-SPEC이 있으면 읽는다(찾는 규칙은 `../self-review/SKILL.md` 1절 "스펙 찾기"). 스펙은 커밋에 들어가지 않으므로, 스펙에만 있는 결정은 PR 본문에 옮기지 않으면 리뷰어와 배포하는 사람에게 닿지 않는다. 아래 "스펙에서 옮길 것"을 따른다
-- 이슈 키는 브랜치 이름에서 `[A-Z]+-[0-9]+`로 찾는다. 이슈 링크 형식은 레포의 기존 PR이나 CLAUDE.md에서 찾고, 없으면 키만 쓴다
+- If the self-review report `${SELF_REVIEW_DIR:-$HOME/self-review}/{repo}-{branch with / replaced by -}.md` exists, read it. Remaining "Must fix" items go to "Merge risk". Use "Runs not counted as evidence" to leave those runs out of "What was checked" or to write them there as gaps
+- If there is a WORK-SPEC, read it (lookup rules are in `../self-review/SKILL.md` section 1 "Finding the spec"). The spec is not committed, so a decision that exists only in the spec does not reach the reviewer or the person who deploys unless you carry it into the PR body. Follow "What to carry over from the spec" below
+- Find the issue key in the branch name with `[A-Z]+-[0-9]+`. Find the issue link format in the repo's existing PRs or CLAUDE.md. If there is none, write only the key
 
-### 스펙에서 옮길 것
+### What to carry over from the spec
 
-| 스펙 | 본문 자리 | 옮기는 모양 |
+| Spec | Place in the body | How to write it |
 |---|---|---|
-| "결정 기록" 중 코드만 봐서는 의도인지 버그인지 가릴 수 없는 것 | 배경 | "~하기로 했습니다. 이유: ~" 한 줄씩. D번호는 쓰지 않는다(리뷰어가 스펙을 볼 수 없다) |
-| "배포 순서" (배포 전후 사람이 할 일: DDL 적용, 설정 키 추가) | 머지 위험의 배포 순서 | 순서와 확인 방법, 빠뜨리면 생기는 일 |
-| "리스크와 주의" 중 틀려도 예외 없이 값만 어긋나는 것 | 머지 위험의 조용히 틀릴 수 있는 곳 | 파일과 이유 한 줄 |
-| "요구사항 요약"의 "범위 밖"과 "후속 작업" 중 알려진 문제(기존 버그, 이번에 맞추지 않은 동작) | 배경 끝 | "이번 PR에서 고치지 않은 것: ~" |
+| Items in "Decision log" where the code alone cannot show whether it is intended or a bug | Background | One line each: "We decided to ... Reason: ...". Do not use D numbers (the reviewer cannot see the spec) |
+| "Deployment order" (what a person does before and after deployment: applying DDL, adding config keys) | Deployment order in Merge risk | The order, how to check it, and what happens if it is missed |
+| Items in "Risks and cautions" where a mistake raises no exception and only the value is off | Where it can be silently wrong in Merge risk | File and a one-line reason |
+| Known problems among "Out of scope" in "Requirements" and "Follow-ups" (existing bugs, behavior not aligned this time) | End of Background | "Not fixed in this PR: ..." |
 
-스펙이 없으면 이 표를 건너뛰고, 커밋 메시지와 diff만으로 쓴다.
+If there is no spec, skip this table and write from the commit messages and the diff only.
 
-사전 확인:
+Check first:
 
-- 현재 브랜치가 `{기준}`의 브랜치면 "작업 브랜치에서 실행해야 합니다"라고 알리고 멈춘다
-- `git log {기준}..HEAD`가 비면 "변경을 먼저 커밋해야 합니다"라고 알리고 멈춘다. 묻지 않는다
-- 커밋 안 된 변경이 있으면 "본문에 반영되지 않습니다. 진행할까요?"로 한 번 묻는다
+- If the current branch is the branch of `{base}`, say "This must be run on a working branch" and stop
+- If `git log {base}..HEAD` is empty, say "Commit the changes first" and stop. Do not ask
+- If there are uncommitted changes, ask once: "These will not be reflected in the body. Continue?"
 
-### 지운 줄 따로 보기
+### Look at deleted lines separately
 
-추가된 코드보다 지운 줄이 리뷰에서 덜 보인다. `git diff {기준}...HEAD`의 `-` 줄과 `git diff {기준}...HEAD --diff-filter=D --name-only`로 아래를 찾아 "머지 위험"의 근거로 쓴다.
+Deleted lines are easier to miss in review than added code. Use the `-` lines of `git diff {base}...HEAD` and `git diff {base}...HEAD --diff-filter=D --name-only` to find the following, and use them as the basis for "Merge risk".
 
-- 지운 요청 매핑(`@GetMapping`, `@PostMapping` 등)과 지운 MyBatis 문(`<select id>`, `<update id>` 등). 다른 서비스나 화면이 아직 부를 수 있다
-- 지운 설정 키. 다른 코드나 다른 프로필이 아직 읽을 수 있다
-- 새로 생긴 설정 키 목록. 운영 프로필이나 배포 환경 변수에 아직 없을 수 있다
-- 지운 인덱스(`DROP INDEX`, 엔티티의 `@Index`). 조회 성능이 조용히 떨어진다
-- 대상 코드는 남았는데 지워진 테스트 파일이나 `@Test` 메서드
+- Deleted request mappings (`@GetMapping`, `@PostMapping` and so on) and deleted MyBatis statements (`<select id>`, `<update id>` and so on). Another service or screen may still call them
+- Deleted config keys. Other code or another profile may still read them
+- The list of new config keys. They may not exist yet in the production profile or the deployment environment variables
+- Deleted indexes (`DROP INDEX`, `@Index` on an entity). Query performance drops silently
+- Test files or `@Test` methods that were deleted while the code they cover is still there
 
-## 2. 제목
+## 2. Title
 
-레포의 기존 PR 제목 관례를 따른다(`gh pr list --state merged --limit 5`로 확인할 수 있으면). 관례를 모르면 브랜치 이름을 그대로 쓴다.
+Follow the title convention of the repo's existing PRs (if you can check it with `gh pr list --state merged --limit 5`). If you do not know the convention, use the branch name as is.
 
-## 3. 본문
+## 3. Body
 
-레포에 `.github/PULL_REQUEST_TEMPLATE.md`가 있으면 그 제목 구조를 지키고, 아래 섹션의 내용을 그 안에 채운다. 없으면 아래 형식을 쓴다.
+If the repo has `.github/PULL_REQUEST_TEMPLATE.md`, keep its heading structure and fill the content of the sections below into it. If not, use the format below.
 
 ````markdown
-## 한눈에
+## At a glance
 
-> {이 PR로 누가 무엇을 할 수 있게 됐는지 한두 문장. 화면과 사용자 관점으로}
+> {One or two sentences on who can now do what because of this PR. From the point of view of the screen and the user}
 
-`{기능 추가 / 버그 수정 / 리팩터링 / 성능 개선}`, `파일 N개(+A / -D)`, {이슈 링크}
+`{feature / bug fix / refactoring / performance}`, `N files (+A / -D)`, {issue link}
 
-## 배경
+## Background
 
-{왜 필요했는지 1~3문장}
+{Why it was needed, 1 to 3 sentences}
 
-## 무엇이 바뀌었나
+## What changed
 
-| 구분 | 바뀌기 전 | 바뀐 뒤 |
+| Area | Before | After |
 |---|---|---|
-| {화면이나 기능 단위} | {이전 동작} | {바뀐 동작} |
+| {screen or feature} | {old behavior} | {new behavior} |
 
-## 동작 흐름
+## How it flows
 
 ```mermaid
-{다이어그램}
+{diagram}
 ```
 
-{이 그림이 말하는 것 한 줄}
+{One line on what this diagram says}
 
-## 확인한 것
+## What was checked
 
-| 확인 | 방법 | 결과 |
+| Check | Method | Result |
 |---|---|---|
-| {무엇을} | {테스트 클래스, API 호출, 화면, EXPLAIN} | {통과 N건, 응답, type=ref} |
+| {what} | {test class, API call, screen, EXPLAIN} | {N passed, response, type=ref} |
 
-## 머지 위험
+## Merge risk
 
-- 되돌리기: {코드만 되돌리면 끝 / 코드 밖으로 나간 것: DB 스키마, 저장된 데이터, 외부 계약, 공유 상태, 검색 인덱스 중 해당}
-- 롤백 메모: {나간 것이 있을 때만. 곳마다 남는 것, 옛 코드가 만나면 생기는 일, 처리}
-- 조용히 틀릴 수 있는 곳: {파일과 이유 한 줄씩, 최대 5개}
-- 지운 것과 새 설정 키: {1단계 점검 결과}
-- 영향 범위: {바뀌는 화면, API, 배치, 다른 서비스}
-- 배포 순서: {없음 / 순서와 틀리면 생기는 일}
+- Undoing it: {reverting the code is enough / what left the code: whichever applies of DB schema, stored data, external contract, shared state, search index}
+- Rollback note: {only when something left the code. For each place: what remains, what happens when the old code meets it, handling}
+- Where it can be silently wrong: {file and reason, one line each, at most 5}
+- Deleted items and new config keys: {result of the step 1 check}
+- Affected area: {screens, APIs, batch jobs and other services that change}
+- Deployment order: {none / the order and what happens if it is wrong}
 
-## 변경 상세
+## Change details
 
 <details>
-<summary>변경 파일 N개</summary>
+<summary>N changed files</summary>
 
-| 구분 | 파일 |
+| Area | Files |
 |---|---|
-| {역할 묶음} | `A.java`, `B.java` |
+| {role group} | `A.java`, `B.java` |
 
 </details>
 ````
 
-섹션 규칙:
+Section rules:
 
-- "한눈에" 인용은 기획자와 QA가 이것만 읽어도 알 수 있게 쓴다. 클래스명이나 테이블명을 넣지 않는다
-- "무엇이 바뀌었나"는 3~7행. 신규 기능이라 "바뀌기 전"이 비면 그 열을 뺀다
-- **"확인한 것"에는 유효한 실행만 쓴다.** 세션과 상관없이 관련 파일을 마지막으로 고친 뒤에 돌린 것이면 쓰고, 출처(결과 파일, 만든 스킬의 보고, 대화)를 방법 칸에 남긴다. STALE, PARTIAL, 시각 모름은 쓰지 않는다. 표시 규칙은 `references/evidence-by-change.md`가 정한다. 하나도 없으면 섹션을 지우지 말고 "확인 전"이라고 쓴다
-- 변경 종류마다 가져올 증거가 정해져 있다(버그 수정은 `fix-from-repro`의 RED, GREEN, 되돌림 확인, 쿼리는 EXPLAIN 설계와 구현 후, 엔드포인트는 `jsonPath` 단언이 있는 슬라이스 테스트 등). 표는 `references/evidence-by-change.md`를 본다. 모자라면 "확인한 것"에 부족한 점을 그대로 적는다
-- "머지 위험"의 되돌리기는 변경 크기가 아니라 코드 밖으로 무엇이 나갔는지로 판정한다. 다섯 곳(DB 스키마, 저장된 데이터, 외부 계약, 공유 상태, 검색 인덱스)의 찾을 것, 되돌릴 수 있게 나누는 법, 롤백 메모 형식은 `references/merge-risk.md`를 본다. 롤백 메모의 "처리"를 못 쓰겠으면 본문을 쓰기 전에 PR을 나누자고 제안한다
-- "조용히 틀릴 수 있는 곳"은 심각도(돈, 재고, 개인정보, 코드 밖으로 나가는 다섯 곳)가 높고 틀려도 예외 없이 값만 어긋나는 파일을 고른다. 고르는 기준은 `references/merge-risk.md`. 해당이 없으면 줄을 뺀다. "지운 것과 새 설정 키"도 없으면 뺀다
-- "변경 상세"는 파일을 역할별로 묶고 경로는 뺀다. 5개 이하면 `<details>` 없이 표만 둔다
-- 본문은 존댓말로 쓴다. 커밋 메시지를 그대로 붙이지 않고 최종 변경으로 요약한다
+- Write the "At a glance" quote so that a planner or QA can understand the PR from it alone. Do not put class names or table names in it
+- "What changed" has 3 to 7 rows. If "Before" would be empty because the feature is new, drop that column
+- **Write only VALID runs in "What was checked".** Whatever the session, use a run if it was made after the last edit to the related files, and leave its source (result file, report of the skill that made it, conversation) in the Method column. Do not use STALE, PARTIAL or TIME UNKNOWN. The marking rules are set by `references/evidence-by-change.md`. If there is none, do not delete the section. Write "not yet verified"
+- The evidence to bring is fixed for each kind of change (RED, GREEN and revert check from `fix-from-repro` for a bug fix, EXPLAIN (design) and EXPLAIN (after build) for a query, a slice test with `jsonPath` assertions for an endpoint, and so on). See the table in `references/evidence-by-change.md`. If something is lacking, write the gap as it is in "What was checked"
+- Judge "Undoing it" in "Merge risk" by what left the code, not by the size of the change. For the five places (DB schema, stored data, external contract, shared state, search index), `references/merge-risk.md` has what to look for, how to split the work so it can be undone, and the rollback note format. If you cannot write the "Handling" of the rollback note, propose splitting the PR before you write the body
+- For "Where it can be silently wrong", choose files with high severity (money, stock, personal data, the five places outside the code) where a mistake raises no exception and only the value is off. The selection criteria are in `references/merge-risk.md`. If nothing applies, drop the line. Drop "Deleted items and new config keys" too if there are none
+- In "Change details", group the files by role and leave out the paths. For 5 files or fewer, use only the table without `<details>`
+- When writing the body in Korean, use polite speech. Do not paste commit messages as they are. Summarize the final change
 
-### 다이어그램은 필수다
+### A diagram is required
 
-모든 본문에 mermaid 다이어그램을 최소 하나 넣는다. 변경이 사소해 보여도 넣는다. 사소한지는 리뷰어가 판단한다. "무엇이 바뀌었나" 표를 다시 그리지 말고 표로 안 보이는 것(분기, 순서, 전후 구조)을 그린다.
+Put at least one mermaid diagram in every body. Do it even if the change looks trivial. The reviewer decides whether it is trivial. Do not redraw the "What changed" table. Draw what the table cannot show (branches, order, structure before and after).
 
-| 변경 성격 | 다이어그램 |
+| Nature of the change | Diagram |
 |---|---|
-| 데이터 구조나 저장 방식 | 전후 비교 `flowchart` |
-| 처리 순서나 분기 추가 | `flowchart TD` |
-| 여러 시스템이 얽힘 | `sequenceDiagram` |
-| 테이블 신설이나 관계 변경 | `erDiagram` |
-| 상태 전이 규칙 | `stateDiagram-v2` |
+| Data structure or storage method | Before and after `flowchart` |
+| Added processing order or branch | `flowchart TD` |
+| Several systems involved | `sequenceDiagram` |
+| New table or changed relations | `erDiagram` |
+| State transition rules | `stateDiagram-v2` |
 
-큰 PR은 2~3개를 넣되 **각 그림이 다른 질문에 답해야 한다**(구조가 어떻게 바뀌었나, 처리 순서가 어떻게 되나, 실패하면 어떻게 되나).
+A large PR gets 2 or 3 diagrams, but **each diagram must answer a different question** (how the structure changed, what the processing order is, what happens on failure).
 
-작성 주의:
+Writing notes:
 
-- 한글 라벨에 `(`, `)`, `:`, `,`가 있으면 큰따옴표로 감싼다: `A["재시도 (최대 3회)"]`. 안 감싸면 GitHub에서 파싱 오류가 난다
-- 노드는 10개 안팎
-- 그림 바로 아래에 한 줄 캡션
+- If a label, Korean ones included, contains `(`, `)`, `:` or `,`, wrap it in double quotes: `A["Retry (max 3 times)"]`. Without the quotes GitHub reports a parse error
+- About 10 nodes
+- A one-line caption right below the diagram
 
-**전후 비교는 좌우로 놓는다.** 직관과 반대라 아래대로 쓴다.
+**Place before and after side by side.** This works against intuition, so write it as follows.
 
-1. 바깥은 `flowchart LR`이 아니라 `flowchart TD`로 쓰고 각 `subgraph` 안에 `direction TB`를 넣는다. 연결되지 않은 subgraph는 흐름 방향과 수직으로 배치되기 때문이다
-2. subgraph를 역순으로 선언한다. `AFTER`를 먼저 써야 화면 왼쪽에 "변경 전"이 온다
-3. 두 subgraph를 엣지로 잇지 않는다. 이으면 배치가 다시 바뀐다
+1. Write the outer level as `flowchart TD`, not `flowchart LR`, and put `direction TB` inside each `subgraph`. This is because unconnected subgraphs are laid out perpendicular to the flow direction
+2. Declare the subgraphs in reverse order. `AFTER` must come first for "Before" to appear on the left of the screen
+3. Do not connect the two subgraphs with an edge. Connecting them changes the layout again
 
 ```
 flowchart TD
-    subgraph AFTER["변경 후"]
+    subgraph AFTER["After"]
         direction TB
         A2["..."] --> B2["..."]
     end
-    subgraph BEFORE["변경 전"]
+    subgraph BEFORE["Before"]
         direction TB
         A1["..."] --> B1["..."]
     end
 ```
 
-### 줄바꿈
+### Line breaks
 
-GitHub PR 본문은 한 번의 개행도 줄바꿈으로 보여 준다. 한 문단, 한 bullet, 한 표 행은 반드시 한 줄로 쓴다. `<details>`, `<summary>`, 표의 앞뒤에는 빈 줄을 둔다. 없으면 안쪽 표가 렌더링되지 않는다.
+A GitHub PR body shows even a single newline as a line break. Always write one paragraph, one bullet or one table row on one line. Put blank lines before and after `<details>`, `<summary>` and tables. Without them the table inside does not render.
 
-## 4. 출력
+## 4. Output
 
-터미널 화면에서 본문을 복사하면 화면 폭에 맞춰 들어간 줄바꿈과 들여쓰기가 섞인다. 그래서 본문은 파일에서 클립보드로 보낸다.
+Copying the body from the terminal screen mixes in line breaks and indentation added to fit the screen width. So send the body from the file to the clipboard.
 
-1. 본문을 `${PR_DRAFT_DIR:-$HOME/pr-draft}/{레포명}-{브랜치명}.md`에 저장한다. 브랜치명의 `/`는 `-`로 바꾼다(`feat/x`가 하위 폴더가 되지 않게). 레포 안에 두지 않는다. 같은 이름은 덮어쓴다. 파일에는 바깥 코드펜스 없이 본문만 쓴다
-2. 클립보드에 넣는다. macOS는 `pbcopy < {파일}`, Linux는 `xclip -selection clipboard < {파일}` 또는 `wl-copy < {파일}`, Windows는 `powershell.exe -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath '{파일의 Windows 경로}' | Set-Clipboard"`이다(Git Bash에서는 `cygpath -w {파일}`로 Windows 경로를 얻는다. `clip.exe`는 UTF-8 한글을 깨뜨리므로 쓰지 않는다). 클립보드 명령이 없거나 실패하면 파일 경로만 알린다
-3. 화면에는 제목(한 줄 코드블록), 확인용 본문(백틱 4개 코드블록, 복사용이 아니라고 한 줄), 파일 경로만 보여 준다
-4. 수정 요청이 오면 파일을 고치고 클립보드를 다시 채운 뒤 바뀐 부분만 보여 준다
+1. Save the body to `${PR_DRAFT_DIR:-$HOME/pr-draft}/{repo}-{branch}.md`. Replace `/` in the branch name with `-` (so that `feat/x` does not become a subfolder). Do not put it inside the repo. Overwrite a file with the same name. Write only the body in the file, without the outer code fence
+2. Put it on the clipboard. On macOS use `pbcopy < {file}`, on Linux `xclip -selection clipboard < {file}` or `wl-copy < {file}`, on Windows `powershell.exe -NoProfile -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath '{Windows path of the file}' | Set-Clipboard"` (in Git Bash get the Windows path with `cygpath -w {file}`. Do not use `clip.exe`, because it breaks UTF-8 Korean text). If there is no clipboard command or it fails, give only the file path
+3. On screen show only the title (a one-line code block), the body for checking (a code block with 4 backticks, with one line saying it is not for copying), and the file path
+4. When the user asks for a change, edit the file, fill the clipboard again, and show only the changed part
 
-여러 레포에 걸친 작업이면 레포마다 파일을 만들고, 각 "배경" 끝에 "함께 배포할 PR: {레포} `{브랜치}`"와 배포 순서를 적는다. 클립보드는 하나라서 배포 순서대로 하나씩 넣고 "다음"이라고 하면 다음 것을 넣는다.
+If the work spans several repos, make a file for each repo, and at the end of each "Background" write "PR to deploy together: {repo} `{branch}`" and the deployment order. There is only one clipboard, so put the bodies in one at a time in deployment order, and put in the next one when the user says "next".
 
-## 하지 않는 것
+## What this does not do
 
-- `gh pr create`, `git push`, 리뷰어 지정
-- 레포 안에 본문 파일 만들기
-- 돌리지 않은 검증, STALE, PARTIAL, 시각 모름 기록을 "확인한 것"에 쓰기
-- 커밋하기. 커밋이 없으면 멈춘다
-- 기준선 없는 효과 수치 쓰기("리뷰 시간 30% 단축" 등). 전후를 실제로 잰 값만 쓴다
+- `gh pr create`, `git push`, assigning reviewers
+- Create the body file inside the repo
+- Write checks that were not run, or STALE, PARTIAL or TIME UNKNOWN records, in "What was checked"
+- Commit. If there are no commits, stop
+- Write effect numbers without a baseline (such as "review time cut by 30%"). Use only values actually measured before and after
 
-## 왜 이렇게 했나
+## Why it works this way
 
-- 스펙을 읽는 이유: WORK-SPEC은 커밋되지 않는다. 결정과 배포 전 작업을 PR 본문으로 옮기지 않으면, 머지 뒤에는 코드만 남아 의도한 동작인지 버그인지 가릴 근거가 레포에 없다
-- "확인한 것"과 "머지 위험"을 고정 섹션으로 둔 이유: 리뷰어가 먼저 묻는 두 가지(무엇으로 확인했나, 머지하면 무엇이 되돌리기 어렵나)를 diff에서 찾게 두지 않으려는 것이다
-- 머지 위험은 변경 크기가 아니라 되돌릴 수 있는지로 본다. 한 줄짜리 변경도 코드 밖으로 나간 것(스키마, 저장된 데이터, 외부 계약, 공유 상태, 검색 인덱스)은 revert로 돌아오지 않는다. 기준은 `references/merge-risk.md`다
-- 전후 비교에서 `TD`를 쓰는 규칙은 같은 그림을 `LR`과 `TD`로 렌더링해 크기를 비교해 정했다(`LR` 402x840 세로, `TD` 749x403 좌우)
+- Why it reads the spec: WORK-SPEC is not committed. If the decisions and the pre-deployment work are not carried into the PR body, only the code remains after the merge, and the repo has nothing to tell whether a behavior is intended or a bug
+- Why "What was checked" and "Merge risk" are fixed sections: so that the reviewer does not have to dig through the diff for the two things they ask first (what was it checked with, what becomes hard to undo once merged)
+- Merge risk is judged by whether it can be undone, not by the size of the change. Even in a one-line change, what left the code (schema, stored data, external contract, shared state, search index) does not come back with a revert. The criteria are in `references/merge-risk.md`
+- The rule to use `TD` for before and after was decided by rendering the same diagram in `LR` and `TD` and comparing the sizes (`LR` 402x840 stacked, `TD` 749x403 side by side)

@@ -1,63 +1,63 @@
-# 머지 위험 판정
+# Judging merge risk
 
-`git revert`는 저장소의 코드만 되돌린다. 배포가 끝나면 코드 밖으로 먼저 나간 것이 생기고, 되돌린 옛 코드는 그것과 같이 돌아야 한다. 그래서 이 판정의 질문은 "얼마나 많이 바꿨나"가 아니라 "코드 밖으로 무엇이 나갔고, 옛 코드가 그것을 만나면 어떻게 되나"다.
+`git revert` undoes only the code in the repository. Once a deployment is done, some things have already left the code, and the reverted old code has to run alongside them. So the question here is not "how much did we change" but "what left the code, and what happens when the old code meets it".
 
-## 코드 밖으로 나가는 다섯 곳
+## Five places outside the code
 
-변경 파일과 diff를 아래 다섯 곳에 대 본다. 하나도 걸리지 않으면 "코드만 되돌리면 끝"이다. 걸리는지 애매하면 걸린다고 보고 롤백 메모를 쓴다.
+Hold the changed files and the diff against the five places below. If none is touched, "reverting the code is enough". If it is unclear whether one is touched, treat it as touched and write a rollback note.
 
-### DB 스키마
+### DB schema
 
-- 찾을 것: 마이그레이션 파일의 `ALTER`, `DROP`, `RENAME`, `NOT NULL` 추가, 타입 축소, JPA 엔티티의 컬럼과 `@Index` 변경, MyBatis `resultMap`과 조회 컬럼 목록 변경
-- 코드 revert로 안 돌아가는 이유: 스키마는 배포와 따로 적용되고 코드를 되돌려도 그대로다. 롤링 배포 중에는 옛 인스턴스와 새 인스턴스가 같은 스키마를 본다. 컬럼을 지우거나 이름을 바꾸면 옛 인스턴스의 `resultMap`과 엔티티 매핑이 그 자리에서 깨진다
-- 되돌릴 수 있게: 컬럼 추가와 양쪽 쓰기를 먼저 배포하고, 읽는 쪽을 옮기는 배포, 옛 컬럼을 지우는 배포로 나눈다. 앞의 두 배포는 옛 코드가 새 스키마에서도 돈다
-- 롤백 메모에 쓸 것: 옛 코드가 새 스키마에서 도는지(추가만 했으면 돈다), 안 돈다면 스키마를 먼저 되돌리는 DDL과 걸리는 락
+- What to look for: `ALTER`, `DROP`, `RENAME`, added `NOT NULL` and narrowed types in migration files, changes to columns and `@Index` in JPA entities, changes to MyBatis `resultMap` and select column lists
+- Why a code revert does not bring it back: the schema is applied separately from the deployment and stays the same when the code is reverted. During a rolling deployment the old and new instances see the same schema. If a column is dropped or renamed, the `resultMap` and entity mapping of the old instances break right there
+- To make it undoable: split it into a deployment that adds the column and writes to both, a deployment that moves the reading side, and a deployment that drops the old column. In the first two deployments the old code still runs on the new schema
+- What to write in the rollback note: whether the old code runs on the new schema (it does if you only added), and if it does not, the DDL that reverts the schema first and the lock it takes
 
-### 저장된 데이터
+### Stored data
 
-- 찾을 것: 데이터 보정 스크립트, WHERE 없는 `UPDATE`와 `DELETE`, 값의 의미를 바꾸는 쓰기(상태 코드 추가, 금액 단위, 시간대), 새 enum 값을 DB에 저장하기 시작하는 코드
-- 코드 revert로 안 돌아가는 이유: 이미 쓴 행은 남는다. 지운 행은 원본이 없다. 옛 코드가 모르는 상태 값이나 enum을 읽으면 `IllegalArgumentException`이 나거나 분기에서 조용히 빠진다
-- 되돌릴 수 있게: 보정 전에 대상 행을 백업 테이블로 복사한다. 새 상태 값은 읽는 쪽이 먼저 알게 배포하고 쓰는 쪽을 나중에 켠다
-- 롤백 메모에 쓸 것: 되돌린 뒤 남는 행(어떤 조건의 행인지), 옛 코드가 그 행을 읽으면 생기는 일, 복원 방법(백업 테이블, 또는 복원하지 않고 앞으로 고치는 방법)
+- What to look for: data correction scripts, `UPDATE` and `DELETE` without WHERE, writes that change the meaning of a value (new status code, unit of an amount, time zone), code that starts to store a new enum value in the DB
+- Why a code revert does not bring it back: rows already written remain. Deleted rows have no original. When the old code reads a status value or enum it does not know, it throws `IllegalArgumentException` or the row silently falls through the branches
+- To make it undoable: copy the target rows to a backup table before the correction. For a new status value, deploy so that the reading side knows it first, and turn on the writing side later
+- What to write in the rollback note: the rows that remain after the revert (which condition they match), what happens when the old code reads them, and how to restore them (the backup table, or fixing forward without restoring)
 
-### 외부 계약 (API 응답, SQS 메시지)
+### External contract (API response, SQS message)
 
-- 찾을 것: 응답 DTO 필드의 제거, 이름 변경, 타입 변경, 요청 필수값 추가, 지운 요청 매핑, SQS 메시지 클래스와 직렬화 설정 변경, 큐 이름 변경
-- 코드 revert로 안 돌아가는 이유: 앱은 업데이트 전까지 옛 버전이 남고, 프론트와 다른 서비스는 우리 배포와 따로 움직인다. 큐에는 이미 보낸 메시지가 남아 있다. 새 형식으로 보낸 뒤 되돌리면 옛 소비자가 새 형식 메시지를 받는다
-- 되돌릴 수 있게: 필드는 지우지 않고 추가한 뒤 소비자가 옮겼는지 확인하고 지운다. 메시지는 소비자가 옛 형식과 새 형식을 둘 다 읽게 먼저 배포하고 생산자를 나중에 바꾼다. 형식 차이가 크면 새 큐를 쓴다
-- 롤백 메모에 쓸 것: 되돌릴 때 큐에 남는 메시지의 형식과 옛 소비자가 그걸 읽는지, 이미 새 필드를 쓰기 시작한 소비자 목록
+- What to look for: removal, rename or type change of a response DTO field, a new required request value, deleted request mappings, changes to the SQS message class and serialization settings, queue name changes
+- Why a code revert does not bring it back: apps stay on the old version until they are updated, and the frontend and other services move separately from our deployment. Messages already sent remain in the queue. If you revert after sending in the new format, the old consumer receives messages in the new format
+- To make it undoable: do not remove a field. Add the new one, confirm that the consumers have moved, then remove the old one. For messages, first deploy the consumer so that it reads both the old and the new format, and change the producer later. If the formats differ a lot, use a new queue
+- What to write in the rollback note: the format of the messages left in the queue at revert time and whether the old consumer can read them, and the list of consumers that already started to use the new field
 
-### 공유 상태 (Redis 키, 락)
+### Shared state (Redis keys, locks)
 
-- 찾을 것: 키 이름 형식, 직렬화 방식, TTL, 락 키를 만드는 규칙, 락 대기와 임대 시간 변경
-- 코드 revert로 안 돌아가는 이유: 새 형식으로 쓴 값은 TTL 동안 남고, 옛 코드는 그 값을 역직렬화하지 못하거나 다른 키를 본다. 롤링 배포 중 옛 인스턴스와 새 인스턴스가 다른 키로 락을 잡으면 둘 다 획득에 성공해 상호 배제가 깨진다
-- 되돌릴 수 있게: 캐시는 키에 버전을 붙여 옛 키와 새 키가 섞이지 않게 한다. 락 키 규칙을 바꿀 때는 한동안 옛 키와 새 키를 둘 다 잡거나, 해당 작업을 멈추고 한 번에 배포한다
-- 롤백 메모에 쓸 것: 남는 키 패턴과 TTL, 지워야 하면 지울 패턴, 락이면 배포 중 겹치는 구간에 그 작업을 멈출지
+- What to look for: changes to the key name format, serialization method, TTL, the rule that builds the lock key, lock wait and lease times
+- Why a code revert does not bring it back: values written in the new format remain for the TTL, and the old code cannot deserialize them or looks at a different key. If old and new instances lock with different keys during a rolling deployment, both acquire the lock and mutual exclusion breaks
+- To make it undoable: for a cache, put a version in the key so that old and new keys do not mix. When changing the lock key rule, take both the old and the new key for a while, or stop that work and deploy all at once
+- What to write in the rollback note: the key pattern that remains and its TTL, the pattern to delete if deletion is needed, and for a lock, whether to stop that work while the versions overlap during deployment
 
-### 검색 인덱스 (Elasticsearch)
+### Search index (Elasticsearch)
 
-- 찾을 것: 매핑과 분석기 변경, 인덱스 이름과 별칭, 색인 문서에 넣는 필드 변경
-- 코드 revert로 안 돌아가는 이유: 기존 필드의 타입과 분석기는 바꿀 수 없어 새 인덱스로 재색인해야 하고, 별칭을 옮긴 뒤에는 옛 인덱스에 그동안의 쓰기가 없다
-- 되돌릴 수 있게: 새 인덱스를 만들어 재색인하고 별칭만 옮긴다. 옛 인덱스는 롤백 판단이 끝날 때까지 지우지 않는다
-- 롤백 메모에 쓸 것: 별칭을 되돌릴 대상 인덱스, 그 사이 빠진 쓰기를 다시 넣는 방법
+- What to look for: changes to mappings and analyzers, index names and aliases, changes to the fields put into indexed documents
+- Why a code revert does not bring it back: the type and analyzer of an existing field cannot be changed, so you have to reindex into a new index, and after the alias moves, the old index does not have the writes made since then
+- To make it undoable: create a new index, reindex, and move only the alias. Do not delete the old index until the rollback decision is over
+- What to write in the rollback note: the index the alias goes back to, and how to put back the writes missed in between
 
-설정 키와 의존성 버전은 코드와 같이 되돌아가므로 다섯 곳에 넣지 않는다. 새 설정 키가 배포 환경에 먼저 있어야 하면 본문의 "배포 순서"에 적는다.
+Config keys and dependency versions revert together with the code, so they are not among the five places. If a new config key must exist in the deployment environment first, write it in "Deployment order" in the body.
 
-## 롤백 메모
+## Rollback note
 
-걸린 곳마다 세 줄이다.
+Three lines for each place touched.
 
-- 남는 것: 코드를 되돌린 뒤에도 남는 스키마, 행, 메시지, 키, 인덱스
-- 옛 코드가 만나면: 옛 코드가 그것을 읽거나 쓸 때 생기는 일. "아무 일 없음"이면 이유를 붙인다
-- 처리: 그대로 둔다(이유), 정리 명령, 되돌리지 않고 앞으로 고치는 방법 중 하나
+- What remains: the schema, rows, messages, keys or index that remain after the code is reverted
+- When the old code meets it: what happens when the old code reads or writes it. If it is "nothing happens", add the reason
+- Handling: one of leave it as is (with the reason), a cleanup command, or how to fix forward without reverting
 
-"처리"를 못 쓰겠으면 위 "되돌릴 수 있게"대로 PR을 나누자고 제안한다. 본문에 "코드만 되돌리면 끝"이라고 적었는데 변경 파일이 다섯 곳 중 하나에 걸리면 본문을 고친다.
+If you cannot write "Handling", propose splitting the PR as in "To make it undoable" above. If the body says "reverting the code is enough" but a changed file touches one of the five places, fix the body.
 
-## 조용히 틀릴 수 있는 곳
+## Where it can be silently wrong
 
-리뷰어는 바뀐 줄이 많은 파일에 눈이 간다. 위험한 건 틀려도 예외 없이 값만 어긋나는 파일이다. 변경 파일마다 두 가지를 본다.
+A reviewer's eye goes to the files with many changed lines. The dangerous files are the ones where a mistake raises no exception and only the value is off. Look at two things for each changed file.
 
-- 심각도: 돈, 재고, 개인정보, 위 다섯 곳 중 하나에 닿는가
-- 드러나는 방식: 틀리면 바로 예외나 5xx가 나는가, 값만 쌓이는가
+- Severity: does it touch money, stock, personal data, or one of the five places above
+- How it shows: does a mistake raise an exception or 5xx right away, or do wrong values just pile up
 
-심각도가 높고 드러나지 않는 순으로 최대 5개를 적는다. 예: 금액 반올림, 재고 수량 계산, 처리 시간보다 짧을 수 있는 락 임대 시간, 트랜잭션 커밋 전에 보내는 SQS 메시지. 문서, 테스트, 서식만 바뀐 파일은 뺀다. 각 줄에는 파일, 어긋날 수 있는 값, 그것을 잡을 테스트나 알림이 지금 있는지를 쓴다.
+Write at most 5, starting with the ones that have high severity and do not show themselves. Examples: rounding of amounts, stock quantity calculation, a lock lease time that may be shorter than the processing time, an SQS message sent before the transaction commits. Leave out files where only documentation, tests or formatting changed. In each line write the file, the value that can be off, and whether a test or alert that would catch it exists now.
