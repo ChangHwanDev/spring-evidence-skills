@@ -22,14 +22,22 @@ to_json() {
     fi
 }
 
+# 훅의 종료 코드와 stderr 로 판정한다. 0과 2가 아니면 훅이 죽은 것이다. bash 3.2 는 문법 오류로 끝나도 0을 낼 수 있어
+# stderr 의 "파일: line N:" 도 본다. 통과로 세면 훅이 꺼진 것을 놓친다
+verdict() {   # verdict <종료 코드> <stderr>
+    if [[ "$1" -eq 2 ]]; then echo block
+    elif [[ "$1" -ne 0 ]]; then echo "error$1"
+    elif printf '%s' "$2" | grep -qE '\.sh: line [0-9]+: '; then echo crash
+    else echo allow; fi
+}
+
 pass=0; fail=0
 while IFS=$'\t' read -r hook expect cmd note; do
     [[ -z "$hook" || "$hook" == \#* ]] && continue
     cmd=$(printf '%b' "$cmd")   # \n 을 실제 줄바꿈으로
     out=$(to_json "$cmd" | BLOCK_SQL_PROD_PATTERN='prod-' BLOCK_SQL_QA_PATTERN='qa-' BLOCK_SQL_ALLOW_QA_DML=0 bash "$HOOKS/$hook" 2>&1 >/dev/null)
     rc=$?
-    # 0과 2가 아니면 훅이 죽은 것이다. 통과로 세면 훅이 꺼진 것을 놓친다
-    case $rc in 2) got=block ;; 0) got=allow ;; *) got="error$rc" ;; esac
+    got=$(verdict "$rc" "$out")
     if [[ "$got" == "$expect" ]]; then
         pass=$((pass+1))
     else
@@ -78,7 +86,7 @@ while IFS=$'\t' read -r hook expect repo tool form path note; do
     p="$top/$path"
     case "$form" in
         back) p="${p//\//\\}" ;;
-        msys) if [[ "$p" =~ ^([A-Za-z]):(.*)$ ]]; then p="/${BASH_REMATCH[1],,}${BASH_REMATCH[2]}"; fi ;;
+        msys) if [[ "$p" =~ ^([A-Za-z]):(.*)$ ]]; then p="/$(printf '%s' "${BASH_REMATCH[1]}" | tr 'A-Z' 'a-z')${BASH_REMATCH[2]}"; fi ;;
         rel)  p="$path" ;;
     esac
     if [[ "$tool" == BROKEN ]]; then
@@ -88,8 +96,7 @@ while IFS=$'\t' read -r hook expect repo tool form path note; do
     fi
     out=$(printf '%s' "$json" | bash "$HOOKS/$hook" 2>&1 >/dev/null)
     rc=$?
-    # 0과 2가 아니면 훅이 죽은 것이다. 통과로 세면 훅이 꺼진 것을 놓친다
-    case $rc in 2) got=block ;; 0) got=allow ;; *) got="error$rc" ;; esac
+    got=$(verdict "$rc" "$out")
     if [[ "$got" == "$expect" ]]; then
         pass=$((pass+1))
     else
