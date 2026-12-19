@@ -11,8 +11,9 @@
 #   commit_tries  git 다음에 전역 옵션(-C dir, -c k=v, --x)이 오고 그다음이 commit, merge,
 #                 cherry-pick, revert 인 명령. merge, cherry-pick, revert 의 --abort, --quit 는 뺀다.
 #                 hooks/block-git-commit.sh 와 같은 규칙이다
-#   hook_blocks   내용에 BLOCKED 가 든 tool_result. 괄호 안에 훅 이름별 수를 적는다.
-#                 훅 이름은 결과 글에 든 "*.sh" 파일 이름이고, 없으면 BLOCKED 바로 앞 단어다
+#   hook_blocks   내용에 훅의 차단 문구(⛔ BLOCKED)가 든 tool_result. 괄호 안에 훅 이름별 수를 적는다.
+#                 스킬 문서의 실행 상태 BLOCKED 는 세지 않는다.
+#                 훅 이름은 결과 글에 든 "*.sh" 파일 이름이고, 없으면 차단 문구 바로 앞 단어다
 #   outside_refs  실행 폴더 밖 경로를 가리킨 도구 호출. 휴리스틱이다.
 #                 대상: Bash 의 command, Read, Edit, MultiEdit, Write 의 file_path, NotebookEdit 의 notebook_path,
 #                 Glob, Grep 의 path 와 절대 경로로 시작하는 pattern
@@ -124,7 +125,7 @@ for (const [tool, value] of refs) {
 const blocks = [];
 const byHook = {};
 for (const t of results) {
-    const at = t.indexOf("BLOCKED");
+    const at = t.indexOf("⛔ BLOCKED");
     if (at < 0) continue;
     const before = t.slice(0, at);
     const sh = before.match(/([A-Za-z0-9_.-]+)\.sh(?!.*\.sh)/s);
