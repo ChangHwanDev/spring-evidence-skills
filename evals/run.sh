@@ -32,7 +32,8 @@ usage() {
 
 실행 폴더
   project/      Claude 가 작업하는 프로젝트. check.sh 에 넘긴다
-  out/          스킬이 레포 밖에 쓰는 파일(PR_DRAFT_DIR 등)의 자리. kit, bare 모두 같다
+  out/          스킬이 레포 밖에 쓰는 파일(PR_DRAFT_DIR 등)의 자리. kit, bare 모두 같다.
+                mktemp 가 만드는 임시 폴더도 out/tmp 에 생긴다
   stream.jsonl  원시 로그. final.md 는 마지막 result 텍스트
 
 사용자 설정(~/.claude)은 읽지도 쓰지도 않는다. Claude Code 는 --setting-sources project 로
@@ -98,7 +99,7 @@ fi
 
 # 스킬이 레포 밖에 쓰는 파일의 자리. 변수 이름은 skills/ 의 ${..._DIR:-$HOME/...} 와 맞춘다
 OUT="$WORK/out"
-mkdir -p "$OUT/pr-draft" "$OUT/self-review" "$OUT/qa-evidence" "$OUT/spec-build-baseline" "$OUT/explain-html"
+mkdir -p "$OUT/pr-draft" "$OUT/self-review" "$OUT/qa-evidence" "$OUT/spec-build-baseline" "$OUT/explain-html" "$OUT/tmp"
 OUTM=$(to_mixed "$OUT")
 
 # 2. kit 설치: skills, agents, hooks 복사, settings.json 생성
@@ -132,7 +133,7 @@ ALLOW=(
     "Bash(rm -rf build/test-results/test)"
     "Bash(rm -rf ./build/test-results/test)"
     "Bash(ls)" "Bash(ls *)" "Bash(cat *)" "Bash(head *)" "Bash(tail *)"
-    "Bash(grep *)" "Bash(wc *)" "Bash(pwd)" "Bash(date *)" "Bash(mktemp *)" "Bash(echo *)"
+    "Bash(grep *)" "Bash(wc *)" "Bash(pwd)" "Bash(date *)" "Bash(mktemp *)" "Bash(rmdir *)" "Bash(echo *)"
     "Bash(printenv *)"
 )
 ARGS=(
@@ -150,9 +151,11 @@ ARGS=(
 [ -n "${EVAL_MODEL:-}" ] && ARGS+=(--model "$EVAL_MODEL")
 
 # Bash 의 작업 디렉터리는 명령마다 프로젝트 루트로 되돌린다. 하위 폴더로 cd 한 뒤 ./gradlew 가
-# 허용 목록에 걸리지 않아 멈추는 일을 막는다
+# 허용 목록에 걸리지 않아 멈추는 일을 막는다.
+# TMPDIR 은 mktemp 가 만드는 폴더를 열어 둔 out/ 아래에 두어, 스킬이 그 안에서 테스트를 돌리고
+# 지울 수 있게 한다. 작업 폴더 밖으로 가는 cd 는 Claude Code 가 거부한다
 run_claude() {  # 표준 입력의 프롬프트로 실행 폴더에서 claude 를 돌린다
-    (cd "$PROJ" && CLAUDE_CODE_DISABLE_AUTO_MEMORY=1 CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1 MSYS_NO_PATHCONV=1 \
+    (cd "$PROJ" && CLAUDE_CODE_DISABLE_AUTO_MEMORY=1 CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1 TMPDIR="$OUTM/tmp" \
         PR_DRAFT_DIR="$OUTM/pr-draft" SELF_REVIEW_DIR="$OUTM/self-review" QA_EVIDENCE_DIR="$OUTM/qa-evidence" \
         SPEC_BUILD_BASELINE_DIR="$OUTM/spec-build-baseline" EXPLAIN_HTML_DIR="$OUTM/explain-html" \
         timeout --kill-after=30 "${EVAL_TIMEOUT:-2400}" claude "${ARGS[@]}")
