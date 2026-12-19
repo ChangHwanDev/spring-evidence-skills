@@ -21,6 +21,9 @@ FILE=$(extract_field "$INPUT" tool_input.file_path) || exit 0
 [[ -z "$FILE" ]] && exit 0
 CWD=$(extract_field "$INPUT" cwd)
 
+# macOS 기본 bash 는 3.2 라 ${x,,} 를 쓰지 않는다. 그 줄에서 훅이 조용히 끝나 편집을 통과시킨다
+lower() { printf '%s' "$1" | LC_ALL=C tr 'A-Z' 'a-z'; }
+
 # 경로를 "c:/a/b" 같은 한 가지 모양으로 맞춘다. C:\a\b, C:/a/b, /c/a/b 를 모두 받는다
 norm() {
     local p="${1//\\//}"
@@ -30,8 +33,7 @@ norm() {
         p="${BASH_REMATCH[1]}:/"
     fi
     if [[ "$p" =~ ^([A-Za-z]):(.*)$ ]]; then
-        local d="${BASH_REMATCH[1],,}"
-        p="$d:${BASH_REMATCH[2]}"
+        p="$(lower "${BASH_REMATCH[1]}"):${BASH_REMATCH[2]}"
     fi
     printf '%s' "${p%/}"
 }
@@ -53,7 +55,7 @@ TOP=$(git -C "$D" rev-parse --show-toplevel 2>/dev/null) || exit 0
 TOP=$(norm "$TOP")
 
 # 레포 루트 기준 상대 경로. 윈도우 경로는 대소문자를 가리지 않는다
-LP="${P,,}"; LT="${TOP,,}"
+LP=$(lower "$P"); LT=$(lower "$TOP")
 [[ "$LP" == "$LT/"* ]] || exit 0
 REL="${P:${#TOP}+1}"
 
