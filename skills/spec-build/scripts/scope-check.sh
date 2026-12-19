@@ -81,7 +81,8 @@ fi
 # a 의 각 줄이 b 의 어떤 줄과도 맞지 않으면 출력한다. mode=changed 면 a 가 변경 파일, b 가 스펙 경로
 unmatched() {
     awk -v mode="$3" '
-        NR == FNR { other[$0] = 1; next }
+        # NR == FNR 은 첫 파일이 비면(바뀐 파일 0개) 둘째 파일을 첫 파일로 읽는다
+        FILENAME == ARGV[1] { other[$0] = 1; next }
         {
             line = $0
             found = (line in other)

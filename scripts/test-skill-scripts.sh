@@ -125,6 +125,12 @@ out=$(bash "$SB/scope-check.sh" WORK-SPEC-x.md origin/main 2>&1); rc=$?
 expect_rc  "scope: 목록에 있는 문서를 바꾸면 0" 0 $rc "$out"
 expect_has "scope: 문서 수를 따로 센다" "$out" "변경된 문서 3개"
 
+new_repo scope-nochange
+printf '## 3. 파일 변경 목록\n| 파일 | 변경 내용 | 근거 |\n|---|---|---|\n| src/main/java/app/OrderService.java | cancel | R1 |\n| src/main/java/app/OrderController.java | api | R1 |\n' > WORK-SPEC-x.md
+out=$(bash "$SB/scope-check.sh" WORK-SPEC-x.md origin/main 2>&1); rc=$?
+expect_rc  "scope: 아무것도 안 바꿨으면 1" 1 $rc "$out"
+expect_has "scope: 아무것도 안 바꿨으면 목록 전체가 누락이다" "$out" "목록에 있는데 안 바뀐 파일 (2)"
+
 new_repo scope-en
 printf '## 3. File changes\n### Modified\n| File | Change | Basis |\n|---|---|---|\n| src/main/java/app/OrderService.java | cancel | R1 |\n## 4. Next\n| File |\n|---|\n| Other.java |\n' > WORK-SPEC-x.md
 echo a2 > src/main/java/app/OrderService.java
