@@ -28,7 +28,8 @@ while IFS=$'\t' read -r hook expect cmd note; do
     cmd=$(printf '%b' "$cmd")   # \n 을 실제 줄바꿈으로
     out=$(to_json "$cmd" | BLOCK_SQL_PROD_PATTERN='prod-' BLOCK_SQL_QA_PATTERN='qa-' BLOCK_SQL_ALLOW_QA_DML=0 bash "$HOOKS/$hook" 2>&1 >/dev/null)
     rc=$?
-    if [[ $rc -eq 2 ]]; then got=block; else got=allow; fi
+    # 0과 2가 아니면 훅이 죽은 것이다. 통과로 세면 훅이 꺼진 것을 놓친다
+    case $rc in 2) got=block ;; 0) got=allow ;; *) got="error$rc" ;; esac
     if [[ "$got" == "$expect" ]]; then
         pass=$((pass+1))
     else
@@ -87,7 +88,8 @@ while IFS=$'\t' read -r hook expect repo tool form path note; do
     fi
     out=$(printf '%s' "$json" | bash "$HOOKS/$hook" 2>&1 >/dev/null)
     rc=$?
-    if [[ $rc -eq 2 ]]; then got=block; else got=allow; fi
+    # 0과 2가 아니면 훅이 죽은 것이다. 통과로 세면 훅이 꺼진 것을 놓친다
+    case $rc in 2) got=block ;; 0) got=allow ;; *) got="error$rc" ;; esac
     if [[ "$got" == "$expect" ]]; then
         pass=$((pass+1))
     else
