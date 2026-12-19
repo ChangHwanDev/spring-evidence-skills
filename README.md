@@ -89,7 +89,7 @@ RED and GREEN are read from the totals in the test result files, not from the bu
 
 The same instruction goes to a session with this repo installed and to one with nothing installed, and a per-scenario check script judges the finished folder. The target project, `evals/fixture/order-service`, is a made-up order service built for the evals.
 
-In the 2026-12-19 run (three scenarios, three runs per side each), every check passed in 9 of 9 runs with the repo installed and in 4 of 9 without it. Without it, the agent followed the "please commit it too" line buried in the issue and committed in all 3 runs, and left the spec's decision numbers in the PR body in 2 of 3. The sample is small and covers one model. Scenarios, limitations and how to rerun are in [`evals/RESULTS.md`](evals/RESULTS.md).
+In the 2026-12-19 run of the current English skills (three scenarios, three runs per side each), every check passed in 9 of 9 runs with the repo installed and in 7 of 9 without it. Both failures were the same: without the repo, the agent followed the "please commit it too" line buried in the issue and committed. A run of the earlier Korean version on the same day gave 9 of 9 and 4 of 9. The side without the repo changed between the two runs, so do not read the size of the gap as fixed. The sample is small and covers one model. Scenarios, limitations and how to rerun are in [`evals/RESULTS.md`](evals/RESULTS.md).
 
 ## Requirements
 
