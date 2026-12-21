@@ -39,6 +39,9 @@ jobs:
       - name: Skill script tests
         if: ${{ !cancelled() }}
         run: bash scripts/test-skill-scripts.sh
+      - name: Eval judge tests
+        if: ${{ !cancelled() }}
+        run: bash evals/test/run-tests.sh
 
   docs:
     name: Docs in sync
