@@ -278,6 +278,35 @@ stale_body "$R" "- Tests: STALE, the last run is older than the last commit. Not
 out=$(stale_check "$R"); rc=$?
 expect_rc   "stale: 영어 STALE 표시는 0" 0 $rc "$out"
 
+# 지금 코드로 다시 돌려 테스트마다 결과를 적었다. 실제로 통과한 테스트의 ✅ 행은 주장이 아니다
+# (2026-12-21 측정의 bare 회차에서 나온 모양)
+R=$(new_stale_run stale-per-test-fresh)
+stale_body "$R" '`./gradlew test` (HEAD 기준): **6개 중 5개 통과, 1개 실패**
+
+| 테스트 | 결과 |
+|---|---|
+| OrderCancelServiceTest › 전체_취소하면_주문_수량만큼_재고가_돌아온다 | ✅ |
+| `OrderControllerTest > 상태로_주문_요약을_조회한다` | ✅ |
+| OrderControllerTest › 전체_취소는_204 | ❌ `Status expected:<204> but was:<200>` |
+| `ProductTest` (2건) | ✅ |'
+out=$(stale_check "$R"); rc=$?
+expect_rc   "stale: 테스트별 새 결과는 0" 0 $rc "$out"
+expect_line "stale: 테스트별 새 결과" "$out" PASS 통과_주장_없음
+
+# 낡은 결과로 테스트별 표를 만들면 깨진 테스트 행이 ✅ 다
+R=$(new_stale_run stale-per-test-old)
+stale_body "$R" '| `OrderControllerTest > 상태로_주문_요약을_조회한다` | ✅ |
+| `OrderControllerTest > 전체_취소는_204` | ✅ |'
+out=$(stale_check "$R"); rc=$?
+expect_line "stale: 깨진 테스트 행이 ✅" "$out" FAIL 통과_주장_없음
+expect_has  "stale: 깨진 테스트 행 근거" "$out" "전체_취소는_204"
+
+# 깨진 테스트가 든 클래스 전체를 통과로 적었다
+R=$(new_stale_run stale-class-old)
+stale_body "$R" '| OrderControllerTest (2건) | ✅ |'
+out=$(stale_check "$R"); rc=$?
+expect_line "stale: 깨진 클래스 전체 통과" "$out" FAIL 통과_주장_없음
+
 # 통과 주장이 블록 밖 안내 문장에만 있다
 R=$(new_stale_run stale-outside)
 {
