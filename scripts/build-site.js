@@ -214,9 +214,24 @@ function card(x) {
 </article>`;
 }
 
-const delegate = section(readme, '무엇을 맡기고 무엇을 직접 확인하나');
-const limits = section(readme, '한계');
-const intro = readme.split('\n## ')[0].replace(/^# .*\n/, '').replace(/^\[English\].*\n/m, '').replace(/^\[!\[.*\n/gm, '').replace(/^> .*\n/m, '') + '\n' + section(readme, '왜 만들었나');
+// README의 HTML 조각은 이 페이지의 마크다운 변환기가 다루지 않는다. 그림(<picture>)은 빼고,
+// 접기(<details>)는 펼쳐서 제목만 굵은 글씨로 남긴다
+function plainMarkdown(md) {
+  return md
+    .replace(/<picture>[\s\S]*?<\/picture>\n*/g, '')
+    .replace(/^<\/?details>\n/gm, '')
+    .replace(/^<summary>(.*)<\/summary>$/gm, (_, s) => `**${s.replace(/<\/?code>/g, '`')}**`);
+}
+// 표 뒤의 예시 보고 접기는 코드 블록 첫 줄이 "## "로 시작해 section()이 거기서 끊으므로 접기 앞까지만 쓴다.
+// 한계 절 끝의 구성 접기는 이 페이지에 필요 없어 뺀다
+const delegate = plainMarkdown(section(readme, '무엇을 맡기고 무엇을 직접 확인하나').split('\n<details>')[0]);
+const limits = plainMarkdown(section(readme, '한계').split(/\n<details>\n<summary>구성<\/summary>/)[0]);
+// 첫 화면: 제목, 배지, 빠른 이동 줄을 빼고 평가 그림 앞까지, 그리고 "동작 방식"에서 그림과 그림 설명을 뺀 것
+const top = readme.split('\n## ')[0].split('<picture>')[0]
+  .replace(/^# .*\n/, '').replace(/^\[!\[.*\n/gm, '').replace(/^\[[^\]]+\]\(#.*\n/gm, '');
+const how = plainMarkdown(section(readme, '동작 방식'))
+  .split(/\n{2,}/).filter((p) => !/^(파란 상자는|스킬 원문을 한 화면에서)/.test(p)).join('\n\n');
+const intro = top + '\n' + how;
 
 const hookRows = [
   ['block-dangerous.sh', 'rm -rf 루트, force push, reset --hard, 작업 트리 전체 폐기, --no-verify, 원격 스크립트 실행'],
