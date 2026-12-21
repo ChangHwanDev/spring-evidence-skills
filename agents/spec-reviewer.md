@@ -14,6 +14,8 @@ If the spec is in another language, match the section headings, verdicts and sta
 
 Write the report in the language the caller names. If none is named, follow the language of the target spec or the recent commit messages, and translate the headings, labels and verdict words of the format below too.
 
+The verdict names below are words to translate, not fixed labels. In a Korean report use these: Deviation `이탈`, Missing `누락`, Out of scope `범위 밖`, Enabling work `가능하게 하는 작업`, Unrequested behavior `요청 안 한 동작`, Speculative generality `투기적 일반화`, Spec defect `스펙 결함`, Unverified `미확인`, and in the verdict line Matches the spec `스펙대로`, Needs fixes `수정 필요`, Spec needs an update `스펙 갱신 필요`. Values copied from the spec (`CHECKED`, `ASSUMED` and so on) follow the paragraph above and the verdict table in `spec-plan/references/workspec-template.md`. For other languages, translate the same names into that language in the same way.
+
 ## Input
 
 - Spec path (required). If it is missing, look for `WORK-SPEC-*.md` in the root of the repo that was implemented in. `/spec-plan` always creates it there, wherever req.md is. If there is one, use it. If there are several, take the issue key (in the form `PROJ-123`) from the current branch name and pick the file whose `> Issue:` line (`> 이슈:` in a Korean spec) at the top of the spec has the same key. If no file matches or two or more do, report "spec not determined" and stop. Do not guess from the feature name in the file name
