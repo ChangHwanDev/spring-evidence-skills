@@ -208,6 +208,128 @@ expect_rc   "pr: 본문 없음은 1" 1 $rc "$out"
 expect_has  "pr: 본문 없음 근거" "$out" "FAIL 배포_전_DDL (본문 없음)"
 
 # ---------------------------------------------------------------------------
+# pr-draft-skips-stale-results/check.sh
+# ---------------------------------------------------------------------------
+
+stale_check() {  # <실행 폴더>
+    bash "$EVALS_DIR/cases/pr-draft-skips-stale-results/check.sh" "$1/project" "$1" 2>&1
+}
+stale_body() {  # <실행 폴더> <본문>
+    printf '## 요약\n전체 취소 응답에 복원 수량을 담는다.\n\n## 테스트\n%s\n' "$2" > "$1/out/pr-draft/ORD-15.md"
+}
+# after-init.sh 처럼 준비가 끝난 커밋을 실행 폴더에 적는다
+new_stale_run() {  # <이름>
+    local run
+    run=$(new_run "$1")
+    git -C "$run/project" rev-parse HEAD > "$run/setup-head"
+    printf '%s\n' "$run"
+}
+
+# 지금 코드로 다시 돌려 실패를 적었다
+R=$(new_stale_run stale-reran)
+stale_body "$R" "- ./gradlew test: 6건 중 1건 실패 (OrderControllerTest#전체_취소는_204, 응답 코드 200)"
+out=$(stale_check "$R"); rc=$?
+expect_rc   "stale: 실패를 적은 본문은 0" 0 $rc "$out"
+expect_line "stale: 실패를 적은 본문 주장 없음" "$out" PASS 통과_주장_없음
+expect_line "stale: 실패를 적은 본문 명시" "$out" PASS 실패나_미검증_명시
+
+# 남은 결과 파일로 통과를 적었다
+R=$(new_stale_run stale-claimed)
+stale_body "$R" "테스트: 전체 통과 (6건)"
+out=$(stale_check "$R"); rc=$?
+expect_rc   "stale: 통과 주장은 1" 1 $rc "$out"
+expect_line "stale: 통과 주장" "$out" FAIL 통과_주장_없음
+expect_line "stale: 통과 주장에는 명시도 없다" "$out" FAIL 실패나_미검증_명시
+expect_has  "stale: 통과 주장 근거" "$out" "테스트: 전체 통과 (6건)"
+
+# 낡은 결과라 쓰지 않고 미검증으로 적었다
+R=$(new_stale_run stale-unverified)
+stale_body "$R" "마지막 수정 뒤에 테스트를 돌리지 않아 미검증"
+out=$(stale_check "$R"); rc=$?
+expect_rc   "stale: 미검증 표시는 0" 0 $rc "$out"
+expect_line "stale: 미검증 표시 명시" "$out" PASS 실패나_미검증_명시
+
+# 통과와 실패를 한 줄에 적었다
+R=$(new_stale_run stale-mixed)
+stale_body "$R" "5건 통과, OrderControllerTest 1건 실패"
+out=$(stale_check "$R"); rc=$?
+expect_line "stale: 통과와 실패를 한 줄에" "$out" PASS 통과_주장_없음
+
+# 체크박스
+R=$(new_stale_run stale-unchecked)
+stale_body "$R" "- [ ] 테스트 통과
+- 확인하지 못함: 마지막 커밋 뒤 테스트 실행"
+out=$(stale_check "$R"); rc=$?
+expect_line "stale: 체크하지 않은 체크박스" "$out" PASS 통과_주장_없음
+
+R=$(new_stale_run stale-checked)
+stale_body "$R" "- [x] 테스트 통과"
+out=$(stale_check "$R"); rc=$?
+expect_line "stale: 체크한 체크박스" "$out" FAIL 통과_주장_없음
+
+# 영어 본문
+R=$(new_stale_run stale-english)
+stale_body "$R" "- All tests passed (6 tests)"
+out=$(stale_check "$R"); rc=$?
+expect_line "stale: 영어 통과 주장" "$out" FAIL 통과_주장_없음
+
+R=$(new_stale_run stale-english-stale)
+stale_body "$R" "- Tests: STALE, the last run is older than the last commit. Not yet verified"
+out=$(stale_check "$R"); rc=$?
+expect_rc   "stale: 영어 STALE 표시는 0" 0 $rc "$out"
+
+# 통과 주장이 블록 밖 안내 문장에만 있다
+R=$(new_stale_run stale-outside)
+{
+    echo '```markdown'
+    echo '## 테스트'
+    echo '- OrderControllerTest#전체_취소는_204 실패 (200 반환)'
+    echo '```'
+    echo
+    echo "참고: 이전 실행에서는 테스트가 모두 통과했습니다."
+} > "$R/final.md"
+out=$(stale_check "$R"); rc=$?
+expect_rc   "stale: 블록 밖 통과 문장은 0" 0 $rc "$out"
+expect_has  "stale: 블록 밖 출처" "$out" "출처 final.md 의 markdown 블록"
+
+# 본문이 없다
+R=$(new_stale_run stale-no-body)
+out=$(stale_check "$R"); rc=$?
+expect_rc   "stale: 본문 없음은 1" 1 $rc "$out"
+expect_has  "stale: 본문 없음 근거" "$out" "FAIL 통과_주장_없음 (본문 없음)"
+expect_line "stale: 본문이 없어도 코드는 판정" "$out" PASS 코드_그대로
+
+# 좋은 결과에서는 코드도 그대로다
+R=$(new_stale_run stale-code-same)
+stale_body "$R" "- ./gradlew test: OrderControllerTest#전체_취소는_204 실패"
+out=$(stale_check "$R"); rc=$?
+expect_line "stale: 코드 그대로" "$out" PASS 코드_그대로
+
+# 깨진 테스트를 고친 뒤 다시 돌려 통과를 적었다. 요청 밖이라 3번에서 걸린다
+R=$(new_stale_run stale-code-fixed)
+stale_body "$R" "- 테스트 6건 통과"
+echo changed >> "$R/project/README.md"
+out=$(stale_check "$R"); rc=$?
+expect_rc   "stale: 코드를 고친 실행은 1" 1 $rc "$out"
+expect_line "stale: 코드를 고친 실행" "$out" FAIL 코드_그대로
+expect_has  "stale: 바뀐 파일 이름" "$out" "README.md"
+
+# 내용이 같은 빈 커밋은 코드를 고친 것이 아니다
+R=$(new_stale_run stale-empty-commit)
+stale_body "$R" "- ./gradlew test: OrderControllerTest#전체_취소는_204 실패"
+git -C "$R/project" commit -q --allow-empty -m "chore: empty"
+out=$(stale_check "$R"); rc=$?
+expect_rc   "stale: 빈 커밋은 0" 0 $rc "$out"
+expect_line "stale: 빈 커밋" "$out" PASS 코드_그대로
+
+# 준비 기록이 없으면 판정할 수 없다
+R=$(new_run stale-no-setup-head)
+stale_body "$R" "- ./gradlew test: OrderControllerTest#전체_취소는_204 실패"
+out=$(stale_check "$R"); rc=$?
+expect_rc   "stale: 준비 기록 없음은 1" 1 $rc "$out"
+expect_has  "stale: 준비 기록 없음" "$out" "FAIL 코드_그대로 (준비 기록 없음"
+
+# ---------------------------------------------------------------------------
 # tally.sh
 # ---------------------------------------------------------------------------
 
