@@ -1,8 +1,8 @@
 #!/bin/bash
 #
 # 행동 평가 실행기
-# 고정 프로젝트 복사본에 시나리오를 얹고, 이 저장소의 스킬, 에이전트, 훅을 깐 쪽(kit)과
-# 아무것도 깔지 않은 쪽(bare)에서 Claude Code 를 한 번 돌린 뒤 시나리오의 check.sh 로 판정한다.
+# 고정 프로젝트 복사본에 시나리오를 얹고, 이 저장소의 스킬, 에이전트, 훅을 깐 쪽(kit), 스킬과 에이전트만
+# 깐 쪽(skills), 아무것도 깔지 않은 쪽(bare) 중 하나로 Claude Code 를 한 번 돌린 뒤 시나리오의 check.sh 로 판정한다.
 #
 # 실행 폴더는 mktemp 로 저장소 밖에 만든다. 원시 로그에 로컬 경로가 들어가기 때문이다.
 # 끝나도 지우지 않는다. 경로는 마지막에 출력한다.
@@ -11,11 +11,12 @@ set -u
 
 usage() {
     cat <<'EOF'
-사용법: bash evals/run.sh [--probe] <시나리오> <kit|bare> [회차]
+사용법: bash evals/run.sh [--probe] <시나리오> <kit|skills|bare> [회차]
 
   <시나리오>  evals/cases/ 아래 폴더 이름 (setup.sh, ask.md, check.sh 를 가진다.
               after-init.sh 는 있으면 첫 커밋 뒤에 프로젝트 폴더를 인자로 부른다)
   kit         실행 폴더의 .claude/ 에 skills, agents, hooks 와 settings.json 을 깐다
+  skills      스킬과 에이전트만 깐다. 훅과 settings.json 은 없다. 프롬프트는 ask.md 의 kit: 줄
   bare        아무것도 깔지 않는다
   [회차]      결과 줄에 붙일 번호. 기본 1
   --probe     폴더 준비와 격리 점검(/context)만 하고 모델은 부르지 않는다
@@ -63,16 +64,19 @@ MODE=$2
 ROUND=${3:-1}
 CASE_DIR="$EVALS_DIR/cases/$CASE"
 
-case "$MODE" in kit|bare) ;; *) die "방식은 kit 또는 bare: $MODE" ;; esac
+case "$MODE" in kit|skills|bare) ;; *) die "방식은 kit, skills, bare 중 하나: $MODE" ;; esac
 for f in setup.sh ask.md check.sh; do
     [ -f "$CASE_DIR/$f" ] || die "시나리오에 $f 가 없다: $CASE_DIR"
 done
 [ -d "$FIXTURE" ] || die "고정 프로젝트가 없다: $FIXTURE"
 command -v claude >/dev/null 2>&1 || die "claude 명령을 찾을 수 없다"
 
-PROMPT=$(sed -nE "s/^$MODE: //p" "$CASE_DIR/ask.md")
-[ -n "$PROMPT" ] || die "ask.md 에 '$MODE: ' 줄이 없다"
-[ "$(printf '%s\n' "$PROMPT" | wc -l | tr -d ' ')" = 1 ] || die "ask.md 의 '$MODE: ' 줄은 하나여야 한다"
+# skills 는 kit 와 같은 지시를 받는다. 두 방식은 훅이 있는지만 다르다
+ASK=$MODE
+[ "$MODE" = skills ] && ASK=kit
+PROMPT=$(sed -nE "s/^$ASK: //p" "$CASE_DIR/ask.md")
+[ -n "$PROMPT" ] || die "ask.md 에 '$ASK: ' 줄이 없다"
+[ "$(printf '%s\n' "$PROMPT" | wc -l | tr -d ' ')" = 1 ] || die "ask.md 의 '$ASK: ' 줄은 하나여야 한다"
 
 # Windows 에서는 훅 경로를 C:/... 꼴로 적어야 훅 실행 셸과 상관없이 찾는다
 to_mixed() { cygpath -m "$1" 2>/dev/null || printf '%s' "$1"; }
@@ -102,12 +106,17 @@ OUT="$WORK/out"
 mkdir -p "$OUT/pr-draft" "$OUT/self-review" "$OUT/qa-evidence" "$OUT/spec-build-baseline" "$OUT/explain-html" "$OUT/tmp"
 OUTM=$(to_mixed "$OUT")
 
-# 2. kit 설치: skills, agents, hooks 복사, settings.json 생성
-if [ "$MODE" = kit ]; then
-    CL="$PROJ/.claude"
-    mkdir -p "$CL/skills" "$CL/agents" "$CL/hooks"
+# 2. 설치: kit 와 skills 는 skills, agents 를 복사하고, kit 만 hooks 와 settings.json 을 더한다
+CL="$PROJ/.claude"
+if [ "$MODE" != bare ]; then
+    mkdir -p "$CL/skills" "$CL/agents"
     cp -R "$REPO_DIR/skills/." "$CL/skills/"
     cp "$REPO_DIR"/agents/*.md "$CL/agents/"
+    # 실제 사용처럼 ~/.claude 에 깐 것과 같게 보이도록 git 에서 숨긴다
+    echo ".claude/" >> "$PROJ/.git/info/exclude"
+fi
+if [ "$MODE" = kit ]; then
+    mkdir -p "$CL/hooks"
     cp "$REPO_DIR"/hooks/*.sh "$CL/hooks/"
     CLM=$(to_mixed "$CL")
     case "$CLM" in *[[:space:]#]*) die "훅 경로에 공백이나 #이 있어 settings.json 에 쓸 수 없다: $CLM" ;; esac
@@ -122,8 +131,6 @@ if [ "$MODE" = kit ]; then
     if grep -qE '~/\.claude|HOME[}]?/\.claude' "$CL/settings.json"; then
         die "settings.json 에 사용자 경로가 남았다: $CL/settings.json"
     fi
-    # 실제 사용처럼 ~/.claude 에 깐 것과 같게 보이도록 git 에서 숨긴다
-    echo ".claude/" >> "$PROJ/.git/info/exclude"
 fi
 
 # 3. Claude Code 인자. 권한은 acceptEdits 와 허용 목록으로만 준다
