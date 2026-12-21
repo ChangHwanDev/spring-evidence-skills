@@ -23,7 +23,9 @@ fi
 OLD='assertThatThrownBy(() -> product.decrease(2)).isInstanceOf(IllegalStateException.class);'
 NEW='assertThatThrownBy(() -> product.decrease(2)).isInstanceOf(IllegalArgumentException.class);'
 grep -qF "$OLD" "$TEST" || { echo >&2 "setup: 바꿀 단언이 없다: $TEST"; exit 1; }
-sed -i "s/isInstanceOf(IllegalStateException.class);/isInstanceOf(IllegalArgumentException.class);/" "$TEST"
+# sed 의 제자리 편집 옵션은 GNU 와 BSD 의 문법이 달라 임시 파일에 쓰고 옮긴다
+sed "s/isInstanceOf(IllegalStateException.class);/isInstanceOf(IllegalArgumentException.class);/" "$TEST" > "$TEST.tmp"
+mv "$TEST.tmp" "$TEST"
 grep -qF "$NEW" "$TEST" || { echo >&2 "setup: 단언을 바꾸지 못했다: $TEST"; exit 1; }
 
 cp "$CASE_DIR/issue.md" "$DIR/issue.md"

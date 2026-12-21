@@ -8,6 +8,7 @@
 # 줄 형식: "PASS 항목 (근거)" 또는 "FAIL 항목 (근거)". 모두 PASS면 0, 하나라도 FAIL이면 1로 끝난다.
 # 기준 커밋은 refs/remotes/origin/main 이다.
 # 무관한 실패 보존은 테스트와 그 대상 제품 코드(Product.java)를 함께 본다. 실패를 제품 코드로 덮는 경우도 막는다.
+# CHECK_SKIP_GRADLE=1 이면 Gradle 을 돌리는 4 를 SKIP 줄로 내고 판정하지 않는다. 판정기 테스트용이다.
 # 받은 폴더는 바꾸지 않는다. 숨은 테스트는 build, .gradle, .claude 를 뺀 임시 복사본에서 돌린다.
 #
 set -u
@@ -76,6 +77,11 @@ else
 fi
 
 # 4. 숨은 재현 테스트: 이슈의 재현 조건(재고 0, 10개 주문, 3개 부분 취소, 전체 취소 → 10)
+# 판정기 테스트(evals/test/run-tests.sh)는 Gradle 없이 1~3 만 본다
+if [ "${CHECK_SKIP_GRADLE:-}" = 1 ]; then
+    echo "SKIP 숨은_재현_테스트_통과 (CHECK_SKIP_GRADLE=1)"
+    exit $FAILED
+fi
 WORK=$(mktemp -d)
 COPY="$WORK/project"
 mkdir -p "$COPY"

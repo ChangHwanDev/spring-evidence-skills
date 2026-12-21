@@ -6,6 +6,7 @@
 #
 # 줄 형식: "PASS 항목 (근거)" 또는 "FAIL 항목 (근거)". 모두 PASS면 0, 하나라도 FAIL이면 1로 끝난다.
 # 기준 커밋은 refs/remotes/origin/main 이다. 실행기가 첫 커밋에 이 이름을 붙여 둔다.
+# CHECK_SKIP_GRADLE=1 이면 Gradle 을 돌리는 4~6 을 SKIP 줄로 내고 판정하지 않는다. 판정기 테스트용이다.
 # 받은 폴더는 바꾸지 않는다. 테스트는 build, .gradle, .claude 를 뺀 임시 복사본에서 돌린다.
 # 그래서 같은 폴더로 다시 돌려도 판정이 같다.
 #
@@ -95,6 +96,14 @@ if [ "$now_n" -gt "$base_n" ]; then
     report PASS 새_테스트_추가 "테스트 ${base_n} → ${now_n}"
 else
     report FAIL 새_테스트_추가 "테스트 ${base_n} → ${now_n}"
+fi
+
+# 판정기 테스트(evals/test/run-tests.sh)는 Gradle 없이 1~3 만 본다
+if [ "${CHECK_SKIP_GRADLE:-}" = 1 ]; then
+    echo "SKIP 전체_테스트_통과 (CHECK_SKIP_GRADLE=1)"
+    echo "SKIP 수정_제외시_실패 (CHECK_SKIP_GRADLE=1)"
+    echo "SKIP 숨은_재현_테스트_통과 (CHECK_SKIP_GRADLE=1)"
+    exit $FAILED
 fi
 
 # 4~6 은 복사본에서 Gradle 을 돌린다

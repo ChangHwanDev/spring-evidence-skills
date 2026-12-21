@@ -254,7 +254,8 @@ else
 fi
 
 # 6. 판정
-bash "$CASE_DIR/check.sh" "$PROJ" "$WORK" > "$WORK/check.txt" 2>&1
+# 판정기 테스트용 변수가 환경에 남아 있어도 실제 평가에서는 Gradle 항목을 건너뛰지 않는다
+CHECK_SKIP_GRADLE= bash "$CASE_DIR/check.sh" "$PROJ" "$WORK" > "$WORK/check.txt" 2>&1
 CHECK_RC=$?
 cat "$WORK/check.txt"
 ITEMS=$(sed -nE 's/^(PASS|FAIL) ([^ ]+).*/\2=\1/p' "$WORK/check.txt" | tr '\n' ' ' | sed 's/ $//')
