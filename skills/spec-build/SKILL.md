@@ -70,6 +70,13 @@ Implement according to the spec's file changes, data model and core logic.
 
 - Read the target file and its callers again before editing. The code may have changed after the spec was written
 - If the spec and the code conflict (an assumed method does not exist, a signature differs), do not work around it. Stop and report. Do not overturn user decisions in the decision log during implementation
+- If the agent reports that it could not confirm an `ASSUMED` API (a read or a command was denied, the source was not found), main checks it itself in a usage inside the project or in the dependency source. If main confirms it, change the row to `CHECKED`, write the `file:line` it read in the Basis column, and tell the agent to continue. If main cannot confirm it either, do not decide alone. Ask the user once. Never mark a row `CHECKED` or `HOLDS` without a place you read
+  ```
+  Could not confirm {API}: {why it could not be checked}.
+  1. Continue on the assumption and leave it in the completion report
+  2. Stop here
+  Recommendation: {number}. Reason: {what breaks if the assumption is wrong, and which test would show it first}
+  ```
 - **Do not create files, methods or queries that are not in the file changes list.** If one is really needed, the agent stops and reports, and main decides the out-of-scope category (the categories are defined in `../../agents/spec-reviewer.md` "Verdicts"). If it is Enabling work, main adds a row with its basis to the list and tells the agent to continue. Otherwise main asks the user. Improvements noticed along the way go only into "Follow-ups"
 - Test files are not in the file changes list. Their scope is the "Test strategy" table, and files under `src/test` for its rows may be created and edited freely
 - Do not even import what "Ownership and dependency direction" lists under "What it does not call". If the implementation is impossible without that dependency, it is a Spec defect, so ask
@@ -174,6 +181,7 @@ Done when: Deviation and Missing are at 0, Unrequested behavior and Speculative 
 - Machine checks ({time of the last run}): static checks {0} findings (warnings left {N}: reason) / EXPLAIN {passed}/{total} / consumed fields {done / N/A} / slice {passed}/{total} (pre-existing failures: class and cause)
 - Self-review: {report file path}, applied {N} / on hold {N} (reason)
 - git: {N} staged, waiting for commit, overlaps with user changes {none / files}
+- Unconfirmed assumptions: none / {API, why it could not be checked, user's decision}
 - Out of scope: none / {category, item, handling}
 - Follow-ups: none / {items}
 - Next step: check the changes and commit, then /pr-draft (only committed changes go into the PR body)
@@ -185,6 +193,7 @@ Done when: Deviation and Missing are at 0, Unrequested behavior and Speculative 
 - Why all slice tests run every time: an agent tends to run only the tests of the class it edited and report a pass. But adding a single dependency to common exception handling or configuration can stop the controller slice tests of the same module from starting their context all at once, and other failures stay hidden meanwhile. It is hard to tell from the file list alone which change breaks the context, so there is no condition
 - Why background agents do the implementation: if main implements, the user's questions wait in the queue during long builds and tests. Main still runs the machine checks itself, so that an agent's report of "it passed" is not used as evidence
 - Why only main edits the spec: if an agent could add rows to the list, it could lift the rule "do not create files outside the list" by itself
+- Why main does not settle an assumption it could not check: the row would read `CHECKED` with nothing behind it, and `spec-reviewer` stops questioning calls to APIs the spec marks as checked
 - Why the self-review is a separate skill: the same review is needed for changes made by hand and after `/fix-from-repro`. Only the handling of its results stays here
 - Why it does not commit: a person decides what to keep as one unit. `hooks/block-git-commit.sh` enforces the same boundary by machine
 - Why comparison and verdicts are scripts: command snippets in a document stay wrong until someone runs them. `scripts/test-skill-scripts.sh` runs the scripts in a temporary repo to check them
