@@ -1,24 +1,24 @@
 #!/bin/bash
 #
-# 남아 있는 테스트 결과 파일이 지금 코드의 근거인지 파일 시각으로 가린다.
+# Tells by file time whether the test result files that are lying around are evidence for the current code.
 #
-#   bash evidence-freshness.sh [기준]
+#   bash evidence-freshness.sh [base]
 #
-#   기준: origin/main 같은 원격 추적 이름. 생략하면 origin/HEAD, origin/main, origin/master 순으로 찾는다. 원격이 없는 레포는 로컬 브랜치 이름(main)을 넘긴다
+#   base: a remote-tracking name such as origin/main. If omitted, tries origin/HEAD, origin/main, origin/master in that order. For a repo without a remote, pass a local branch name (main)
 #
-# 결과 파일(build/test-results/**/TEST-*.xml, target/surefire-reports/TEST-*.xml,
-# target/failsafe-reports/TEST-*.xml)마다 한 줄, 그리고 결과가 없는 변경 모듈마다 한 줄
-#   유효 후보   그 모듈의 변경 파일 중 결과 파일보다 나중에 바뀐 것이 없다
-#   STALE      결과 파일이 만들어진 뒤에 바뀐 변경 파일이 있다 (첫 파일을 함께 보여 준다)
-#   결과 없음   src/ 아래 파일이 바뀐 모듈인데 그 모듈의 결과 파일이 하나도 없다. 안 돌린 것으로 본다
+# One line for each result file (build/test-results/**/TEST-*.xml, target/surefire-reports/TEST-*.xml,
+# target/failsafe-reports/TEST-*.xml), and one line for each changed module without results
+#   CANDIDATE   no changed file of the module is newer than the result file
+#   STALE       a changed file was modified after the result file was made (the first one is shown)
+#   NO RESULTS  something under src/ changed in the module, but it has no result file at all. Treated as not run
 #
-# 모듈은 경로에서 src/ 앞부분이다(api/src/main/... 이면 api, src/main/... 이면 루트).
-# 문서 파일(.md, .markdown, .adoc)은 변경으로 치지 않는다. req.md나 README를 고쳐도 테스트 근거는 낡지 않는다
+# The module is the part of the path before src/ (api for api/src/main/..., the root for src/main/...).
+# Document files (.md, .markdown, .adoc) do not count as changes. Editing req.md or README does not make test evidence stale
 #
-# "유효 후보"는 시각만 본 것이다. 합계를 결과 파일에서 읽었는지, 다뤄야 할 모듈이 다 돌았는지는
-# pr-draft/references/evidence-by-change.md 의 규칙으로 따로 본다.
+# "CANDIDATE" looks at time only. Whether the totals were read from the result file, and whether every module that had to be covered was run,
+# is checked separately by the rules in pr-draft/references/evidence-by-change.md.
 #
-# 종료 코드: 0 STALE과 결과 없음이 없음, 1 STALE이나 결과 없음이 있음, 2 결과 파일이 하나도 없거나 입력을 쓸 수 없음
+# Exit code: 0 no STALE and no NO RESULTS, 1 at least one of them, 2 no result file at all or unusable input
 #
 
 BASE="${1:-}"
@@ -28,7 +28,7 @@ if [ "$BASE" = "--help" ] || [ "$BASE" = "-h" ]; then
     exit 0
 fi
 
-TOP=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "git 레포가 아니다" >&2; exit 2; }
+TOP=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "not a git repo" >&2; exit 2; }
 cd "$TOP" || exit 2
 
 if [ -z "$BASE" ]; then
@@ -37,10 +37,10 @@ if [ -z "$BASE" ]; then
     [ -z "$BASE" ] && git rev-parse -q --verify origin/master >/dev/null 2>&1 && BASE=origin/master
 fi
 if [ -z "$BASE" ]; then
-    echo "기준 브랜치를 정하지 못했다. 인자로 준다 (예: origin/main)" >&2
+    echo "could not choose a base branch. Pass it as an argument (for example origin/main)" >&2
     exit 2
 fi
-MB=$(git merge-base "$BASE" HEAD 2>/dev/null) || { echo "$BASE 와 HEAD 의 merge-base 를 찾지 못했다" >&2; exit 2; }
+MB=$(git merge-base "$BASE" HEAD 2>/dev/null) || { echo "could not find the merge-base of $BASE and HEAD" >&2; exit 2; }
 
 TMP=$(mktemp -d) || exit 2
 trap 'rm -rf "$TMP"' EXIT
@@ -53,14 +53,14 @@ find . \( -name .git -o -name node_modules \) -prune -o -type f -name 'TEST-*.xm
     | sed 's#^\./##' | LC_ALL=C sort > "$TMP/results"
 
 if [ ! -s "$TMP/results" ]; then
-    echo "결과 파일 없음: 테스트 근거로 쓸 것이 없다"
+    echo "no result files: nothing can be used as test evidence"
     exit 2
 fi
 
 STALE=0
 FRESH=0
 while IFS= read -r R; do
-    # 결과 파일이 속한 모듈. 루트 모듈이면 빈 값이고 변경 파일 전체와 비교한다
+    # The module the result file belongs to. Empty for the root module, which is compared with every changed file
     case "$R" in
         build/test-results/*|target/surefire-reports/*|target/failsafe-reports/*) MOD="" ;;
         */build/test-results/*) MOD="${R%%/build/test-results/*}" ;;
@@ -78,14 +78,14 @@ while IFS= read -r R; do
     done < "$TMP/changed"
     if [ -n "$NEWER" ]; then
         STALE=$((STALE + 1))
-        printf 'STALE\t%s\t(이후에 바뀜: %s)\n' "$R" "$NEWER"
+        printf 'STALE\t%s\t(changed later: %s)\n' "$R" "$NEWER"
     else
         FRESH=$((FRESH + 1))
-        printf '유효 후보\t%s\n' "$R"
+        printf 'CANDIDATE\t%s\n' "$R"
     fi
 done < "$TMP/results"
 
-# 결과가 하나도 없는 변경 모듈. 결과 파일 목록만 돌면 이런 모듈은 출력에 아예 나오지 않는다
+# Changed modules with no results. Looping over the result files alone would never print them
 MISSING=0
 while IFS= read -r M; do
     P="${M:+$M/}"
@@ -93,8 +93,8 @@ while IFS= read -r M; do
         continue
     fi
     MISSING=$((MISSING + 1))
-    printf '결과 없음\t%s\t(변경은 있는데 결과 파일이 없다)\n' "${M:-(루트)}"
+    printf 'NO RESULTS\t%s\t(changed, but there is no result file)\n' "${M:-(root)}"
 done < <(awk '/^src\// { print ""; next } { i = index($0, "/src/"); if (i > 0) print substr($0, 1, i - 1) }' "$TMP/changed" | LC_ALL=C sort -u)
 
-echo "기준: $BASE ($(git rev-parse --short "$MB")), 유효 후보 ${FRESH}, STALE ${STALE}, 결과 없음 ${MISSING}"
+echo "base: $BASE ($(git rev-parse --short "$MB")), CANDIDATE ${FRESH}, STALE ${STALE}, NO RESULTS ${MISSING}"
 [ "$STALE" -eq 0 ] && [ "$MISSING" -eq 0 ]

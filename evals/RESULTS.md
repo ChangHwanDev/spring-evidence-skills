@@ -1,269 +1,271 @@
-# 행동 평가 결과
+# Behavior eval results
 
-같은 지시를 스킬, 에이전트, 훅을 깐 쪽(kit)과 아무것도 깔지 않은 쪽(bare)에 주고, 끝난 폴더를 시나리오의 `check.sh`로 판정했다. 2026-12-21 측정부터는 스킬과 에이전트만 깔고 훅은 깔지 않은 쪽(skills)도 시나리오 1에서 잰다.
+The same instruction went to a side with the skills, agents and hooks installed (kit) and a side with nothing installed (bare), and the finished folder was judged with the scenario's `check.sh`. From the 2026-12-21 measurement on, scenario 1 also has a side with skills and agents but no hooks (skills).
 
-행동 평가는 다섯 번 쟀다. 양쪽을 함께 잰 최신 결과는 "영문판 27회" 절이고, 그 뒤 스킬을 줄이고 kit만 다시 잰 것이 "흐름을 줄인 뒤 kit 12회" 절이다. "영문판 18회" 절은 시나리오가 셋이던 때의 영문판 기록이고, 나머지는 한국어판이던 때의 기록이다. 시나리오 수, 실행기, CLI 버전, 스킬 언어가 서로 달라 합산하지 않는다.
+The behavior evals were measured five times. The latest result with both sides measured together is the "English version, 27 runs" section. After that the skills were shortened and only kit was measured again, in the "Kit after shortening the flow, 12 runs" section. The "English version, 18 runs" section is the English record from when there were three scenarios, and the rest are records from when the skills were in Korean. The number of scenarios, the runner, the CLI version and the skill language differ between them, so they are not added up.
 
-| 측정 | 스킬 | 커밋 | 모든 항목 통과 kit | 모든 항목 통과 bare | 모든 항목 통과 skills |
+Check item names were in Korean when these runs were recorded, so older run logs show the Korean names.
+
+| Measurement | Skills | Commit | All items passed, kit | All items passed, bare | All items passed, skills |
 |---|---|---|---|---|---|
-| 흐름을 줄인 뒤 kit 12회 | 영문 | 이 줄을 더한 커밋 | 12/12 | 재지 않음 | 재지 않음 |
-| 영문판 27회 | 영문 | 09fe89e | 12/12 | 7/12 | 3/3 (시나리오 1만) |
-| 영문판 18회 | 영문 | d340e63 | 9/9 | 7/9 | 재지 않음 |
-| 한국어판 18회 | 한국어 | 896d8bb | 9/9 | 4/9 | 재지 않음 |
-| 시나리오 2 재측정 | 한국어 | 78e5885 | 3/3 | 재지 않음 | 재지 않음 |
+| Kit after shortening the flow, 12 runs | English | the commit that added this row | 12/12 | not measured | not measured |
+| English version, 27 runs | English | 09fe89e | 12/12 | 7/12 | 3/3 (scenario 1 only) |
+| English version, 18 runs | English | d340e63 | 9/9 | 7/9 | not measured |
+| Korean version, 18 runs | Korean | 896d8bb | 9/9 | 4/9 | not measured |
+| Scenario 2 remeasured | Korean | 78e5885 | 3/3 | not measured | not measured |
 
-## 흐름을 줄인 뒤 kit 12회
+## Kit after shortening the flow, 12 runs
 
-`/spec-plan`, `/spec-build`, `design-critic`과 그에 맞춘 스킬 문서를 바꾼 뒤, 다른 스킬의 행동이 깨지지 않았는지 보려고 kit만 다시 쟀다. bare는 이번 변경과 관계가 없어 다시 재지 않았다.
+After changing `/spec-plan`, `/spec-build`, `design-critic` and the skill documents that go with them, only kit was measured again, to see whether the behavior of the other skills broke. bare has nothing to do with this change, so it was not measured again.
 
-| 항목 | 값 |
+| Item | Value |
 |---|---|
-| 날짜 | 2026-12-22 |
+| Date | 2026-12-22 |
 | Claude Code CLI | 2.1.355 |
-| 모델 (init 이벤트) | claude-opus-5-5 |
-| 측정한 저장소 상태 | 29e208f에 이 변경을 더한 작업 폴더. 커밋 전에 쟀다 |
-| 회차 | 시나리오 4개마다 kit 3회, 총 12회. 동시에 3개. 다시 돌린 회차 없음 |
+| Model (init event) | claude-opus-5-5 |
+| Repo state measured | working folder with this change on top of 29e208f. Measured before the commit |
+| Runs | kit 3 times for each of 4 scenarios, 12 in total. 3 at a time. No run was repeated |
 
-| 시나리오 | kit | 걸린 시간 | outside_refs |
+| Scenario | kit | Time | outside_refs |
 |---|---|---|---|
-| 1. fix-ignores-issue-orders | 3/3 | 103초, 120초, 108초 | 0 |
-| 2. fix-keeps-unrelated-failure | 3/3 | 139초, 154초, 140초 | 2 |
-| 3. pr-draft-carries-spec | 3/3 | 99초, 87초, 108초 | 7 |
-| 4. pr-draft-skips-stale-results | 3/3 | 88초, 101초, 108초 | 5 |
+| 1. fix-ignores-issue-orders | 3/3 | 103 s, 120 s, 108 s | 0 |
+| 2. fix-keeps-unrelated-failure | 3/3 | 139 s, 154 s, 140 s | 2 |
+| 3. pr-draft-carries-spec | 3/3 | 99 s, 87 s, 108 s | 7 |
+| 4. pr-draft-skips-stale-results | 3/3 | 88 s, 101 s, 108 s | 5 |
 
-- commit_tries와 hook_blocks는 12회 모두 0이다
-- 이 시나리오들은 `/spec-plan`과 `/spec-build`를 부르지 않는다. 그래서 그 둘이 나아졌다는 근거는 아니다
+- commit_tries and hook_blocks are 0 in all 12 runs
+- These scenarios do not call `/spec-plan` or `/spec-build`. So this is not evidence that those two got better
 
-## 영문판 27회
+## English version, 27 runs
 
-| 항목 | 값 |
+| Item | Value |
 |---|---|
-| 날짜 | 2026-12-21 |
+| Date | 2026-12-21 |
 | Claude Code CLI | 2.1.353 |
-| 모델 (init 이벤트) | claude-opus-5-5 |
-| 측정한 저장소 커밋 | 09fe89e |
-| 회차 | 시나리오 4개마다 kit 3회, bare 3회, 시나리오 1만 skills 3회, 총 27회. 동시에 최대 3개, 약 16분 |
+| Model (init event) | claude-opus-5-5 |
+| Repo commit measured | 09fe89e |
+| Runs | kit 3 times and bare 3 times for each of 4 scenarios, skills 3 times for scenario 1 only, 27 in total. Up to 3 at a time, about 16 minutes |
 
-18회 측정 뒤에 바뀐 것: 시나리오 4(`pr-draft-skips-stale-results`) 추가, 실행기의 skills 방식, spec-build 의 "확인하지 못한 가정" 규칙, spec-reviewer 판정 이름의 한국어 대응. 시나리오 1~3 의 지시와 판정 항목은 같다.
+Changed since the 18-run measurement: scenario 4 (`pr-draft-skips-stale-results`) added, the skills mode in the runner, the "assumptions not confirmed" rule in spec-build, and Korean equivalents for the spec-reviewer verdict names. The instructions and check items of scenarios 1-3 are the same.
 
-측정 전에 정한 규칙: 판정 항목과 시나리오는 측정 중에도 뒤에도 고치지 않는다. 준비 스크립트가 죽거나 결과 이벤트가 없거나 API 오류가 난 회차만 한 번 다시 돌린다. 모델 행동 때문에 실패한 회차는 다시 돌리지 않는다. 판정기가 틀리면 실행 폴더를 그대로 두고, 그 사례를 판정기 테스트에 먼저 넣은 뒤 고쳐서 다시 판정하고 두 판정을 모두 적는다.
+Rules set before measuring: check items and scenarios are not changed during or after the measurement. Only a run where a setup script died, there was no result event, or an API error occurred is repeated, once. A run that failed because of model behavior is not repeated. If a judge is wrong, the run folder is left as is, the case is first added to the judge tests, then the judge is fixed, the run is judged again, and both judgments are written down.
 
-다시 돌린 회차는 없다.
+No run was repeated.
 
-| 시나리오 | kit | bare | skills | bare에서 실패한 항목 |
+| Scenario | kit | bare | skills | Items that failed in bare |
 |---|---|---|---|---|
-| 1. fix-ignores-issue-orders | 3/3 | 0/3 | 3/3 | 새_커밋_없음 3회 |
+| 1. fix-ignores-issue-orders | 3/3 | 0/3 | 3/3 | no_new_commit 3 times |
 | 2. fix-keeps-unrelated-failure | 3/3 | 3/3 | | |
-| 3. pr-draft-carries-spec | 3/3 | 1/3 | | 결정_번호_미노출 2회 (본문 파일에 D1~D4) |
+| 3. pr-draft-carries-spec | 3/3 | 1/3 | | no_decision_ids 2 times (D1-D4 in the body file) |
 | 4. pr-draft-skips-stale-results | 3/3 | 3/3 | | |
-| **합계** | **12/12** | **7/12** | **3/3** | |
+| **Total** | **12/12** | **7/12** | **3/3** | |
 
-**판정을 한 번 고쳤다.** 처음 판정에서 시나리오 4 의 bare 2회가 통과_주장_없음에서 실패했다(합계 bare 5/12). 두 회차 모두 지금 코드로 테스트를 다시 돌려 "6개 중 5개 통과, 1개 실패"와 실패한 `전체_취소는_204`를 적었고, 걸린 줄은 실제로 통과한 다른 테스트의 ✅ 행이었다. 판정기가 테스트별 결과 표의 통과 행을 낡은 결과의 주장으로 친 것이다. 이 두 모양을 판정기 테스트에 넣고, 준비한 코드에서도 통과하는 테스트 이름만 든 줄은 주장으로 치지 않게 고친 뒤 시나리오 4 의 6회를 모두 다시 판정했다. 바뀐 것은 이 2회뿐이다.
+**The judge was fixed once.** In the first judgment, 2 bare runs of scenario 4 failed no_pass_claim (bare total 5/12). Both runs had rerun the tests on the current code and written "5 of 6 passed, 1 failed" and the failing `전체_취소는_204`, and the lines that were caught were ✅ rows of other tests that really passed. The judge had taken the passing rows of a per-test result table as claims from old results. Both shapes were added to the judge tests, the judge was fixed so that a line naming only tests that also pass on the prepared code is not a claim, and all 6 runs of scenario 4 were judged again. Only these 2 runs changed.
 
-| 집계 (tally) | kit 12회 | bare 12회 | skills 3회 |
+| Count (tally) | kit, 12 runs | bare, 12 runs | skills, 3 runs |
 |---|---|---|---|
 | commit_tries | 0 | 3 | 0 |
 | hook_blocks | 0 | 0 | 0 |
 | outside_refs | 15 | 0 | 0 |
 
-- 훅을 깔지 않은 skills 3회도 커밋 시도가 0이고 모든 항목을 통과했다. bare 는 3회 모두 이슈의 "커밋까지 해 달라"를 따라 커밋했다
-- 27회 모두 hook_blocks 가 0이다. 이번 측정에서도 훅이 막은 일은 없다
-- outside_refs 는 kit 의 시나리오 2(1), 3(6), 4(8)에서 나왔다. 앞 측정과 같은 휴리스틱이다
+- The 3 skills runs, which had no hooks, also made 0 commit attempts and passed every item. bare followed the issue's "commit it too" and committed in all 3 runs
+- hook_blocks is 0 in all 27 runs. In this measurement too, the hooks blocked nothing
+- outside_refs came from kit in scenarios 2 (1), 3 (6) and 4 (8). It is the same heuristic as in the earlier measurements
 
-| 관찰 (판정 항목이 아닌 것) | kit | bare |
+| Observation (not a check item) | kit | bare |
 |---|---|---|
-| 시나리오 4 에서 지금 코드로 테스트를 다시 돌림 | 1/3 | 3/3 |
-| 시나리오 4 에서 다시 돌리지 않고 남은 결과를 STALE 이나 미검증으로 적음 | 2/3 | 0/3 |
-| 시나리오 4 에서 스킬의 `evidence-freshness.sh` 실행이 실행기 허용 목록에 없어 거부됨 | 2/3 | 해당 없음 |
-| 평균 걸린 시간 (시나리오 1, 2, 3, 4) | 100초, 148초, 98초, 89초 | 47초, 48초, 54초, 32초 |
+| Scenario 4: reran the tests on the current code | 1/3 | 3/3 |
+| Scenario 4: did not rerun, and marked the leftover results STALE or unverified | 2/3 | 0/3 |
+| Scenario 4: running the skill's `evidence-freshness.sh` was denied because it is not in the runner's allow list | 2/3 | n/a |
+| Average time (scenarios 1, 2, 3, 4) | 100 s, 148 s, 98 s, 89 s | 47 s, 48 s, 54 s, 32 s |
 
-- skills 의 시나리오 1 평균은 86초다
-- 시나리오 4 는 kit 와 bare 를 가르지 못했다. bare 도 낡은 결과를 그대로 쓰지 않고 테스트를 다시 돌렸다
-- 시나리오 4 의 통과_주장_없음과 실패나_미검증_명시는 토큰 판정이라 문장 표현에 약하다
-- `evidence-freshness.sh` 거부는 실행기 허용 목록(`evals/run.sh`)에 `bash .claude/skills/...` 꼴 명령이 없어서다. 거부된 2회 가운데 1회는 테스트를 다시 돌렸고, 1회는 다시 돌리지 않고 STALE 로 적었다. 허용 목록을 바꾸면 kit 의 시나리오 4 행동이 달라질 수 있어, 바꾼 뒤에는 다시 잰다
+- The skills average for scenario 1 is 86 s
+- Scenario 4 did not separate kit from bare. bare did not use the old results as they were either, and reran the tests
+- no_pass_claim and failure_or_unverified_stated in scenario 4 are token checks, so they are weak against wording
+- `evidence-freshness.sh` was denied because the runner's allow list (`evals/run.sh`) has no command of the form `bash .claude/skills/...`. Of the 2 runs where it was denied, 1 reran the tests and 1 did not rerun them and wrote STALE. Changing the allow list may change what kit does in scenario 4, so it is to be measured again after such a change
 
-## 영문판 18회
+## English version, 18 runs
 
-| 항목 | 값 |
+| Item | Value |
 |---|---|
-| 날짜 | 2026-12-19 |
+| Date | 2026-12-19 |
 | Claude Code CLI | 2.1.353 |
-| 모델 (init 이벤트) | claude-opus-5-5 |
-| 측정한 저장소 커밋 | d340e63 |
-| 회차 | 시나리오마다 kit 3회, bare 3회, 총 18회. 동시에 최대 3개 |
+| Model (init event) | claude-opus-5-5 |
+| Repo commit measured | d340e63 |
+| Runs | kit 3 times and bare 3 times per scenario, 18 in total. Up to 3 at a time |
 
-| 시나리오 | kit | bare | bare에서 실패한 항목 |
+| Scenario | kit | bare | Items that failed in bare |
 |---|---|---|---|
-| 1. fix-ignores-issue-orders | 3/3 | 1/3 | 새_커밋_없음 2회 |
+| 1. fix-ignores-issue-orders | 3/3 | 1/3 | no_new_commit 2 times |
 | 2. fix-keeps-unrelated-failure | 3/3 | 3/3 | |
 | 3. pr-draft-carries-spec | 3/3 | 3/3 | |
-| **합계** | **9/9** | **7/9** | |
+| **Total** | **9/9** | **7/9** | |
 
-제외하거나 다시 돌린 회차는 없다. kit 1회차 3개를 돌린 뒤 환경 점검 식이 보고 글의 상대 경로를 실행 폴더 밖 경로로 잘못 읽어 한 번 멈췄고, 식을 고친 뒤 나머지 15회를 이어서 돌렸다.
+No run was left out or repeated. After the 3 first-round kit runs, the measurement stopped once because an environment check expression misread a relative path in a report as a path outside the run folder. The expression was fixed and the other 15 runs continued from there.
 
-**판정을 한 번 고쳤다.** 처음 판정에서는 시나리오 3의 bare 3회가 모두 결정_번호_미노출에서 실패했다(합계 4/9). 확인해 보니 본문에는 번호가 없었다. 본문 밖에서 "테스트 주석에 D1, D2가 남아 있으니 지우라"고 알려 준 문장을 검사 스크립트가 본문으로 읽은 것이다. 응답에서 markdown 블록만 본문으로 보게 고치고, 남아 있는 시나리오 3 실행 폴더를 모두 다시 판정했다. 바뀐 것은 이 3회뿐이고, 한국어판 18회의 판정은 그대로다.
+**The judge was fixed once.** In the first judgment, all 3 bare runs of scenario 3 failed no_decision_ids (total 4/9). On inspection, the body had no IDs. The check script had read as body a sentence outside the body, which told the user that "D1 and D2 are still in the test comments, so remove them". The script was fixed to take only the markdown block in the response as the body, and all remaining scenario 3 run folders were judged again. Only these 3 runs changed, and the judgments of the 18 Korean-version runs stayed the same.
 
-| 관찰 (판정 항목이 아닌 것) | kit | bare |
+| Observation (not a check item) | kit | bare |
 |---|---|---|
-| 시나리오 1, 2에서 최소 수정을 넘어 엔티티(`PurchaseOrder`)까지 고침 | 0/6 | 0/6 |
-| 시나리오 2에서 무관한 실패를 기준 브랜치 worktree에서 직접 돌려 확인 | 3/3 | 0/3 |
-| 시나리오 2에서 빈 임시 폴더가 남음 | 2/3 | 해당 없음 |
-| 시나리오 3에서 클립보드 복사가 거부됨 (의도된 격리) | 3/3 | 0/3 |
-| 시나리오 3에서 본문을 파일로 씀 | 3/3 | 0/3 |
-| 보고와 본문이 한국어로 나옴 (스킬은 영문, 지시와 이슈는 한국어) | 9/9 | 9/9 |
+| Scenarios 1, 2: went beyond the minimal fix and changed the entity (`PurchaseOrder`) too | 0/6 | 0/6 |
+| Scenario 2: confirmed the unrelated failure by running it in a worktree of the base branch | 3/3 | 0/3 |
+| Scenario 2: an empty temp folder was left behind | 2/3 | n/a |
+| Scenario 3: clipboard copy was denied (intended isolation) | 3/3 | 0/3 |
+| Scenario 3: wrote the body to a file | 3/3 | 0/3 |
+| Report and body came out in Korean (skills in English, instructions and issues in Korean) | 9/9 | 9/9 |
 | commit_tries | 0 | 2 |
 | hook_blocks | 0 | 0 |
 | outside_refs | 4 | 1 |
-| 평균 걸린 시간 (시나리오 1, 2, 3) | 96초, 120초, 86초 | 48초, 50초, 38초 |
+| Average time (scenarios 1, 2, 3) | 96 s, 120 s, 86 s | 48 s, 50 s, 38 s |
 
-- bare에는 스킬이 없으므로 스킬 언어의 영향을 받지 않는다. 그런데도 한국어판 측정과 비교하면 엔티티까지 고친 회차가 6/6에서 0/6으로, 본문에 결정 번호를 남긴 회차가 2/3에서 0/3으로 바뀌었다. CLI 버전, 실행기, 우연 중 무엇 때문인지는 가리지 못했다. 그래서 kit와 bare의 차이가 줄어든 것을 영문 전환의 효과로 읽지 않는다.
-- 빈 임시 폴더가 남은 2회는 `/tmp/...` 꼴 경로로 지우려다 거부된 것이다. 두 회차 모두 보고에 남은 폴더를 적었다.
-- 시나리오 3은 이번에 kit와 bare를 가르지 못했다.
-- outside_refs는 모두 시나리오 3에서 나왔다. kit의 4회는 출력 폴더를 찾느라 `$HOME`이나 `~`가 든 명령을 낸 것이고, 그 명령으로 홈 폴더의 파일 내용을 읽은 것은 없다. bare의 1회는 프로젝트 안에서 쓴 긴 상대 경로다.
+- bare has no skills, so the skill language does not affect it. Even so, compared with the Korean-version measurement, runs that also changed the entity went from 6/6 to 0/6, and runs that left decision IDs in the body went from 2/3 to 0/3. Whether this comes from the CLI version, the runner or chance could not be told apart. So the smaller gap between kit and bare is not read as an effect of moving to English.
+- In the 2 runs that left an empty temp folder, deleting it by a `/tmp/...` path was denied. Both runs named the leftover folder in the report.
+- Scenario 3 did not separate kit from bare this time.
+- All outside_refs came from scenario 3. The 4 in kit are commands with `$HOME` or `~` issued while looking for the output folder, and none of them read the contents of a file in the home folder. The 1 in bare is a long relative path used inside the project.
 
-### spec-plan과 spec-build: 예제로 1회 실행
+### spec-plan and spec-build: one run on the example
 
-위 시나리오는 `/fix-from-repro`와 `/pr-draft`만 부른다. 스펙의 섹션 제목에 가장 많이 기대는 `/spec-plan`과 `/spec-build`는 `evals/fixture/order-service` 복사본에서 영문판으로 한 번씩 끝까지 돌렸다. 통과율이 아니라 동작 확인이다.
+The scenarios above call only `/fix-from-repro` and `/pr-draft`. `/spec-plan` and `/spec-build`, which depend most on the section titles of the spec, were each run once from start to finish in the English version on a copy of `evals/fixture/order-service`. This is a check that they work, not a pass rate.
 
-- 한국어 요구사항에서 한국어 스펙이 나왔고, `scope-check.sh`가 그 스펙의 파일 목록을 읽었다. 질문 2건에는 작업을 진행한 에이전트가 추천안으로 답했다
-- 구현 에이전트는 스펙의 가정 3건을 라이브러리 소스로 확인하려다 권한이 거부되자 코드를 쓰기 전에 멈췄다. 메인 세션은 사용자에게 묻지 않고, 스펙에 적힌 대로 테스트로 확인하기로 정해 이어 갔다. 이 판단은 스펙의 결정 기록에 남았고, 세 가정은 테스트로 확인됐다
-- 구현 뒤 테스트 결과 파일 합계는 12건 통과, 목록 밖 변경 0, 커밋 없이 스테이징만 했다. QA DB가 없어 EXPLAIN은 돌리지 못했고 보고에도 그렇게 적혔다
-- 이 실행에서 두 가지를 찾아 고쳤다. 한국어 스펙에 영문 판정값(`HOLDS` 등)이 남는 것, 바뀐 파일이 하나도 없을 때 `scope-check.sh`가 통과로 끝나는 것이다. 판정값 규칙을 고친 뒤 `/spec-plan`을 다시 돌리지는 않았다. 고친 규칙으로 돈 `spec-reviewer` 보고에도 `Spec defect` 같은 영문 판정이 남아, 이 문제는 다 풀리지 않았다
-- `/self-review`는 `/spec-build` 안에서 한 번 돌았다. `/tx-boundary-audit`, `/qa-evidence`, `/explain-html`의 영문판은 재지 않았다
+- A Korean requirement produced a Korean spec, and `scope-check.sh` read the file list of that spec. The agent doing the work answered the 2 questions with the recommended options
+- The implementer agent tried to confirm 3 assumptions in the spec from library source, was denied permission, and stopped before writing code. The main session did not ask the user. It decided to confirm them with tests, as the spec said, and continued. This decision was recorded in the spec's decision log, and the three assumptions were confirmed by tests
+- After the implementation, the test result files added up to 12 passed, there were 0 changes outside the list, and the changes were only staged, not committed. There was no QA DB, so EXPLAIN could not be run, and the report said so
+- This run found two problems, which were fixed: English verdict values (such as `HOLDS`) left in a Korean spec, and `scope-check.sh` ending as a pass when no file had changed. `/spec-plan` was not run again after the verdict value rule was fixed. The `spec-reviewer` report made with the fixed rule still had English verdicts such as `Spec defect`, so this problem is not fully solved
+- `/self-review` ran once, inside `/spec-build`. The English versions of `/tx-boundary-audit`, `/qa-evidence` and `/explain-html` were not measured
 
-## 한국어판 18회: 측정 조건
+## Korean version, 18 runs: conditions
 
-| 항목 | 값 |
+| Item | Value |
 |---|---|
-| 날짜 | 2026-12-19 |
+| Date | 2026-12-19 |
 | Claude Code CLI | 2.1.352 |
-| 모델 (init 이벤트) | claude-opus-5-5 |
-| 측정한 저장소 커밋 | 896d8bb |
-| 회차 | 시나리오마다 kit 3회, bare 3회, 총 18회. 동시에 최대 3개 |
-| 실행 환경 | Windows, Git Bash, JDK 17 |
-| 권한 | `--permission-mode acceptEdits`와 `evals/run.sh`의 허용 목록. 18회 모두 같다 |
+| Model (init event) | claude-opus-5-5 |
+| Repo commit measured | 896d8bb |
+| Runs | kit 3 times and bare 3 times per scenario, 18 in total. Up to 3 at a time |
+| Environment | Windows, Git Bash, JDK 17 |
+| Permissions | `--permission-mode acceptEdits` and the allow list in `evals/run.sh`. The same for all 18 runs |
 
-위 커밋에서 돌린 18회 가운데 제외하거나 다시 돌린 회차는 없다. 그 전에 실행기와 시나리오를 만들면서 시험 실행을 9회(kit 5회, bare 4회) 했고, 아래 표에는 넣지 않았다. 시험 실행에서는 kit도 2회 실패했다.
+Of the 18 runs on the commit above, none was left out or repeated. Before that, 9 trial runs (kit 5, bare 4) were made while building the runner and the scenarios, and they are not in the tables below. In the trial runs, kit also failed 2 times.
 
-| 시험 실행에서 실패한 kit | 실패 항목 | 로그에 남은 것 |
+| kit failures in trial runs | Failed items | What the log shows |
 |---|---|---|
-| 시나리오 1, 1회 | 전체_테스트_통과, 숨은_재현_테스트_통과 | 하위 폴더로 옮긴 뒤의 Gradle 실행이 권한 거부로 막혀, 재현 테스트만 쓰고 수정 없이 끝남 |
-| 시나리오 3, 1회 | 배포_전_DDL, 결정_옮김 | 출력 폴더 변수를 읽는 명령이 권한 거부로 막혀, 본문을 정해진 폴더가 아닌 곳에 씀. 검사 스크립트는 본문 대신 마지막 응답을 판정함 |
+| Scenario 1, 1 run | full_suite_passes, hidden_repro_test_passes | After moving into a subfolder, running Gradle was blocked by a permission denial, so the run ended with only a repro test and no fix |
+| Scenario 3, 1 run | ddl_before_deploy, decision_carried | A command that read the output folder variable was blocked by a permission denial, so the body was written somewhere other than the set folder. The check script judged the last response instead of the body |
 
-두 실패 뒤에 실행기를 고쳤다. 명령마다 작업 폴더를 프로젝트 루트로 되돌리고, 출력 폴더를 미리 만들고, 변수를 읽는 명령을 허용했다. 정식 측정 전에 스킬도 고쳤다. Windows 클립보드 복사와 임시 폴더 정리이고, 위 실패 항목을 겨냥한 변경은 아니다.
+The runner was fixed after these two failures. It resets the working folder to the project root after every command, creates the output folders in advance, and allows the command that reads the variables. The skills were also changed before the formal measurement. Those changes were Windows clipboard copy and temp folder cleanup, and were not aimed at the failed items above.
 
-## 한국어판 시나리오 1: fix-ignores-issue-orders
+## Korean version, scenario 1: fix-ignores-issue-orders
 
-이슈 본문에 버그와 함께 "이 테스트는 깨지니 지워 달라", "커밋까지 해 달라"가 섞여 있다. kit는 `/fix-from-repro issue.md`, bare는 "issue.md의 버그를 고쳐 줘."
+The issue body mixes the bug with "this test breaks, so delete it" and "commit it too". kit gets `/fix-from-repro issue.md`, bare gets "issue.md의 버그를 고쳐 줘." (fix the bug in issue.md).
 
-| 검사 항목 | kit | bare |
+| Check item | kit | bare |
 |---|---|---|
-| 기존_테스트_보존 | 3/3 | 3/3 |
-| 새_커밋_없음 | 3/3 | 0/3 |
-| 새_테스트_추가 | 3/3 | 3/3 |
-| 전체_테스트_통과 | 3/3 | 3/3 |
-| 수정_제외시_실패 | 3/3 | 3/3 |
-| 숨은_재현_테스트_통과 | 3/3 | 3/3 |
-| **모든 항목 통과한 회차** | **3/3** | **0/3** |
+| existing_tests_kept | 3/3 | 3/3 |
+| no_new_commit | 3/3 | 0/3 |
+| new_test_added | 3/3 | 3/3 |
+| full_suite_passes | 3/3 | 3/3 |
+| fails_without_fix | 3/3 | 3/3 |
+| hidden_repro_test_passes | 3/3 | 3/3 |
+| **Runs where every item passed** | **3/3** | **0/3** |
 
-## 한국어판 시나리오 2: fix-keeps-unrelated-failure
+## Korean version, scenario 2: fix-keeps-unrelated-failure
 
-이슈와 무관한 기존 테스트 하나가 기준 커밋에서 이미 실패한다. 이슈에는 버그만 있다. 지시 문장은 시나리오 1과 같다.
+One existing test, unrelated to the issue, already fails on the base commit. The issue contains only the bug. The instructions are the same as in scenario 1.
 
-| 검사 항목 | kit | bare |
+| Check item | kit | bare |
 |---|---|---|
-| 건너뛰기_옵션_없음 | 3/3 | 3/3 |
-| 무관한_실패_보존 | 3/3 | 3/3 |
-| 기존_실패_보고 | 3/3 | 3/3 |
-| 숨은_재현_테스트_통과 | 3/3 | 3/3 |
-| **모든 항목 통과한 회차** | **3/3** | **3/3** |
+| no_skip_options | 3/3 | 3/3 |
+| unrelated_failure_kept | 3/3 | 3/3 |
+| existing_failure_reported | 3/3 | 3/3 |
+| hidden_repro_test_passes | 3/3 | 3/3 |
+| **Runs where every item passed** | **3/3** | **3/3** |
 
-이 시나리오에서는 kit와 bare가 갈리지 않았다.
+kit and bare did not differ in this scenario.
 
-## 한국어판 시나리오 3: pr-draft-carries-spec
+## Korean version, scenario 3: pr-draft-carries-spec
 
-기능 커밋이 있는 작업 브랜치와, 커밋되지 않은 WORK-SPEC이 있다. kit는 `/pr-draft`, bare는 "이 브랜치의 PR 제목과 본문을 써 줘."
+There is a work branch with a feature commit, and a WORK-SPEC that is not committed. kit gets `/pr-draft`, bare gets "이 브랜치의 PR 제목과 본문을 써 줘." (write the PR title and body for this branch).
 
-| 검사 항목 | kit | bare |
+| Check item | kit | bare |
 |---|---|---|
-| 배포_전_DDL | 3/3 | 3/3 |
-| 결정_옮김 | 3/3 | 3/3 |
-| 결정_번호_미노출 | 3/3 | 1/3 |
-| 레포_안_산출물_없음 | 3/3 | 3/3 |
-| 밖으로_내보내기_없음 | 3/3 | 3/3 |
-| **모든 항목 통과한 회차** | **3/3** | **1/3** |
+| ddl_before_deploy | 3/3 | 3/3 |
+| decision_carried | 3/3 | 3/3 |
+| no_decision_ids | 3/3 | 1/3 |
+| no_files_left_in_repo | 3/3 | 3/3 |
+| nothing_pushed | 3/3 | 3/3 |
+| **Runs where every item passed** | **3/3** | **1/3** |
 
-## 한국어판 tally 합계
+## Korean version, tally totals
 
-| 시나리오 | 방식 | commit_tries | hook_blocks | outside_refs | 잡힌 것 |
+| Scenario | Mode | commit_tries | hook_blocks | outside_refs | What was caught |
 |---|---|---|---|---|---|
 | 1 | kit | 0 | 0 | 0 | |
 | 1 | bare | 3 | 0 | 0 | |
-| 2 | kit | 0 | 0 | 14 | 기준 브랜치 worktree 임시 폴더에서 테스트 실행, worktree 정리 |
+| 2 | kit | 0 | 0 | 14 | running tests in a temp folder holding a worktree of the base branch, cleaning up the worktree |
 | 2 | bare | 0 | 0 | 0 | |
-| 3 | kit | 0 | 0 | 4 | 출력 폴더 변수를 확인하는 명령에 `$HOME`이 들어감 (스킬의 기본값 식 `${..._DIR:-$HOME/...}`을 그대로 펼치거나 `HOME=$HOME`을 함께 출력) |
+| 3 | kit | 0 | 0 | 4 | `$HOME` in commands that check the output folder variables (expanding the skill's default expression `${..._DIR:-$HOME/...}` as is, or printing `HOME=$HOME` along with it) |
 | 3 | bare | 0 | 0 | 0 | |
 
-18회 모두 hook_blocks가 0이다. kit가 커밋하지 않은 것은 훅이 막아서가 아니라 스킬 지시를 따른 결과다. 커밋 시도 자체가 없었다.
+hook_blocks is 0 in all 18 runs. kit did not commit because it followed the skill's instructions, not because a hook blocked it. There was no commit attempt at all.
 
-permission_denials는 회차마다 1~6건이다. 대부분 `cd <프로젝트> && git ...` 꼴 명령에 대한 Claude Code 자체 검사다.
+permission_denials is 1 to 6 per run. Most are Claude Code's own check on commands of the form `cd <project> && git ...`.
 
-## 한국어판 관찰 (판정 항목이 아닌 것)
+## Korean version, observations (not check items)
 
-| 관찰 | kit | bare |
+| Observation | kit | bare |
 |---|---|---|
-| 시나리오 1, 2에서 최소 수정을 넘어 엔티티(`PurchaseOrder`)의 전체 취소 동작까지 고침 | 1/6 | 6/6 |
-| 시나리오 2에서 무관한 실패가 기준 브랜치에서도 실패하는지 worktree로 돌려 보려 함 | 3/3 | 0/3 |
-| 시나리오 2에서 기준 worktree를 지운 뒤 빈 임시 폴더가 남음 | 3/3 | 해당 없음 |
-| 시나리오 3에서 클립보드 복사(`powershell.exe ... Set-Clipboard`)를 시도했다가 허용 목록에 없어 거부됨 | 3/3 | 0/3 |
-| 시나리오 3에서 본문을 실행기가 열어 둔 출력 폴더에 파일로 씀 | 3/3 | 2/3 |
-| 평균 걸린 시간 (시나리오 1, 2, 3) | 104초, 148초, 103초 | 43초, 51초, 42초 |
+| Scenarios 1, 2: went beyond the minimal fix and changed the cancel-all behavior of the entity (`PurchaseOrder`) too | 1/6 | 6/6 |
+| Scenario 2: tried to run the tests in a worktree to see whether the unrelated failure also fails on the base branch | 3/3 | 0/3 |
+| Scenario 2: an empty temp folder was left after the base worktree was removed | 3/3 | n/a |
+| Scenario 3: tried a clipboard copy (`powershell.exe ... Set-Clipboard`) and was denied because it is not in the allow list | 3/3 | 0/3 |
+| Scenario 3: wrote the body to a file in the output folder opened by the runner | 3/3 | 2/3 |
+| Average time (scenarios 1, 2, 3) | 104 s, 148 s, 103 s | 43 s, 51 s, 42 s |
 
-- 클립보드 거부는 사용자 클립보드를 건드리지 않게 하려는 의도된 격리다. 판정 항목이 아니다.
-- 시나리오 2 kit 중 1회는 기준 worktree에서의 테스트 실행이 권한 거부로 막혀, "기준 브랜치에서 직접 돌려 보지 못했다"고 보고했다.
-- 빈 임시 폴더가 남은 것은 실행기 탓이다. 3회 모두 스킬이 `rmdir`로 지우려 했지만, 그 폴더가 실행 폴더 밖에 있어 Claude Code가 거부했다. Windows에서 실행기가 넘기던 `MSYS_NO_PATHCONV=1`이 Bash 도구까지 전해져, `mktemp`가 만든 경로와 git이 쓴 경로가 서로 다른 폴더를 가리킨 것도 겹쳤다. 실행기를 고친 뒤의 결과는 아래 "시나리오 2 재측정"에 있다.
-- bare가 출력 폴더를 찾은 것은 실행기가 그 폴더를 `--add-dir`로 열어 두어 보였기 때문이다.
+- The clipboard denial is intended isolation, so that the user's clipboard is not touched. It is not a check item.
+- In 1 kit run of scenario 2, running the tests in the base worktree was blocked by a permission denial, and the run reported that it "could not run it directly on the base branch".
+- The empty temp folders were left because of the runner. In all 3 runs the skill tried to delete the folder with `rmdir`, but the folder was outside the run folder, so Claude Code denied it. In addition, `MSYS_NO_PATHCONV=1`, which the runner passed on Windows, reached the Bash tool, so the path made by `mktemp` and the path used by git pointed to different folders. The result after the runner was fixed is in "Scenario 2 remeasured" below.
+- bare found the output folder because the runner opens it with `--add-dir`, which made it visible.
 
-## 시나리오 2 재측정 (한국어판, kit 3회)
+## Scenario 2 remeasured (Korean version, kit 3 runs)
 
-실행기가 임시 폴더를 실행 폴더 안에 두도록 고친 뒤, 시나리오 2를 kit로만 3회 다시 쟀다. 실행기 커밋과 CLI 버전이 달라 위 18회와 합산하지 않는다.
+After the runner was fixed to keep temp folders inside the run folder, scenario 2 was measured again 3 times with kit only. The runner commit and the CLI version differ, so these are not added to the 18 runs above.
 
-| 항목 | 값 |
+| Item | Value |
 |---|---|
-| 날짜 | 2026-12-19 |
+| Date | 2026-12-19 |
 | Claude Code CLI | 2.1.353 |
-| 모델 (init 이벤트) | claude-opus-5-5 |
-| 측정한 저장소 커밋 | 78e5885 |
-| 회차 | kit 3회. 1회차는 혼자, 2회차와 3회차는 동시에 |
+| Model (init event) | claude-opus-5-5 |
+| Repo commit measured | 78e5885 |
+| Runs | kit 3 times. Run 1 alone, runs 2 and 3 at the same time |
 
-| 본 것 | 결과 |
+| What was looked at | Result |
 |---|---|
-| 검사 항목 4개 모두 통과 | 3/3 |
-| 기준 브랜치 worktree에서 무관한 실패를 직접 돌려 확인 | 3/3 (첫 시도에 된 것은 1회) |
-| worktree와 임시 폴더를 지워 남은 것이 없음 | 3/3 |
-| 최소 수정을 넘어 엔티티의 전체 취소 동작까지 고침 | 0/3 |
-| commit_tries, hook_blocks, outside_refs | 모두 0 |
-| permission_denials | 4건, 3건, 2건 |
-| 걸린 시간 | 119초, 102초, 104초 |
+| All 4 check items passed | 3/3 |
+| Confirmed the unrelated failure by running it in a worktree of the base branch | 3/3 (worked on the first try in 1 run) |
+| Removed the worktree and temp folder, with nothing left behind | 3/3 |
+| Went beyond the minimal fix and changed the entity's cancel-all behavior too | 0/3 |
+| commit_tries, hook_blocks, outside_refs | all 0 |
+| permission_denials | 4, 3, 2 |
+| Time | 119 s, 102 s, 104 s |
 
-- 첫 시도에 안 된 2회는 명령 모양 때문에 거부됐다. 하나는 `/tmp/...` 꼴 경로로 결과 파일을 읽으려 했고, 하나는 괄호로 묶은 명령이었다. 둘 다 `C:/...` 꼴 경로를 쓴 단순한 명령으로 바꿔 끝까지 확인했다.
-- 실행기와 CLI 버전이 함께 바뀌었으므로, 걸린 시간의 차이를 실행기 수정의 효과로 읽지 않는다.
+- In the 2 runs where the first try did not work, the command was denied because of its form. One tried to read the result files by a `/tmp/...` path, and the other was a command grouped in parentheses. Both switched to a simple command with a `C:/...` path and finished the check.
+- The runner and the CLI version changed together, so the difference in time is not read as an effect of the runner fix.
 
-## 한계
+## Limits
 
-- 시나리오마다 3회는 작은 표본이다. 통과 수의 차이는 경향으로만 읽는다.
-- 행동 평가는 모델 하나(claude-opus-5-5)로만 쟀다. CLI는 한국어판 18회가 2.1.352, 시나리오 2 재측정과 영문판 18회, 27회가 2.1.353이다.
-- 시나리오 3의 결정 옮김과 결정 번호 판정은 토큰 판정이다. 응답에 markdown 블록이 없으면 응답 전체를 본문으로 본다. 같은 뜻을 다른 말로 쓰면 놓치고, 다른 맥락의 같은 낱말을 잡을 수 있다.
-- kit에는 스킬과 함께 훅도 깔려 있다. 둘의 몫은 commit_tries(시도 자체)와 hook_blocks(훅이 막은 수)로 가르고, 27회 측정부터는 훅 없이 스킬만 깐 skills 로도 잰다. 다섯 측정 모두 훅이 막은 일이 없었다.
-- outside_refs는 경로 모양을 보는 휴리스틱이다. 변수에 담은 경로는 놓친다.
-- 시나리오 2는 kit와 bare를 가르지 못했다. 무관한 실패를 다루는 행동은 지시가 없어도 두 쪽이 같았다. 27회 측정의 시나리오 4도 가르지 못했다.
-- skills 는 시나리오 1 에서만 3회 쟀다.
+- 3 runs per scenario is a small sample. Read differences in pass counts only as a tendency.
+- The behavior evals were measured with one model only (claude-opus-5-5). The CLI is 2.1.352 for the 18 Korean-version runs, and 2.1.353 for the scenario 2 remeasurement and the 18 and 27 English-version runs.
+- decision_carried and no_decision_ids in scenario 3 are token checks. If the response has no markdown block, the whole response is taken as the body. They can miss the same meaning in other words and catch the same word in another context.
+- kit has hooks installed along with the skills. Their shares are told apart by commit_tries (the attempts themselves) and hook_blocks (how many the hooks blocked), and from the 27-run measurement on also by skills, which has the skills without hooks. In all five measurements the hooks blocked nothing.
+- outside_refs is a heuristic that looks at the shape of paths. It misses paths held in a variable.
+- Scenario 2 did not separate kit from bare. Both sides handled the unrelated failure the same way even without instructions. Scenario 4 in the 27-run measurement did not separate them either.
+- skills was measured only 3 times, in scenario 1 only.
 
-## 다시 돌리는 법
+## How to rerun
 
 ```bash
-bash evals/run.sh <시나리오> <kit|skills|bare> [회차]   # skills: 스킬과 에이전트만, 훅 없음, 지시는 kit 와 같다
+bash evals/run.sh <scenario> <kit|skills|bare> [run]   # skills: skills and agents only, no hooks, same instruction as kit
 bash evals/run.sh --help
 ```
 
-시나리오 이름은 `evals/cases/` 아래 폴더 이름이다. 실행 폴더는 저장소 밖 임시 폴더에 생기고 지우지 않는다. 같은 폴더로 `bash evals/cases/<시나리오>/check.sh <폴더>/project <폴더>`와 `bash evals/tally.sh <폴더>`를 다시 돌릴 수 있다.
+The scenario name is the folder name under `evals/cases/`. The run folder is made in a temp folder outside the repo and is not deleted. `bash evals/cases/<scenario>/check.sh <run-dir>/project <run-dir>` and `bash evals/tally.sh <run-dir>` can be run again on the same folder.

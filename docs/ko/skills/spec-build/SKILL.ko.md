@@ -81,7 +81,7 @@ bash "{스킬 폴더}/scripts/scope-check.sh" {스펙 경로} {기준}
 { git diff $(git merge-base {기준} HEAD) -- '*src/test/*' | grep -E '^\+'; git ls-files --others --exclude-standard | grep 'src/test/' | xargs cat; } | grep -n 'Thread\.sleep'
 ```
 
-"목록에 없는 변경"은 범위 밖이다. 목록의 변경이 돌아가게 하는 것이면 행을 더하고, 아니면 되돌리거나 묻는다. "목록에 있는데 안 바뀐 파일"은 빠진 작업이다.
+`changed but not in the list`(목록에 없는 변경)는 범위 밖이다. 목록의 변경이 돌아가게 하는 것이면 행을 더하고, 아니면 되돌리거나 묻는다. `in the list but not changed`(목록에 있는데 안 바뀐 파일)는 빠진 작업이다.
 
 **3-2. 쿼리 EXPLAIN.** 쿼리를 더하거나 바꿨고 QA나 로컬 DB에 접속할 수 있으면, `../spec-plan/references/db-schema.md`로 구현된 SQL의 실행 계획을 받아 `WORK-SPEC-{기능명}.sql`에 적는다. 인덱스를 더해야 하면 묻는다. DB에 접속할 수 없거나 DDL이 아직 적용되지 않았으면 "DDL 적용 뒤 EXPLAIN 필요"나 이유만 보고에 적는다. DDL은 실행하지 않는다.
 
@@ -129,7 +129,7 @@ bash "{스킬 폴더}/scripts/webmvc-tests.sh" {모듈 경로} --gradle   # Mave
 
 ## 5. 마무리
 
-이번 작업이 바꾼 것만 `git add` 한다. `bash "{스킬 폴더}/scripts/baseline.sh" diff`가 "기준선 뒤에 새로 바뀐 경로"로 보여 준다. `WORK-SPEC-*` 파일은 뺀다. "기준선에 있던 파일 중 달라진 것"은 두 사람의 변경이 섞여 있으므로 스테이징하지 않는다. **커밋하지 않는다.** 커밋은 사용자가 한다.
+이번 작업이 바꾼 것만 `git add` 한다. `bash "{스킬 폴더}/scripts/baseline.sh" diff`가 `changed since the baseline`(기준선 뒤에 새로 바뀐 경로)으로 보여 준다. `WORK-SPEC-*` 파일은 뺀다. `in the baseline and changed again`(기준선에 있던 파일 중 달라진 것)은 두 사람의 변경이 섞여 있으므로 스테이징하지 않는다. **커밋하지 않는다.** 커밋은 사용자가 한다.
 
 보고에는 사용자가 알거나 해야 할 것만 적는다. "없음"인 줄은 뺀다.
 

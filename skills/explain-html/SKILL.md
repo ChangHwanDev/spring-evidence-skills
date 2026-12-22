@@ -83,5 +83,5 @@ The skeletons and coordinate calculations per diagram are in `references/svg-rec
 
 ## Why it works this way
 
-- When specs and review results get long, markdown cannot be taken in at a glance. So the original stays in markdown, and diagram-centered HTML is made only when a person is going to look at it. `docs/index.html` in this repo is made on the same principle (generated from the original, no external resources)
+- When specs and review results get long, markdown cannot be taken in at a glance. So the original stays in markdown, and diagram-centered HTML is made only when a person is going to look at it. `docs/ko/index.html` in this repo is made on the same principle (generated from the original, no external resources)
 - External resources are banned so that a document containing internal code and designs does not send a request outside the moment it is opened

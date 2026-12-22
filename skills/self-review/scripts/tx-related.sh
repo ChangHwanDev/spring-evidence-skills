@@ -1,18 +1,18 @@
 #!/bin/bash
 #
-# 이번 변경이 트랜잭션과 닿는지 가린다. tx-boundary-audit 를 부를지 정하는 데 쓴다.
+# Tells whether this change touches a transaction. Used to decide whether to call tx-boundary-audit.
 #
-#   bash tx-related.sh [기준]
+#   bash tx-related.sh [base]
 #
-#   기준: origin/main 같은 원격 추적 이름. 생략하면 origin/HEAD, origin/main, origin/master 순으로 찾는다. 원격이 없는 레포는 로컬 브랜치 이름(main)을 넘긴다
+#   base: a remote-tracking name such as origin/main. If omitted, tries origin/HEAD, origin/main, origin/master in that order. For a repo without a remote, pass a local branch name (main)
 #
-# 출력
-#   직접   변경 파일 자체에 @Transactional 이 있다
-#   간접   변경된 클래스를 쓰는 다른 파일에 @Transactional 이 있다
+# Output
+#   direct     a changed file has @Transactional itself
+#   indirect   another file that uses a changed class has @Transactional
 #
-# 종료 코드: 0 닿는 파일이 있음, 1 없음(트랜잭션 관련 변경 없음), 2 입력을 쓸 수 없음
+# Exit code: 0 at least one file, 1 none (no transaction-related changes), 2 unusable input
 #
-# 테스트 소스(src/test 등)는 양쪽에서 뺀다. 테스트 클래스의 @Transactional 은 롤백용이라 제품 코드의 트랜잭션 경계와 무관하다
+# Test sources (src/test and the like) are left out on both sides. @Transactional on a test class is for rollback and has nothing to do with the transaction boundaries of product code
 #
 
 BASE="${1:-}"
@@ -22,7 +22,7 @@ if [ "$BASE" = "--help" ] || [ "$BASE" = "-h" ]; then
     exit 0
 fi
 
-TOP=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "git 레포가 아니다" >&2; exit 2; }
+TOP=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "not a git repo" >&2; exit 2; }
 cd "$TOP" || exit 2
 
 if [ -z "$BASE" ]; then
@@ -31,10 +31,10 @@ if [ -z "$BASE" ]; then
     [ -z "$BASE" ] && git rev-parse -q --verify origin/master >/dev/null 2>&1 && BASE=origin/master
 fi
 if [ -z "$BASE" ]; then
-    echo "기준 브랜치를 정하지 못했다. 인자로 준다 (예: origin/main)" >&2
+    echo "could not choose a base branch. Pass it as an argument (for example origin/main)" >&2
     exit 2
 fi
-MB=$(git merge-base "$BASE" HEAD 2>/dev/null) || { echo "$BASE 와 HEAD 의 merge-base 를 찾지 못했다" >&2; exit 2; }
+MB=$(git merge-base "$BASE" HEAD 2>/dev/null) || { echo "could not find the merge-base of $BASE and HEAD" >&2; exit 2; }
 
 TMP=$(mktemp -d) || exit 2
 trap 'rm -rf "$TMP"' EXIT
@@ -60,16 +60,16 @@ while IFS= read -r f; do
         -- "$c" . 2>/dev/null | sed 's#^\./##' | while IFS= read -r user; do
         [ "$user" = "$f" ] && continue
         printf '%s\n' "$user" | grep -qE "$TEST_SRC" && continue
-        grep -q '@Transactional' "$user" && printf '%s\t(%s 를 씀)\n' "$user" "$c"
+        grep -q '@Transactional' "$user" && printf '%s\t(uses %s)\n' "$user" "$c"
     done
 done < "$TMP/changed" | LC_ALL=C sort -u > "$TMP/indirect"
 
 D=$(grep -c '' "$TMP/direct")
 I=$(grep -c '' "$TMP/indirect")
 
-echo "직접 (${D}):"
+echo "direct (${D}):"
 sed 's/^/  /' "$TMP/direct"
-echo "간접 (${I}):"
+echo "indirect (${I}):"
 sed 's/^/  /' "$TMP/indirect"
 
 [ "$D" -gt 0 ] || [ "$I" -gt 0 ]

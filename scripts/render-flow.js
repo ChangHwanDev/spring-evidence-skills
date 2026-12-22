@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// README에 붙일 흐름도 이미지를 만든다.
+// Makes the flow images for the README.
 //   node scripts/render-flow.js  → docs/flow-{ko,en}-{light,dark}.png
-// README 본문 폭(약 900px)에서 글자가 읽히도록 docs/index.html 의 가로 한 줄 흐름도 대신
-// 세 줄로 접은 배치를 쓴다. 단계를 바꾸면 build-site.js 의 flowSvg 와 함께 고친다.
-// Chrome이나 Edge의 headless 스크린샷을 쓴다. 경로는 CHROME 환경변수로 바꿀 수 있다.
+// To keep the text readable at the README width (about 900px), it folds the flow into three lines
+// instead of the single line in docs/ko/index.html. When a step changes, update flowSvg in build-site.js too.
+// Uses the headless screenshot of Chrome or Edge. The CHROME environment variable sets the path.
 
 const fs = require('fs');
 const os = require('os');
@@ -75,7 +75,7 @@ const candidates = [
 ].filter(Boolean);
 const chrome = candidates.find((p) => fs.existsSync(p));
 if (!chrome) {
-  console.error('Chrome이나 Edge를 찾지 못했다. CHROME 환경변수로 경로를 준다');
+  console.error('Chrome or Edge not found. Set the path with the CHROME environment variable');
   process.exit(2);
 }
 
@@ -90,7 +90,7 @@ for (const lang of ['ko', 'en']) {
       `--window-size=${W},${H}`, `--screenshot=${out}`, 'file:///' + page.replace(/\\/g, '/'),
     ], { encoding: 'utf8' });
     if (r.status !== 0 || !fs.existsSync(out)) {
-      console.error(`실패: ${out}\n${r.stderr}`);
+      console.error(`failed: ${out}\n${r.stderr}`);
       process.exit(1);
     }
     console.log(`docs/flow-${lang}-${theme}.png`);

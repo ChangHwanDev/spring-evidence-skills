@@ -99,8 +99,8 @@ Do not trust the agent's "Files changed". Compare it with the working tree. The 
    ```bash
    bash "{skill folder}/scripts/baseline.sh" diff
    ```
-   - `기준선 뒤에 새로 바뀐 경로` (paths newly changed since the baseline): changes this task made
-   - `기준선에 있던 파일 중 달라진 것` (files in the baseline that changed again): this task also touched files the user was editing
+   - `changed since the baseline`: changes this task made
+   - `in the baseline and changed again`: this task also touched files the user was editing
 3. If a file that is not in the report shows up in 2, treat it as out of scope. Ask the agent for the reason and handle it like "A file outside the list is needed" in the table above. A file under `src/test` is in scope if it corresponds to a line of "Test strategy"
 4. If something is in the report but not in 2, the report is wrong. Do not count that item as finished
 

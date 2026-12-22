@@ -79,7 +79,7 @@ bash "{skill folder}/scripts/scope-check.sh" {spec path} {base}
 { git diff $(git merge-base {base} HEAD) -- '*src/test/*' | grep -E '^\+'; git ls-files --others --exclude-standard | grep 'src/test/' | xargs cat; } | grep -n 'Thread\.sleep'
 ```
 
-`목록에 없는 변경` (changes not in the list) are out of scope: add a row if the change only makes a listed one work, otherwise revert it or ask. `목록에 있는데 안 바뀐 파일` (files in the list that did not change) are missing work.
+Files under `changed but not in the list` are out of scope: add a row if the change only makes a listed one work, otherwise revert it or ask. Files under `in the list but not changed` are missing work.
 
 **3-2. Query EXPLAIN.** When a query was added or changed and the QA or local database can be reached, get the execution plan of the implemented SQL with `../spec-plan/references/db-schema.md` and record it in `WORK-SPEC-{feature}.sql`. If an index has to be added, ask. If the database cannot be reached or the DDL is not applied there yet, write only "EXPLAIN needed after the DDL is applied" or the reason in the report. Do not run DDL.
 
@@ -127,7 +127,7 @@ Add a second reviewer only in these cases, in the same message.
 
 ## 5. Wrap-up
 
-`git add` only what this task changed: `bash "{skill folder}/scripts/baseline.sh" diff` lists it as `기준선 뒤에 새로 바뀐 경로` (paths newly changed since the baseline). Leave out the `WORK-SPEC-*` files. Do not stage `기준선에 있던 파일 중 달라진 것` (files in the baseline that changed again), because two people's changes are mixed there. **Do not commit.** The user does that.
+`git add` only what this task changed: `bash "{skill folder}/scripts/baseline.sh" diff` lists it as `changed since the baseline`. Leave out the `WORK-SPEC-*` files. Do not stage what is under `in the baseline and changed again`, because two people's changes are mixed there. **Do not commit.** The user does that.
 
 Keep the report to what the user has to know or do. Leave out lines that say "none".
 

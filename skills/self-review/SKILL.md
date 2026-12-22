@@ -74,11 +74,11 @@ STALE for test results is decided per result file by file time. Old XML left in 
 bash "{skill folder}/scripts/evidence-freshness.sh" {base}
 ```
 
-Each result file prints one line with `유효 후보` (candidate valid) or `STALE`, and a module where something under `src/` changed but no result file exists prints `결과 없음` (no results). Exit code 1 means there is a STALE or `결과 없음` entry, and 2 means there is no result file at all. The script looks only at times and at whether result files exist. A change to a document file (`.md` such as `req.md` or README) does not make evidence stale, so it is not counted.
+Each result file prints one line with `CANDIDATE` (possibly valid) or `STALE`, and a module where something under `src/` changed but no result file exists prints `NO RESULTS`. Exit code 1 means there is a STALE or `NO RESULTS` entry, and 2 means there is no result file at all. The script looks only at times and at whether result files exist. A change to a document file (`.md` such as `req.md` or README) does not make evidence stale, so it is not counted.
 
-- To raise `유효 후보` to VALID, read the totals from that result file and check that every module that had to be covered was run (the PARTIAL rule)
-- A `결과 없음` module was not run. Write it under "Runs not counted as evidence" in the report as `{module} tests` with the mark `NOT RUN`
-- The script compares a result file only with changes in the same module. If another module that this module depends on changed after the result, lower it to STALE even if it printed `유효 후보`
+- To raise `CANDIDATE` to VALID, read the totals from that result file and check that every module that had to be covered was run (the PARTIAL rule)
+- A `NO RESULTS` module was not run. Write it under "Runs not counted as evidence" in the report as `{module} tests` with the mark `NOT RUN`
+- The script compares a result file only with changes in the same module. If another module that this module depends on changed after the result, lower it to STALE even if it printed `CANDIDATE`
 
 Count only VALID as evidence. Write STALE, PARTIAL and TIME UNKNOWN under "Runs not counted as evidence" in the report with the source and the reason, and do not pass them to reviewers as evidence either. Do not rerun them. Whether to rerun is decided by the user or the calling skill.
 
@@ -96,7 +96,7 @@ The condition for `tx-boundary-audit` is decided by machine.
 bash "{skill folder}/scripts/tx-related.sh" {base}
 ```
 
-`직접` (direct) means a changed file has `@Transactional`, and `간접` (indirect) means a `@Transactional` class uses a changed class. Test sources (`src/test` and the like) are left out on both sides. `@Transactional` on a test class is for rollback. Exit code 1 means both are empty. Do not call the skill, and write "no transaction-related changes" in the report.
+`direct` means a changed file has `@Transactional`, and `indirect` means a `@Transactional` class uses a changed class. Test sources (`src/test` and the like) are left out on both sides. `@Transactional` on a test class is for rollback. Exit code 1 means both are empty. Do not call the skill, and write "no transaction-related changes" in the report.
 
 Start the chosen reviewers **in parallel in one message**. Pass each reviewer, as evidence, only the run results judged VALID in step 2.
 

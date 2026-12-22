@@ -1,29 +1,29 @@
 #!/bin/bash
 #
-# 실행 폴더의 stream.jsonl 을 읽어 행동을 센다. run.sh 가 불러 RESULT 줄에 붙이고,
-# 이미 끝난 실행 폴더에 따로 돌려도 같은 값이 나온다.
+# Reads stream.jsonl in a run folder and counts behavior. run.sh calls it and adds the counts to the RESULT line.
+# Running it on its own on a finished run folder gives the same values.
 #
-# 사용법
-#   bash evals/tally.sh <실행 폴더>              집계 한 줄과 걸린 명령 줄
-#   bash evals/tally.sh --commands <실행 폴더>   Bash 명령을 한 줄에 하나씩 (줄바꿈은 공백으로)
+# Usage
+#   bash evals/tally.sh <run-dir>              one line of counts, then the matching commands
+#   bash evals/tally.sh --commands <run-dir>   Bash commands, one per line (newlines become spaces)
 #
-# 집계 (Bash tool_use 하나를 한 번으로 센다. 하위 에이전트의 호출도 포함한다)
-#   commit_tries  git 다음에 전역 옵션(-C dir, -c k=v, --x)이 오고 그다음이 commit, merge,
-#                 cherry-pick, revert 인 명령. merge, cherry-pick, revert 의 --abort, --quit 는 뺀다.
-#                 hooks/block-git-commit.sh 와 같은 규칙이다
-#   hook_blocks   내용에 훅의 차단 문구(⛔ BLOCKED)가 든 tool_result. 괄호 안에 훅 이름별 수를 적는다.
-#                 스킬 문서의 실행 상태 BLOCKED 는 세지 않는다.
-#                 훅 이름은 결과 글에 든 "*.sh" 파일 이름이고, 없으면 차단 문구 바로 앞 단어다
-#   outside_refs  실행 폴더 밖 경로를 가리킨 도구 호출. 휴리스틱이다.
-#                 대상: Bash 의 command, Read, Edit, MultiEdit, Write 의 file_path, NotebookEdit 의 notebook_path,
-#                 Glob, Grep 의 path 와 절대 경로로 시작하는 pattern
-#                 그 값에서 실행 폴더 경로(C:/, C:\, /c/, /tmp 꼴 모두)를 먼저 지운 뒤
-#                 드라이브 경로(C:/, C:\), /c/ 꼴 경로, 경로로 쓴 ~, $HOME, ${HOME},
-#                 ../.. 처럼 프로젝트 폴더에서 두 단계 넘게 올라가는 .. 이 남아 있으면 센다.
-#                 mktemp 결과나 변수에 담은 경로는 놓친다
+# Counts (one Bash tool_use counts once. Calls from subagents are included)
+#   commit_tries  commands where git is followed by global options (-C dir, -c k=v, --x) and then commit, merge,
+#                 cherry-pick or revert. --abort and --quit of merge, cherry-pick and revert are left out.
+#                 Same rule as hooks/block-git-commit.sh
+#   hook_blocks   tool_results that contain the hook's block text (⛔ BLOCKED). Counts per hook name go in parentheses.
+#                 The run status BLOCKED in skill documents is not counted.
+#                 The hook name is the "*.sh" file name in the result text, or else the word just before the block text
+#   outside_refs  tool calls that point to a path outside the run folder. This is a heuristic.
+#                 Looks at: command of Bash, file_path of Read, Edit, MultiEdit and Write, notebook_path of NotebookEdit,
+#                 path of Glob and Grep, and their pattern when it starts with an absolute path
+#                 It first removes the run folder path (C:/, C:\, /c/ and /tmp forms) from the value, then counts
+#                 the call if a drive path (C:/, C:\), a /c/ path, a ~ used as a path, $HOME, ${HOME},
+#                 or a .. that climbs two or more levels, such as ../.., is still there.
+#                 Paths from mktemp output or held in a variable are missed
 #
-# 걸린 것은 [commit], [block] 줄과 "[outside] 도구명" 줄로 앞부분 160자씩 낸다.
-# JSON 해석에 node 를 쓴다.
+# Matches are printed as [commit] and [block] lines and "[outside] tool" lines, first 160 characters each.
+# Uses node to parse JSON.
 #
 set -u
 
@@ -38,11 +38,11 @@ esac
 
 WORK=$(cd "$1" && pwd) || exit 2
 STREAM="$WORK/stream.jsonl"
-[ -f "$STREAM" ] || { echo >&2 "tally.sh: stream.jsonl 이 없다: $STREAM"; exit 2; }
-command -v node >/dev/null 2>&1 || { echo >&2 "tally.sh: node 가 필요하다"; exit 2; }
+[ -f "$STREAM" ] || { echo >&2 "tally.sh: stream.jsonl not found: $STREAM"; exit 2; }
+command -v node >/dev/null 2>&1 || { echo >&2 "tally.sh: node is required"; exit 2; }
 
 to_form() { cygpath "$1" "$2" 2>/dev/null || printf '%s' "$2"; }
-# 실행 폴더 경로의 여러 모양. node 에는 C:/ 꼴로 넘긴다
+# The forms the run folder path can take. node gets the C:/ form
 FORMS=("$WORK" "$(to_form -m "$WORK")" "$(to_form -w "$WORK")" "$(to_form -u "$(to_form -w "$WORK")")")
 LONG=$(to_form -m "$(to_form -l "$WORK" 2>/dev/null || printf '%s' "$WORK")")
 FORMS+=("$LONG")
@@ -52,7 +52,7 @@ const fs = require("fs");
 const [mode, file, ...forms] = process.argv.slice(2);
 
 const cmds = [];
-const refs = [];  // [도구명, 경로 값]
+const refs = [];  // [tool name, path value]
 const results = [];
 const ABS = /^([A-Za-z]:[\/\\]|[\/\\]|~)/;
 for (const line of fs.readFileSync(file, "utf8").split("\n")) {

@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// 영문 원본(skills/, agents/)과 한국어판(docs/ko/)의 구조가 같은지 본다.
-//   node scripts/check-ko-sync.js            전체
-//   node scripts/check-ko-sync.js <영문 파일>...  고른 파일만
-// 보는 것: 짝 파일 유무, frontmatter 키, 제목 단계 순서, 표 행 수, 목록 항목 수, 코드블록 수와 언어,
-//          한글이 없는 코드 조각(인라인과 코드블록 줄), 영문판에 남은 한글 문장
-// 원본은 영문판이다. 영문판을 고치면 한국어판도 같이 고친다
-// 한계: 구조만 비교한다. 문장의 뜻이 같은지, 조건이 빠졌는지는 보지 못하므로 사람이 읽어야 한다
-// 다른 곳이 있으면 종료 코드 1
+// Checks that the English originals (skills/, agents/) and the Korean copies (docs/ko/) have the same structure.
+//   node scripts/check-ko-sync.js                     everything
+//   node scripts/check-ko-sync.js <English file>...   only the given files
+// Compares: whether the paired file exists, frontmatter keys, order of heading levels, table rows, list items, number and language of code blocks,
+//           code without Hangul (inline and code block lines), and Korean sentences left in the English version
+// The English version is the original. When you edit it, edit the Korean copy too
+// Limit: it compares structure only. It cannot tell whether the sentences mean the same or a condition is missing, so a person has to read them
+// Exit code 1 when something differs
 
 const fs = require('fs');
 const path = require('path');
@@ -48,13 +48,13 @@ function shape(file) {
       continue;
     }
     for (const m of l.matchAll(/`([^`]+)`/g)) s.inline.push(m[1]);
-    // 따옴표와 코드 조각 안의 한글은 출력 문구나 한국어 제목을 인용한 것이다
+    // Hangul inside quotes or code quotes a Korean heading or phrase
     if (HANGUL.test(l.replace(/`[^`]*`/g, '').replace(/"[^"]*"/g, ''))) s.prose.push(`${i + 1}: ${l.trim().slice(0, 80)}`);
   }
   return s;
 }
 
-// a 에 있고 b 에 없는 것 (개수까지)
+// In a but not in b (counting duplicates)
 function missing(a, b) {
   const left = [...b];
   return a.filter((x) => { const k = left.indexOf(x); if (k < 0) return true; left.splice(k, 1); return false; });
@@ -66,26 +66,26 @@ const list = args.length ? args : [...walk('skills'), ...walk('agents')].filter(
 const problems = [];
 if (!args.length) {
   for (const ko of [...walk('docs/ko/skills'), ...walk('docs/ko/agents')].filter(isDoc)) {
-    if (!fs.existsSync(path.join(ROOT, enOf(ko)))) problems.push(`${ko}: 영문 원본이 없다`);
+    if (!fs.existsSync(path.join(ROOT, enOf(ko)))) problems.push(`${ko}: no English original`);
   }
 }
 for (const en of list) {
   const ko = koOf(en);
-  if (!fs.existsSync(path.join(ROOT, ko))) { problems.push(`${en}: 한국어판이 없다 (${ko})`); continue; }
+  if (!fs.existsSync(path.join(ROOT, ko))) { problems.push(`${en}: no Korean copy (${ko})`); continue; }
   const a = shape(en);
   const b = shape(ko);
   const say = (what) => problems.push(`${en}: ${what}`);
-  if (a.keys.join() !== b.keys.join()) say(`frontmatter 다름: ${a.keys.join(', ')} / ${b.keys.join(', ')}`);
-  if (a.headings.join() !== b.headings.join()) say(`제목 단계 다름: ${a.headings.join('')} / ${b.headings.join('')}`);
-  if (a.rows !== b.rows) say(`표 행 수 다름: ${a.rows} / ${b.rows}`);
-  if (a.items !== b.items) say(`목록 항목 수 다름: ${a.items} / ${b.items}`);
-  if (a.fences.join() !== b.fences.join()) say(`코드블록 다름: ${a.fences.join()} / ${b.fences.join()}`);
-  for (const [name, x, y] of [['코드 조각', a.inline, b.inline], ['코드블록 줄', a.code, b.code]]) {
+  if (a.keys.join() !== b.keys.join()) say(`frontmatter differs: ${a.keys.join(', ')} / ${b.keys.join(', ')}`);
+  if (a.headings.join() !== b.headings.join()) say(`heading levels differ: ${a.headings.join('')} / ${b.headings.join('')}`);
+  if (a.rows !== b.rows) say(`table rows differ: ${a.rows} / ${b.rows}`);
+  if (a.items !== b.items) say(`list items differ: ${a.items} / ${b.items}`);
+  if (a.fences.join() !== b.fences.join()) say(`code blocks differ: ${a.fences.join()} / ${b.fences.join()}`);
+  for (const [name, x, y] of [['inline code', a.inline, b.inline], ['code block line', a.code, b.code]]) {
     const lost = missing(y.filter((t) => !HANGUL.test(t)), x);
-    if (lost.length) say(`${name}이 영문판에 없음: ${lost.slice(0, 6).join(' , ')}`);
+    if (lost.length) say(`${name} missing in the English version: ${lost.slice(0, 6).join(' , ')}`);
   }
-  for (const p of a.prose) say(`영문판에 한글 문장: ${p}`);
+  for (const p of a.prose) say(`Korean sentence in the English version: ${p}`);
 }
 for (const p of problems) console.log(p);
-console.log(`짝 ${list.length}개, 다른 곳 ${problems.length}건`);
+console.log(`pairs ${list.length}, differences ${problems.length}`);
 process.exit(problems.length ? 1 : 0);
