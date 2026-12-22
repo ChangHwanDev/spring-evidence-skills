@@ -1,0 +1,38 @@
+{
+  "name": "spring-evidence-skills",
+  "version": "0.1.0",
+  "description": "Skills, review agents and hooks for Spring backend work: fix the scope in a spec, reproduce bugs first, and show evidence before saying done",
+  "author": {
+    "name": "ChangHwan Jung",
+    "url": "https://github.com/ChangHwanDev"
+  },
+  "repository": "https://github.com/ChangHwanDev/spring-evidence-skills",
+  "license": "MIT",
+  "keywords": ["spring", "spring-boot", "java", "mybatis", "jpa", "code-review", "hooks"],
+  "userConfig": {
+    "sql_prod_pattern": {
+      "type": "string",
+      "title": "Production database pattern",
+      "description": "Regular expression for production hosts, login paths or schemas, such as prod-. The SQL hook blocks every connection that matches. While this is empty, the production block is off",
+      "default": ""
+    },
+    "sql_qa_pattern": {
+      "type": "string",
+      "title": "QA database pattern",
+      "description": "Regular expression for QA databases, such as qa-. Used only when DML on QA is allowed",
+      "default": ""
+    },
+    "sql_allow_qa_dml": {
+      "type": "boolean",
+      "title": "Allow DML on QA",
+      "description": "Lets the agent run INSERT, UPDATE and DELETE on databases that match the QA pattern. The skills never need it",
+      "default": false
+    },
+    "block_git_commit": {
+      "type": "boolean",
+      "title": "Block git commit",
+      "description": "Keeps commits for a person: the agent leaves its changes in the working tree and suggests a message",
+      "default": true
+    }
+  }
+}

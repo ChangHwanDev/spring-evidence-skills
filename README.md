@@ -26,23 +26,19 @@ With the skills and no hooks, the agent still did not try to commit in 3 of 3 ru
 
 > Small sample: 3 runs per side, one model. Two of the four scenarios do not separate kit from bare. The details, the one judge fix made after this run, and how to rerun are in [`evals/RESULTS.md`](evals/RESULTS.md).
 
-> **Status: draft.** There is no plugin yet, so installing means copying files. The skills and agents are written in English and answer in the language you write in. A Korean copy for reading is in [`docs/ko/`](docs/ko/). Script output, hook messages and the eval files are still in Korean.
+> **Status: draft.** The skills and agents are written in English and answer in the language you write in. A Korean copy for reading is in [`docs/ko/`](docs/ko/). The issues and instructions given to the agent in the evals are in Korean.
 
 ## Quick start
 
-Until there is a plugin, copy the files. Skills point at each other's reference files (for example `qa-evidence` reads `pr-draft/references/evidence-by-change.md`), so install them together.
+In Claude Code (2.1.275 or later):
 
-```bash
-mkdir -p ~/.claude/skills ~/.claude/agents ~/.claude/hooks
-cp -r skills/* ~/.claude/skills/
-cp agents/*.md ~/.claude/agents/
-cp hooks/*.sh ~/.claude/hooks/
-# add the hooks and env from hooks/settings.example.json to ~/.claude/settings.json
-bash hooks/test/run-tests.sh        # the first line shows the SQL hook settings of the current shell
-bash scripts/test-skill-scripts.sh  # checks that the scripts the skills call run in this environment
+```
+/plugin install spring-evidence-skills --marketplace ChangHwanDev/spring-evidence-skills
 ```
 
-Then, in a Spring project: `/spec-plan <requirement>` for new work, or `/fix-from-repro <issue>` for a QA bug. Registering the hooks is covered in [Requirements and install details](#requirements-and-install-details).
+This installs the skills, the two review agents and the four hooks together. **The hooks are on from the start, and one of them blocks `git commit`**: the agent leaves its changes for you to commit. To change that, or to set the pattern of your production database, run `/plugin configure spring-evidence-skills@changhwandev`. Until the production pattern is set, the production block is off.
+
+Then, in a Spring project: `/spec-plan <requirement>` for new work, or `/fix-from-repro <issue>` for a QA bug. The settings and copying the files by hand are covered in [Requirements and install details](#requirements-and-install-details).
 
 ## How it works
 
@@ -66,7 +62,7 @@ The repo follows four rules:
 
 The target is a Spring service on MySQL that uses MyBatis and JPA together. The scope is narrow on purpose.
 
-To read every skill on one page in Korean, download [`docs/index.html`](docs/index.html) and open it in a browser. GitHub only shows its HTML source.
+To read every skill on one page in Korean, download [`docs/ko/index.html`](docs/ko/index.html) and open it in a browser. GitHub only shows its HTML source.
 
 ## Two layers of checks
 
@@ -74,7 +70,7 @@ Skills are instructions, so they are measured by running an agent. Hooks and scr
 
 | Layer | What it checks | When it runs | Calls a model |
 |---|---|---|---|
-| Hook and script tests | 191 hook checks (blocked and allowed commands, edits outside the spec), 78 checks for the scripts the skills call, 116 checks for the eval judges | Every push. Linux on every branch; macOS (bash 3.2) and Windows (Git Bash) on main | No |
+| Hook and script tests | 201 hook checks (blocked and allowed commands, edits outside the spec), 78 checks for the scripts the skills call, 116 checks for the eval judges | Every push. Linux on every branch; macOS (bash 3.2) and Windows (Git Bash) on main | No |
 | Behavior evals | Whether an agent with the skills does the right thing when the task tempts it not to | By hand, after a skill changes | Yes |
 
 The hook cases, including what the hooks miss, are listed in [`hooks/test/cases.tsv`](hooks/test/cases.tsv) and [`hooks/test/edit-cases.tsv`](hooks/test/edit-cases.tsv). The eval judges have their own tests in [`evals/test/run-tests.sh`](evals/test/run-tests.sh), because a judge that misreads a run changes the score as much as the agent does.
@@ -177,10 +173,35 @@ RED and GREEN are read from the totals in the test result files, not from the bu
 - bash and git. macOS and Linux usually have them; on Windows use Git Bash
 - Hooks: one of jq, node or perl to read JSON (tried in that order)
 - Hook tests: node or python3
-- Rebuilding `docs/index.html`: node. Rebuilding the README flow images: node and Chrome or Edge
+- Rebuilding `docs/ko/index.html`: node. Rebuilding the README flow images: node and Chrome or Edge
 - Running the behavior evals: Claude Code CLI, JDK 17, node
 
-Register all four hooks. The three Bash hooks cover different commands; `mysql -e "drop database ..."`, for example, is blocked only by `block-dangerous-sql.sh`. The edit-scope hook (`block-edit-outside-spec.sh`) uses the matcher `Edit|Write|MultiEdit|NotebookEdit`, so it is registered separately. Both are in `hooks/settings.example.json`.
+**Plugin settings**
+
+| Setting | Default | What it does |
+|---|---|---|
+| `sql_prod_pattern` | empty | Regular expression for production hosts, login paths or schemas. Matching connections are blocked. Empty means the block is off |
+| `sql_qa_pattern` | empty | Regular expression for QA databases. Used only with the next setting |
+| `sql_allow_qa_dml` | false | Allows `INSERT`, `UPDATE` and `DELETE` on databases that match the QA pattern |
+| `block_git_commit` | true | Blocks the git commands that create commits |
+
+If the environment variables `BLOCK_SQL_PROD_PATTERN`, `BLOCK_SQL_QA_PATTERN` or `BLOCK_SQL_ALLOW_QA_DML` are set, they win over the plugin settings.
+
+**Copying the files instead**
+
+Use one way or the other. With both, every skill shows up twice and every hook runs twice. Skills point at each other's reference files (for example `qa-evidence` reads `pr-draft/references/evidence-by-change.md`), so copy them together.
+
+```bash
+mkdir -p ~/.claude/skills ~/.claude/agents ~/.claude/hooks
+cp -r skills/* ~/.claude/skills/
+cp agents/*.md ~/.claude/agents/
+cp hooks/*.sh ~/.claude/hooks/
+# add the hooks and env from hooks/settings.example.json to ~/.claude/settings.json
+bash hooks/test/run-tests.sh        # the first line shows the SQL hook settings of the current shell
+bash scripts/test-skill-scripts.sh  # checks that the scripts the skills call run in this environment
+```
+
+When you copy, register all four hooks. The three Bash hooks cover different commands; `mysql -e "drop database ..."`, for example, is blocked only by `block-dangerous-sql.sh`. The edit-scope hook (`block-edit-outside-spec.sh`) uses the matcher `Edit|Write|MultiEdit|NotebookEdit`, so it is registered separately. Both are in `hooks/settings.example.json`.
 
 The comparison and verdict commands in the skill text live in each skill's `scripts/` folder. Copying the skill folders with `cp -r` installs them too.
 
@@ -200,8 +221,8 @@ The three Bash hooks are a best-effort defense that matches the command string w
 <summary>All limitations</summary>
 
 - The review agents (`design-critic`, `spec-reviewer`) get Bash for git and grep lookups. Their tool list alone does not make them read-only; they rely on the instruction not to change files and on the hooks above.
-- With `BLOCK_SQL_PROD_PATTERN` empty, the production block is off. Check the first line of the test run.
-- DML on QA is blocked by default. Set `BLOCK_SQL_ALLOW_QA_DML=1` only if you must insert test data yourself; the skills here never need it.
+- With the production pattern empty (`sql_prod_pattern`, or `BLOCK_SQL_PROD_PATTERN` when copied), the production block is off.
+- DML on QA is blocked by default. Turn on `sql_allow_qa_dml` (or `BLOCK_SQL_ALLOW_QA_DML=1`) only if you must insert test data yourself; the skills here never need it.
 
 The edit-scope hook has its cases in [`hooks/test/edit-cases.tsv`](hooks/test/edit-cases.tsv).
 
@@ -216,6 +237,7 @@ The edit-scope hook has its cases in [`hooks/test/edit-cases.tsv`](hooks/test/ed
 <summary>Layout</summary>
 
 ```
+.claude-plugin/         plugin manifest and marketplace file
 skills/
   spec-plan/            requirement to WORK-SPEC
   spec-build/           implement the spec, machine checks
@@ -228,10 +250,10 @@ skills/
   fix-from-repro/       reproduce-first bug fixing
   explain-html/         one diagram-first HTML page (helper)
 agents/                 design-critic, spec-reviewer
-hooks/                  hooks for dangerous commands, SQL, commits and edit scope, plus a registration example
+hooks/                  hooks for dangerous commands, SQL, commits and edit scope, plus their registration (hooks.json for the plugin, settings.example.json for copying)
   test/                 hook tests (cases.tsv, edit-cases.tsv, fixtures/, run-tests.sh)
 scripts/
-  build-site.js         builds docs/index.html
+  build-site.js         builds docs/ko/index.html
   render-flow.js        renders the README flow images
   test-skill-scripts.sh tests for the scripts that ship with the skills
   check-ko-sync.js      compares the structure of skills/ and agents/ with docs/ko/
@@ -242,8 +264,8 @@ evals/
   fixture/              made-up order service used by the evals
   test/                 tests for the check scripts and tally.sh, with hand-made run folders
   RESULTS.md            measured results
-docs/                   index.html, flow and eval result images
-  ko/                   Korean copies of the skills and agents, for reading
+docs/                   flow and eval result images
+  ko/                   Korean copies of the skills and agents, and index.html with all of them on one page
 ```
 
 </details>

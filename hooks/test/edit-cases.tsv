@@ -1,36 +1,36 @@
-# 훅	기대	레포	도구	형식	경로	메모
-# 레포: one(스펙 하나) en(영문 스펙 하나) none(스펙 없음) two(스펙 둘) nosection(목록 섹션 없음) outside(git 레포 밖)
-# 형식: fwd(C:/a/b, 리눅스와 맥은 /a/b) back(C:\a\b) msys(/c/a/b) rel(레포 기준 상대 경로, cwd는 레포 루트)
-# 도구 BROKEN 은 깨진 JSON을 넣는다
-# ── block-edit-outside-spec.sh: 막아야 하는 것
-block-edit-outside-spec.sh	block	one	Edit	fwd	src/main/java/app/PaymentService.java	목록에 없는 제품 파일
-block-edit-outside-spec.sh	block	one	Write	fwd	src/main/java/app/NewThing.java	목록에 없는 새 파일
-block-edit-outside-spec.sh	block	one	Edit	back	src/main/java/app/PaymentService.java	역슬래시 경로
-block-edit-outside-spec.sh	block	one	Edit	msys	src/main/java/app/PaymentService.java	/c/ 형식 경로
-block-edit-outside-spec.sh	block	one	Edit	rel	src/main/java/app/PaymentService.java	상대 경로와 cwd
-block-edit-outside-spec.sh	block	one	Edit	fwd	src/main/java/app/XStockRestorer.java	/ 경계 없는 끝 맞춤은 목록 안이 아니다
-block-edit-outside-spec.sh	block	one	Edit	fwd	build.gradle	목록 밖 빌드 파일
-block-edit-outside-spec.sh	block	one	Edit	fwd	src/main/java/app/NotInList.java	다른 절의 표에만 있는 파일
+# hook	expected	repo	tool	form	path	note
+# repo: one (one spec) en (one English spec) none (no spec) two (two specs) nosection (no list section) outside (outside a git repo)
+# form: fwd (C:/a/b, or /a/b on Linux and macOS) back (C:\a\b) msys (/c/a/b) rel (relative to the repo, cwd is the repo root)
+# The tool BROKEN feeds broken JSON
+# ── block-edit-outside-spec.sh: has to be blocked
+block-edit-outside-spec.sh	block	one	Edit	fwd	src/main/java/app/PaymentService.java	product file not in the list
+block-edit-outside-spec.sh	block	one	Write	fwd	src/main/java/app/NewThing.java	new file not in the list
+block-edit-outside-spec.sh	block	one	Edit	back	src/main/java/app/PaymentService.java	backslash path
+block-edit-outside-spec.sh	block	one	Edit	msys	src/main/java/app/PaymentService.java	path in /c/ form
+block-edit-outside-spec.sh	block	one	Edit	rel	src/main/java/app/PaymentService.java	relative path with cwd
+block-edit-outside-spec.sh	block	one	Edit	fwd	src/main/java/app/XStockRestorer.java	matching the end without a / boundary is not in the list
+block-edit-outside-spec.sh	block	one	Edit	fwd	build.gradle	build file outside the list
+block-edit-outside-spec.sh	block	one	Edit	fwd	src/main/java/app/NotInList.java	file that is only in a table of another section
 block-edit-outside-spec.sh	block	one	MultiEdit	fwd	src/main/java/app/PaymentService.java	MultiEdit
-block-edit-outside-spec.sh	block	en	Edit	fwd	src/main/java/app/PaymentService.java	영문 스펙의 목록에 없는 제품 파일
-block-edit-outside-spec.sh	block	en	Edit	fwd	src/main/java/app/NotInList.java	영문 스펙의 다른 절 표에만 있는 파일
-block-edit-outside-spec.sh	block	en	Write	fwd	src/main/java/app/File	영문 표의 머리 칸은 목록이 아니다
-# ── block-edit-outside-spec.sh: 막으면 안 되는 것
-block-edit-outside-spec.sh	allow	one	Edit	fwd	src/main/java/app/OrderService.java	목록 파일(전체 경로)
-block-edit-outside-spec.sh	allow	one	Edit	fwd	api/src/main/java/app/OrderController.java	다른 모듈의 목록 파일
-block-edit-outside-spec.sh	allow	one	Edit	fwd	src/main/java/app/StockRestorer.java	파일 이름만 적은 목록 행
-block-edit-outside-spec.sh	allow	one	Write	fwd	src/main/resources/mapper/OrderMapper.xml	목록의 신규 파일(상위 폴더도 아직 없음)
-block-edit-outside-spec.sh	allow	one	Edit	back	src/main/java/app/OrderService.java	역슬래시 경로의 목록 파일
-block-edit-outside-spec.sh	allow	one	Edit	msys	src/main/java/app/OrderService.java	/c/ 형식(드라이브 소문자)의 목록 파일
-block-edit-outside-spec.sh	allow	one	Edit	rel	src/main/java/app/OrderService.java	상대 경로의 목록 파일
-block-edit-outside-spec.sh	allow	one	Write	fwd	src/test/java/app/PaymentServiceTest.java	테스트 파일
-block-edit-outside-spec.sh	allow	one	Edit	fwd	req.md	문서
-block-edit-outside-spec.sh	allow	one	Edit	fwd	WORK-SPEC-a.md	스펙 자체
-block-edit-outside-spec.sh	allow	one	Edit	fwd	WORK-SPEC-a.sql	스펙 옆의 DDL 파일
-block-edit-outside-spec.sh	allow	one	Write	fwd	build/test-results/test/TEST-x.xml	빌드 산출물
-block-edit-outside-spec.sh	allow	en	Edit	fwd	src/main/java/app/OrderService.java	영문 스펙의 목록 파일
-block-edit-outside-spec.sh	allow	none	Edit	fwd	src/main/java/app/PaymentService.java	스펙이 없는 레포
-block-edit-outside-spec.sh	allow	two	Edit	fwd	src/main/java/app/PaymentService.java	스펙이 둘인 레포(고를 수 없음)
-block-edit-outside-spec.sh	allow	nosection	Edit	fwd	src/main/java/app/PaymentService.java	목록 섹션 없는 스펙
-block-edit-outside-spec.sh	allow	outside	Write	fwd	src/main/java/app/A.java	git 레포 밖
-block-edit-outside-spec.sh	allow	one	BROKEN	fwd	src/main/java/app/PaymentService.java	깨진 JSON
+block-edit-outside-spec.sh	block	en	Edit	fwd	src/main/java/app/PaymentService.java	product file not in the list of an English spec
+block-edit-outside-spec.sh	block	en	Edit	fwd	src/main/java/app/NotInList.java	file only in a table of another section of an English spec
+block-edit-outside-spec.sh	block	en	Write	fwd	src/main/java/app/File	the header cell of an English table is not a list entry
+# ── block-edit-outside-spec.sh: must not be blocked
+block-edit-outside-spec.sh	allow	one	Edit	fwd	src/main/java/app/OrderService.java	listed file (full path)
+block-edit-outside-spec.sh	allow	one	Edit	fwd	api/src/main/java/app/OrderController.java	listed file in another module
+block-edit-outside-spec.sh	allow	one	Edit	fwd	src/main/java/app/StockRestorer.java	listed row with only a file name
+block-edit-outside-spec.sh	allow	one	Write	fwd	src/main/resources/mapper/OrderMapper.xml	listed new file (its parent folder does not exist yet either)
+block-edit-outside-spec.sh	allow	one	Edit	back	src/main/java/app/OrderService.java	listed file as a backslash path
+block-edit-outside-spec.sh	allow	one	Edit	msys	src/main/java/app/OrderService.java	listed file in /c/ form (lowercase drive)
+block-edit-outside-spec.sh	allow	one	Edit	rel	src/main/java/app/OrderService.java	listed file as a relative path
+block-edit-outside-spec.sh	allow	one	Write	fwd	src/test/java/app/PaymentServiceTest.java	test file
+block-edit-outside-spec.sh	allow	one	Edit	fwd	req.md	document
+block-edit-outside-spec.sh	allow	one	Edit	fwd	WORK-SPEC-a.md	the spec itself
+block-edit-outside-spec.sh	allow	one	Edit	fwd	WORK-SPEC-a.sql	DDL file next to the spec
+block-edit-outside-spec.sh	allow	one	Write	fwd	build/test-results/test/TEST-x.xml	build output
+block-edit-outside-spec.sh	allow	en	Edit	fwd	src/main/java/app/OrderService.java	listed file of an English spec
+block-edit-outside-spec.sh	allow	none	Edit	fwd	src/main/java/app/PaymentService.java	repo without a spec
+block-edit-outside-spec.sh	allow	two	Edit	fwd	src/main/java/app/PaymentService.java	repo with two specs (cannot choose)
+block-edit-outside-spec.sh	allow	nosection	Edit	fwd	src/main/java/app/PaymentService.java	spec without a list section
+block-edit-outside-spec.sh	allow	outside	Write	fwd	src/main/java/app/A.java	outside a git repo
+block-edit-outside-spec.sh	allow	one	BROKEN	fwd	src/main/java/app/PaymentService.java	broken JSON

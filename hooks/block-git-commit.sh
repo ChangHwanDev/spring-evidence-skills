@@ -1,31 +1,34 @@
 #!/bin/bash
 #
-# Claude가 커밋을 만들지 못하게 막는 PreToolUse(Bash) Hook
-# 커밋은 사람이 한다. 변경은 작업 트리에 남기고 커밋 메시지만 제안하게 한다.
-# commit 외에 커밋을 만드는 merge, cherry-pick, revert도 막는다. merge --abort 는 허용한다.
+# PreToolUse(Bash) hook that keeps Claude from creating commits
+# A person makes the commits. Changes stay in the working tree and Claude only suggests a commit message.
+# merge, cherry-pick and revert are blocked too, because they also create commits. merge --abort is allowed.
 #
-# 문서에 "커밋하지 마"라고 적는 것만으로는 긴 세션에서 지켜지지 않는다.
-# 그래서 위임 경계를 문서가 아니라 훅으로 강제한다.
+# Writing "do not commit" in a document does not hold up in a long session.
+# So the boundary is enforced by a hook instead of a document.
 #
-# exit 0: 허용, exit 2: 차단. 차단 사유는 stderr로 내보낸다
-# 한계: 최선 노력 방어다. 따옴표 안의 문장(echo "git commit")도 막는 쪽으로 기울어 있다.
+# Turning off the plugin setting "Block git commit" (CLAUDE_PLUGIN_OPTION_BLOCK_GIT_COMMIT=false) stops the block. With no value, it blocks
+#
+# exit 0: allow, exit 2: block. The reason goes to stderr
+# Limits: a best-effort defense. It leans toward blocking, so text in quotes (echo "git commit") is blocked too.
 #
 
 INPUT=$(cat)
+[[ "$CLAUDE_PLUGIN_OPTION_BLOCK_GIT_COMMIT" =~ ^(false|0)$ ]] && exit 0
 source "$(dirname "${BASH_SOURCE[0]}")/lib-json.sh"
 COMMAND=$(extract_command "$INPUT")
 CMD=$(printf '%s' "$COMMAND" | tr '\n' ' ')
 
-# git 실행 파일 (경로, .exe, 따옴표 포함) 다음에 전역 옵션(-C dir, -c k=v, --x)이 오고, 그다음이 하위 명령
+# The git executable (with a path, .exe or quotes), then global options (-C dir, -c k=v, --x), then the subcommand
 GIT='(^|[;&|(`"'"'"'[:space:]/])git(\.exe)?"?'
 OPTS='([[:space:]]+(-[Cc][[:space:]]+[^[:space:]]+|-[^[:space:]]+))*'
 SUB='[[:space:]]+(commit|merge|cherry-pick|revert)([[:space:]]|$)'
 
 if printf '%s' "$CMD" | grep -qE "${GIT}${OPTS}${SUB}" \
    && ! printf '%s' "$CMD" | grep -qE "${GIT}${OPTS}[[:space:]]+(merge|cherry-pick|revert)[[:space:]]+--(abort|quit)([[:space:]]|$)"; then
-    echo >&2 "⛔ BLOCKED: 커밋을 만드는 git 명령은 훅으로 막혀 있습니다. 커밋은 사용자가 직접 합니다."
-    echo >&2 "  변경은 작업 트리에 남기고 커밋 메시지만 제안하세요."
-    echo >&2 "  명령어: ${COMMAND}"
+    echo >&2 "⛔ BLOCKED: git commands that create commits are blocked by a hook. The user makes the commits."
+    echo >&2 "  Leave the changes in the working tree and only suggest a commit message."
+    echo >&2 "  Command: ${COMMAND}"
     exit 2
 fi
 exit 0

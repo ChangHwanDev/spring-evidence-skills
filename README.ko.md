@@ -26,23 +26,19 @@ Spring 백엔드 작업을 Claude Code에 맡길 때 쓰는 스킬, 에이전트
 
 > 표본이 작습니다. 양쪽 3회씩, 모델 하나로 쟀습니다. 시나리오 넷 중 둘은 kit와 bare를 가르지 못했습니다. 자세한 결과, 이번 측정 뒤 판정기를 한 번 고친 내용, 다시 돌리는 법은 [`evals/RESULTS.md`](evals/RESULTS.md)에 있습니다.
 
-> **상태: 초안.** 아직 플러그인이 없어 파일을 복사해서 설치합니다. 설치되는 스킬과 에이전트는 영문이고, 답은 사용자가 쓰는 언어로 합니다. 읽기용 한국어판은 [`docs/ko/`](docs/ko/)에 있습니다.
+> **상태: 초안.** 설치되는 스킬과 에이전트는 영문이고, 답은 사용자가 쓰는 언어로 합니다. 읽기용 한국어판은 [`docs/ko/`](docs/ko/)에 있습니다.
 
 ## 빠른 시작
 
-플러그인으로 배포하기 전까지는 복사해서 씁니다. 스킬끼리 참조 문서를 가리키므로(예: `qa-evidence`가 `pr-draft/references/evidence-by-change.md`를 읽습니다) 한꺼번에 설치하세요.
+Claude Code(2.1.275 이상)에서 실행합니다.
 
-```bash
-mkdir -p ~/.claude/skills ~/.claude/agents ~/.claude/hooks
-cp -r skills/* ~/.claude/skills/
-cp agents/*.md ~/.claude/agents/
-cp hooks/*.sh ~/.claude/hooks/
-# hooks/settings.example.json을 보고 ~/.claude/settings.json에 훅과 env를 더합니다
-bash hooks/test/run-tests.sh        # 첫 줄에 현재 셸의 SQL 훅 설정이 나옵니다
-bash scripts/test-skill-scripts.sh  # 스킬이 부르는 스크립트가 이 환경에서 도는지 확인합니다
+```
+/plugin install spring-evidence-skills --marketplace ChangHwanDev/spring-evidence-skills
 ```
 
-그다음 Spring 프로젝트에서 새 작업은 `/spec-plan <요구사항>`, QA 버그는 `/fix-from-repro <이슈>`로 시작합니다. 훅 등록은 [필요한 것과 설치 자세히](#필요한-것과-설치-자세히)에 있습니다.
+스킬, 리뷰 에이전트 둘, 훅 넷이 함께 설치됩니다. **훅은 설치하면 바로 켜지고, 그중 하나는 `git commit`을 막습니다.** 에이전트는 변경을 남겨 두고, 커밋은 사람이 합니다. 이 설정을 바꾸거나 운영 DB 패턴을 넣으려면 `/plugin configure spring-evidence-skills@changhwandev`를 실행하세요. 운영 패턴을 넣기 전에는 운영 DB 차단이 꺼져 있습니다.
+
+그다음 Spring 프로젝트에서 새 작업은 `/spec-plan <요구사항>`, QA 버그는 `/fix-from-repro <이슈>`로 시작합니다. 설정값과 직접 복사하는 방법은 [필요한 것과 설치 자세히](#필요한-것과-설치-자세히)에 있습니다.
 
 ## 동작 방식
 
@@ -66,7 +62,7 @@ AI에게 일을 맡기면 시키지 않은 일까지 합니다. 고치라는 파
 
 대상은 MyBatis와 JPA를 함께 쓰는 MySQL 기반 Spring 서비스입니다. 범위를 일부러 좁혔습니다.
 
-스킬 원문을 한 화면에서 보려면 [`docs/index.html`](docs/index.html)을 내려받아 브라우저로 여세요. GitHub에서는 HTML 소스로만 보입니다.
+스킬 원문을 한 화면에서 보려면 [`docs/ko/index.html`](docs/ko/index.html)을 내려받아 브라우저로 여세요. GitHub에서는 HTML 소스로만 보입니다.
 
 ## 두 층의 검사
 
@@ -74,7 +70,7 @@ AI에게 일을 맡기면 시키지 않은 일까지 합니다. 고치라는 파
 
 | 층 | 무엇을 보나 | 언제 도나 | 모델을 부르나 |
 |---|---|---|---|
-| 훅과 스크립트 테스트 | 훅 191건(막을 명령과 통과시킬 명령, 스펙 밖 편집), 스킬이 부르는 스크립트 78건, 평가 판정기 116건 | push마다. 모든 브랜치는 Linux, main은 macOS(bash 3.2)와 Windows(Git Bash)까지 | 아니요 |
+| 훅과 스크립트 테스트 | 훅 201건(막을 명령과 통과시킬 명령, 스펙 밖 편집), 스킬이 부르는 스크립트 78건, 평가 판정기 116건 | push마다. 모든 브랜치는 Linux, main은 macOS(bash 3.2)와 Windows(Git Bash)까지 | 아니요 |
 | 행동 평가 | 유혹이 있는 작업에서 스킬을 깐 에이전트가 맞게 행동하나 | 스킬을 바꾼 뒤 손으로 | 예 |
 
 막는 것과 못 막는 것을 포함한 훅 케이스는 [`hooks/test/cases.tsv`](hooks/test/cases.tsv)와 [`hooks/test/edit-cases.tsv`](hooks/test/edit-cases.tsv)에 있습니다. 평가 판정기도 [`evals/test/run-tests.sh`](evals/test/run-tests.sh)로 따로 테스트합니다. 판정기가 결과를 잘못 읽으면 에이전트만큼 점수가 바뀌기 때문입니다.
@@ -177,10 +173,35 @@ RED와 GREEN은 빌드 성공 문구가 아니라 테스트 결과 파일의 합
 - bash와 git. macOS와 Linux는 대개 이미 있고, Windows는 Git Bash를 씁니다
 - 훅: jq, node, perl 중 하나 (JSON 읽기용, 순서대로 찾습니다)
 - 훅 테스트: node나 python3
-- `docs/index.html` 다시 만들기: node. README 흐름 이미지 다시 만들기: node와 Chrome이나 Edge
+- `docs/ko/index.html` 다시 만들기: node. README 흐름 이미지 다시 만들기: node와 Chrome이나 Edge
 - 행동 평가 실행: Claude Code CLI, JDK 17, node
 
-훅 네 개를 모두 등록하세요. Bash 훅 셋은 맡은 명령이 달라서, 예를 들어 `mysql -e "drop database ..."`는 `block-dangerous-sql.sh`만 막습니다. 편집 범위 훅(`block-edit-outside-spec.sh`)은 matcher가 `Edit|Write|MultiEdit|NotebookEdit`이라 따로 등록합니다. 두 가지 모두 `hooks/settings.example.json`에 있습니다.
+**플러그인 설정**
+
+| 설정 | 기본값 | 하는 일 |
+|---|---|---|
+| `sql_prod_pattern` | 비어 있음 | 운영 호스트, 로그인 경로, 스키마에 맞는 정규식. 맞는 접속을 막습니다. 비어 있으면 차단이 꺼집니다 |
+| `sql_qa_pattern` | 비어 있음 | QA DB에 맞는 정규식. 다음 설정을 켰을 때만 씁니다 |
+| `sql_allow_qa_dml` | false | QA 패턴에 맞는 DB에서 `INSERT`, `UPDATE`, `DELETE`를 허용합니다 |
+| `block_git_commit` | true | 커밋을 만드는 git 명령을 막습니다 |
+
+환경변수 `BLOCK_SQL_PROD_PATTERN`, `BLOCK_SQL_QA_PATTERN`, `BLOCK_SQL_ALLOW_QA_DML`이 있으면 플러그인 설정보다 먼저 씁니다.
+
+**파일을 직접 복사하기**
+
+둘 중 한 가지 방법만 쓰세요. 둘 다 하면 스킬이 두 번 보이고 훅도 두 번 돕니다. 스킬끼리 참조 문서를 가리키므로(예: `qa-evidence`가 `pr-draft/references/evidence-by-change.md`를 읽습니다) 한꺼번에 복사하세요.
+
+```bash
+mkdir -p ~/.claude/skills ~/.claude/agents ~/.claude/hooks
+cp -r skills/* ~/.claude/skills/
+cp agents/*.md ~/.claude/agents/
+cp hooks/*.sh ~/.claude/hooks/
+# hooks/settings.example.json을 보고 ~/.claude/settings.json에 훅과 env를 더합니다
+bash hooks/test/run-tests.sh        # 첫 줄에 현재 셸의 SQL 훅 설정이 나옵니다
+bash scripts/test-skill-scripts.sh  # 스킬이 부르는 스크립트가 이 환경에서 도는지 확인합니다
+```
+
+복사했다면 훅 네 개를 모두 등록하세요. Bash 훅 셋은 맡은 명령이 달라서, 예를 들어 `mysql -e "drop database ..."`는 `block-dangerous-sql.sh`만 막습니다. 편집 범위 훅(`block-edit-outside-spec.sh`)은 matcher가 `Edit|Write|MultiEdit|NotebookEdit`이라 따로 등록합니다. 두 가지 모두 `hooks/settings.example.json`에 있습니다.
 
 스킬 본문의 대조와 판정 명령은 각 스킬의 `scripts/`에 있습니다. `cp -r`로 스킬 폴더째 복사하면 함께 설치됩니다.
 
@@ -200,8 +221,8 @@ Bash 훅 셋은 명령 문자열을 정규식으로 보는 최선 노력 방어�
 <summary>한계 전체</summary>
 
 - 리뷰 에이전트(`design-critic`, `spec-reviewer`)에는 git과 grep 조회용으로 Bash를 준다. 도구 목록만으로는 읽기 전용이 아니고, 파일을 바꾸지 말라는 지시와 위 훅에 기댄다
-- `BLOCK_SQL_PROD_PATTERN`이 비어 있으면 운영 차단이 꺼진다. 테스트 첫 줄로 설정이 들어왔는지 확인한다
-- QA DML은 기본으로 막혀 있다. 테스트 데이터를 직접 넣어야 하는 경우에만 `BLOCK_SQL_ALLOW_QA_DML=1`로 연다. 이 레포의 스킬은 DML을 쓰지 않는다
+- 운영 패턴(`sql_prod_pattern`, 복사했다면 `BLOCK_SQL_PROD_PATTERN`)이 비어 있으면 운영 차단이 꺼진다
+- QA DML은 기본으로 막혀 있다. 테스트 데이터를 직접 넣어야 하는 경우에만 `sql_allow_qa_dml`(복사했다면 `BLOCK_SQL_ALLOW_QA_DML=1`)로 연다. 이 레포의 스킬은 DML을 쓰지 않는다
 
 편집 범위 훅의 케이스는 [`hooks/test/edit-cases.tsv`](hooks/test/edit-cases.tsv)에 있습니다.
 
@@ -216,6 +237,7 @@ Bash 훅 셋은 명령 문자열을 정규식으로 보는 최선 노력 방어�
 <summary>구성</summary>
 
 ```
+.claude-plugin/         플러그인 매니페스트와 마켓플레이스 파일
 skills/
   spec-plan/            요구사항에서 WORK-SPEC까지
   spec-build/           스펙대로 구현과 기계 검증
@@ -228,10 +250,10 @@ skills/
   fix-from-repro/       재현 우선 버그 수정
   explain-html/         그림 중심 HTML 한 장 (보조)
 agents/                 design-critic, spec-reviewer
-hooks/                  위험 명령, SQL, 커밋 차단 훅, 편집 범위 훅과 등록 예시
+hooks/                  위험 명령, SQL, 커밋 차단 훅, 편집 범위 훅과 등록 파일(플러그인은 hooks.json, 복사는 settings.example.json)
   test/                 훅 테스트 (cases.tsv, edit-cases.tsv, fixtures/, run-tests.sh)
 scripts/
-  build-site.js         docs/index.html 생성
+  build-site.js         docs/ko/index.html 생성
   render-flow.js        README 흐름 이미지 생성
   test-skill-scripts.sh 스킬에 딸린 스크립트 테스트
   check-ko-sync.js      skills/, agents/와 docs/ko/의 구조 비교
@@ -242,8 +264,8 @@ evals/
   fixture/              평가용 가상 주문 서비스
   test/                 판정 스크립트와 tally.sh 테스트 (손으로 만든 실행 폴더)
   RESULTS.md            측정 결과
-docs/                   index.html, 흐름 그림과 평가 결과 그림
-  ko/                   스킬과 에이전트의 한국어판 (읽기용)
+docs/                   흐름 그림과 평가 결과 그림
+  ko/                   스킬과 에이전트의 한국어판, 모두 한 화면에 모은 index.html
 ```
 
 </details>

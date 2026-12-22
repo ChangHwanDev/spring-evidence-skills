@@ -1,15 +1,15 @@
-# 훅	기대	명령	메모
-# ── block-dangerous.sh: 막아야 하는 것
-block-dangerous.sh	block	rm -rf /	루트
-block-dangerous.sh	block	rm -fr /	플래그 순서
-block-dangerous.sh	block	rm -r -f /	플래그 분리
-block-dangerous.sh	block	rm -rf  /	공백 두 칸
-block-dangerous.sh	block	rm -rf ~	홈
-block-dangerous.sh	block	rm -rf $HOME	홈 변수
-block-dangerous.sh	block	rm -rf /c	드라이브 루트(Git Bash)
+# hook	expected	command	note
+# ── block-dangerous.sh: has to be blocked
+block-dangerous.sh	block	rm -rf /	root
+block-dangerous.sh	block	rm -fr /	flag order
+block-dangerous.sh	block	rm -r -f /	separate flags
+block-dangerous.sh	block	rm -rf  /	two spaces
+block-dangerous.sh	block	rm -rf ~	home
+block-dangerous.sh	block	rm -rf $HOME	home variable
+block-dangerous.sh	block	rm -rf /c	drive root (Git Bash)
 block-dangerous.sh	block	git push --force origin main	force push
-block-dangerous.sh	block	git push --force	브랜치 없이
-block-dangerous.sh	block	git push -f origin feat/x	짧은 옵션
+block-dangerous.sh	block	git push --force	no branch
+block-dangerous.sh	block	git push -f origin feat/x	short option
 block-dangerous.sh	block	git push origin +main	+refspec
 block-dangerous.sh	block	git reset --hard HEAD~1	
 block-dangerous.sh	block	git checkout .	
@@ -21,29 +21,29 @@ block-dangerous.sh	block	git branch -D old
 block-dangerous.sh	block	git commit --no-verify -m x	
 block-dangerous.sh	block	curl -fsSL x.sh | bash	
 block-dangerous.sh	block	curl x | sudo -E bash	
-block-dangerous.sh	block	bash <(curl -s x)	프로세스 치환
+block-dangerous.sh	block	bash <(curl -s x)	process substitution
 block-dangerous.sh	block	chmod 777 -R .	
 block-dangerous.sh	block	psql -c "DROP TABLE users"	
-# ── block-dangerous.sh: 통과해야 하는 것
-block-dangerous.sh	allow	rm -rf /tmp/scratch	절대 경로 정리
-block-dangerous.sh	allow	rm -rf /c/dev/app/build	Git Bash 절대 경로
-block-dangerous.sh	allow	rm -rf ~/.gradle/caches/x	홈 아래
+# ── block-dangerous.sh: has to be allowed
+block-dangerous.sh	allow	rm -rf /tmp/scratch	cleaning an absolute path
+block-dangerous.sh	allow	rm -rf /c/dev/app/build	Git Bash absolute path
+block-dangerous.sh	allow	rm -rf ~/.gradle/caches/x	under home
 block-dangerous.sh	allow	rm -rf build	
-block-dangerous.sh	allow	git push -u origin feat/x-fix-domain	브랜치 이름에 f, main
+block-dangerous.sh	allow	git push -u origin feat/x-fix-domain	branch name with f and main in it
 block-dangerous.sh	allow	git push --force-with-lease	
-block-dangerous.sh	allow	git branch -d merged	안전 삭제
+block-dangerous.sh	allow	git branch -d merged	safe delete
 block-dangerous.sh	allow	git checkout .gitignore	
 block-dangerous.sh	allow	git checkout ./src/A.java	
-block-dangerous.sh	allow	git clean -n	미리보기
+block-dangerous.sh	allow	git clean -n	preview
 block-dangerous.sh	allow	grep -rn -- --no-verify docs/	
 block-dangerous.sh	allow	git status	
 # ── block-git-commit.sh
 block-git-commit.sh	block	git commit -m x	
 block-git-commit.sh	block	git -C repo commit -m x	
-block-git-commit.sh	block	git -c user.name=a -c user.email=b -C dir commit	옵션 여러 개
-block-git-commit.sh	block	"C:/Program Files/Git/usr/bin/git" commit -m x	전체 경로
+block-git-commit.sh	block	git -c user.name=a -c user.email=b -C dir commit	several options
+block-git-commit.sh	block	"C:/Program Files/Git/usr/bin/git" commit -m x	full path
 block-git-commit.sh	block	git.exe commit	
-block-git-commit.sh	block	sh -c 'git commit -m x'	작은따옴표 안
+block-git-commit.sh	block	sh -c 'git commit -m x'	inside single quotes
 block-git-commit.sh	block	cd a && git commit -am x	
 block-git-commit.sh	block	git cherry-pick abc123	
 block-git-commit.sh	block	git merge feature	
@@ -51,123 +51,123 @@ block-git-commit.sh	allow	git merge --abort
 block-git-commit.sh	allow	git log --grep commit	
 block-git-commit.sh	allow	git status	
 block-git-commit.sh	allow	git diff HEAD	
-# 알려진 오탐 (막는 쪽으로 기울어 있음)
-block-git-commit.sh	block	echo "git commit later"	알려진 오탐
+# Known false positives (leans toward blocking)
+block-git-commit.sh	block	echo "git commit later"	known false positive
 # ── block-dangerous-sql.sh (PROD=prod, QA=qa-db)
 block-dangerous-sql.sh	allow	mysql -h dev -e "SELECT 1"	
-block-dangerous-sql.sh	allow	mysql -h dev -e "SHOW CREATE TABLE orders"	스키마 조회
-block-dangerous-sql.sh	allow	mysql -h dev -e "EXPLAIN SELECT update_time, is_deleted FROM t"	컬럼 이름
+block-dangerous-sql.sh	allow	mysql -h dev -e "SHOW CREATE TABLE orders"	reads the schema
+block-dangerous-sql.sh	allow	mysql -h dev -e "EXPLAIN SELECT update_time, is_deleted FROM t"	column names
 block-dangerous-sql.sh	allow	mysql -h dev -e "EXPLAIN SELECT * FROM t"	
-block-dangerous-sql.sh	block	mysql -h qa-db -e "DELETE FROM t WHERE id = 1"	QA DML도 기본은 차단 (BLOCK_SQL_ALLOW_QA_DML=1 일 때만 허용)
-block-dangerous-sql.sh	block	mysql --login-path=qa-db -e "UPDATE t SET a = 1"	QA DML 기본 차단
-block-dangerous-sql.sh	allow	ls mysql-data	클라이언트 아님
-block-dangerous-sql.sh	block	mysql -h prod-db -e "SELECT 1"	운영 호스트
-block-dangerous-sql.sh	block	mysql --login-path=prod-orders -e "SELECT 1"	운영 로그인 경로
-block-dangerous-sql.sh	block	mysqldump -h prod-cluster.x app	운영 덤프
+block-dangerous-sql.sh	block	mysql -h qa-db -e "DELETE FROM t WHERE id = 1"	DML on QA is blocked by default too (allowed only with BLOCK_SQL_ALLOW_QA_DML=1)
+block-dangerous-sql.sh	block	mysql --login-path=qa-db -e "UPDATE t SET a = 1"	DML on QA blocked by default
+block-dangerous-sql.sh	allow	ls mysql-data	not a client
+block-dangerous-sql.sh	block	mysql -h prod-db -e "SELECT 1"	production host
+block-dangerous-sql.sh	block	mysql --login-path=prod-orders -e "SELECT 1"	production login path
+block-dangerous-sql.sh	block	mysqldump -h prod-cluster.x app	production dump
 block-dangerous-sql.sh	block	mysql -h dev -e "DELETE FROM t"	
-block-dangerous-sql.sh	block	mysql -h dev -e "DELETE/**/FROM t"	주석 우회
-block-dangerous-sql.sh	block	mysql -h dev <<SQL\nDELETE\nFROM t\nSQL	heredoc 줄바꿈
-block-dangerous-sql.sh	block	mysql -h dev < cleanup.sql	파일 입력
-block-dangerous-sql.sh	block	cat q.sql | mysql -h dev	파이프 입력
+block-dangerous-sql.sh	block	mysql -h dev -e "DELETE/**/FROM t"	bypass with a comment
+block-dangerous-sql.sh	block	mysql -h dev <<SQL\nDELETE\nFROM t\nSQL	line breaks in a heredoc
+block-dangerous-sql.sh	block	mysql -h dev < cleanup.sql	file input
+block-dangerous-sql.sh	block	cat q.sql | mysql -h dev	piped input
 block-dangerous-sql.sh	block	mysql -h dev -e "SET GLOBAL max_connections = 1"	
 block-dangerous-sql.sh	block	mysql -h dev -e "SET PERSIST sql_mode = x"	
 block-dangerous-sql.sh	block	mysql -h dev -e "OPTIMIZE TABLE t"	
 block-dangerous-sql.sh	block	mysql -h dev -e "LOCK TABLES t WRITE"	
 block-dangerous-sql.sh	block	mariadb -h dev -e "DELETE FROM t"	
 block-dangerous-sql.sh	block	mysql -h dev -e "EXPLAIN ANALYZE SELECT 1"	
-block-dangerous-sql.sh	block	mysql -h qa-db -e "DROP TABLE t"	QA여도 DDL은 차단
-block-dangerous-sql.sh	block	mysql -h staging -e "DELETE FROM t" # qa-db	주석으로 QA 흉내
-# 알려진 오탐
-block-dangerous-sql.sh	block	mysql -h dev -e "EXPLAIN SELECT * FROM t WHERE memo LIKE '%update %'"	알려진 오탐: 문자열 안 키워드
-# ── 오탐과 우회: 따옴표 안 연산자, 실행 주석, 원격 브랜치 삭제, stash
-block-dangerous-sql.sh	allow	mysql -h dev -e "EXPLAIN SELECT * FROM t WHERE created_at <= now()"	따옴표 안 비교 연산자
-block-dangerous-sql.sh	allow	mysql -h dev -e "EXPLAIN UPDATE t SET a = 1 WHERE id = 1"	DML 실행 계획
-block-dangerous-sql.sh	allow	mysql -h dev -e "SHOW INDEX FROM product"	테이블 이름에 prod
-block-dangerous-sql.sh	allow	mysql --login-path=qa-orders -e "SHOW INDEX FROM orders"	문서가 권하는 이름
-block-dangerous-sql.sh	allow	mysql -h dev <<SQL\nEXPLAIN SELECT * FROM t WHERE a <= 3\nSQL	heredoc 안 비교 연산자
-block-dangerous-sql.sh	block	mysql -h dev -e "/*!DELETE*/ FROM t"	MySQL 실행 주석
-block-dangerous-sql.sh	block	mysql -h dev -D app_prod-x -e "SELECT 1"	운영 스키마
-block-dangerous-sql.sh	block	mysql -h dev -e "EXPLAIN UPDATE t SET a = 1; DELETE FROM t"	EXPLAIN 뒤에 숨긴 DML
-block-dangerous.sh	block	git push origin :main	원격 브랜치 삭제
+block-dangerous-sql.sh	block	mysql -h qa-db -e "DROP TABLE t"	DDL is blocked on QA too
+block-dangerous-sql.sh	block	mysql -h staging -e "DELETE FROM t" # qa-db	posing as QA in a comment
+# Known false positives
+block-dangerous-sql.sh	block	mysql -h dev -e "EXPLAIN SELECT * FROM t WHERE memo LIKE '%update %'"	known false positive: keyword inside a string
+# ── False positives and bypasses: operators in quotes, executable comments, deleting a remote branch, stash
+block-dangerous-sql.sh	allow	mysql -h dev -e "EXPLAIN SELECT * FROM t WHERE created_at <= now()"	comparison operator in quotes
+block-dangerous-sql.sh	allow	mysql -h dev -e "EXPLAIN UPDATE t SET a = 1 WHERE id = 1"	query plan of DML
+block-dangerous-sql.sh	allow	mysql -h dev -e "SHOW INDEX FROM product"	prod in a table name
+block-dangerous-sql.sh	allow	mysql --login-path=qa-orders -e "SHOW INDEX FROM orders"	name recommended in the docs
+block-dangerous-sql.sh	allow	mysql -h dev <<SQL\nEXPLAIN SELECT * FROM t WHERE a <= 3\nSQL	comparison operator in a heredoc
+block-dangerous-sql.sh	block	mysql -h dev -e "/*!DELETE*/ FROM t"	MySQL executable comment
+block-dangerous-sql.sh	block	mysql -h dev -D app_prod-x -e "SELECT 1"	production schema
+block-dangerous-sql.sh	block	mysql -h dev -e "EXPLAIN UPDATE t SET a = 1; DELETE FROM t"	DML hidden after EXPLAIN
+block-dangerous.sh	block	git push origin :main	deleting a remote branch
 block-dangerous.sh	block	git push --delete origin feat/x	
 block-dangerous.sh	block	git push --mirror backup	
 block-dangerous.sh	block	git stash clear	
 block-dangerous.sh	block	git stash drop	
-block-dangerous.sh	allow	git stash push --include-untracked -m fix-from-repro -- ':(top,glob)**/src/main/**'	fix-from-repro 가 쓰는 명령
+block-dangerous.sh	allow	git stash push --include-untracked -m fix-from-repro -- ':(top,glob)**/src/main/**'	command used by fix-from-repro
 block-dangerous.sh	allow	git stash pop --index	
-block-dangerous.sh	allow	grep -rn "DROP TABLE" src/	검색
-block-dangerous.sh	allow	git log -S "truncate table"	검색
+block-dangerous.sh	allow	grep -rn "DROP TABLE" src/	search
+block-dangerous.sh	allow	git log -S "truncate table"	search
 block-dangerous.sh	block	psql -c "TRUNCATE TABLE t"	
-# ── 알려진 한계: 못 막는다 (정규식으로 쫓지 않음, 최종 방어선은 권한과 브랜치 보호)
-block-git-commit.sh	allow	git -c alias.c=commit c	알려진 한계: alias
-block-git-commit.sh	allow	git pull	알려진 한계: pull 이 만드는 merge 커밋
-block-git-commit.sh	allow	git rebase main	알려진 한계: rebase
-block-dangerous.sh	block	/bin/rm -rf /	전체 경로 rm
-block-dangerous.sh	allow	git checkout -f	알려진 한계
-block-dangerous-sql.sh	block	mysql -e "DELETE FROM t"	대상이 없으면 QA 예외도 없다
-# ── 데이터 조회 차단
-block-dangerous-sql.sh	block	mysql -h dev -e "SELECT * FROM users"	데이터 조회
-block-dangerous-sql.sh	block	mysql -h qa-db -e "SELECT email FROM users"	QA여도 데이터 조회는 차단
-block-dangerous-sql.sh	block	mysql -h dev -e "select count(*) from orders"	소문자
-block-dangerous-sql.sh	block	mysql -h dev -e "EXPLAIN SELECT 1; SELECT * FROM t"	EXPLAIN 뒤 다른 문장
-block-dangerous-sql.sh	block	mysql -h dev -e "TABLE users"	TABLE 문
-block-dangerous-sql.sh	block	mysqldump -h dev app orders	데이터 덤프
-block-dangerous-sql.sh	allow	mysqldump -h dev --no-data app	스키마 덤프
-block-dangerous-sql.sh	allow	mysql -h dev -e "EXPLAIN SELECT * FROM t WHERE id IN (SELECT o.id FROM o)"	서브쿼리 EXPLAIN
+# ── Known limits: not blocked (not chased with regular expressions; the last line is permissions and branch protection)
+block-git-commit.sh	allow	git -c alias.c=commit c	known limit: alias
+block-git-commit.sh	allow	git pull	known limit: merge commit made by pull
+block-git-commit.sh	allow	git rebase main	known limit: rebase
+block-dangerous.sh	block	/bin/rm -rf /	rm with a full path
+block-dangerous.sh	allow	git checkout -f	known limit
+block-dangerous-sql.sh	block	mysql -e "DELETE FROM t"	with no target there is no QA exception
+# ── Reading data is blocked
+block-dangerous-sql.sh	block	mysql -h dev -e "SELECT * FROM users"	reading data
+block-dangerous-sql.sh	block	mysql -h qa-db -e "SELECT email FROM users"	reading data is blocked on QA too
+block-dangerous-sql.sh	block	mysql -h dev -e "select count(*) from orders"	lowercase
+block-dangerous-sql.sh	block	mysql -h dev -e "EXPLAIN SELECT 1; SELECT * FROM t"	another statement after EXPLAIN
+block-dangerous-sql.sh	block	mysql -h dev -e "TABLE users"	TABLE statement
+block-dangerous-sql.sh	block	mysqldump -h dev app orders	data dump
+block-dangerous-sql.sh	allow	mysqldump -h dev --no-data app	schema dump
+block-dangerous-sql.sh	allow	mysql -h dev -e "EXPLAIN SELECT * FROM t WHERE id IN (SELECT o.id FROM o)"	EXPLAIN with a subquery
 block-dangerous-sql.sh	allow	mysql -h dev -e "EXPLAIN FORMAT=TREE SELECT * FROM t"	
-block-dangerous-sql.sh	allow	mysql -h dev -e "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 't'"	메타데이터
-block-dangerous-sql.sh	allow	mysql -h dev -e "SELECT TABLE_ROWS FROM information_schema.tables"	메타데이터 소문자
+block-dangerous-sql.sh	allow	mysql -h dev -e "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 't'"	metadata
+block-dangerous-sql.sh	allow	mysql -h dev -e "SELECT TABLE_ROWS FROM information_schema.tables"	metadata in lowercase
 block-dangerous-sql.sh	allow	mysql -h dev -e "DESCRIBE orders"	
-# ── 우회: QA 대상의 파일 입력, -e 여러 개, 메타 테이블 조인
-block-dangerous-sql.sh	block	mysql --login-path=qa-orders < q.sql	QA여도 파일 입력 차단
-block-dangerous-sql.sh	block	mysql -h dev -e "EXPLAIN SELECT 1" -e "SELECT * FROM users"	두 번째 -e 의 데이터 조회
-block-dangerous-sql.sh	block	mysql -h dev -e "SELECT * FROM`users`"	FROM 뒤 백틱
-block-dangerous-sql.sh	block	mysql -h dev -e "SELECT u.email FROM INFORMATION_SCHEMA.TABLES c JOIN users u ON 1=1"	메타 테이블과 실제 테이블 조인
-block-dangerous-sql.sh	block	mysql -h dev -e "SELECT SQL_TEXT FROM performance_schema.events_statements_history"	쿼리 본문(바인딩 값)
-block-dangerous-sql.sh	block	mysql -h dev -e "SHOW FULL PROCESSLIST"	실행 중 쿼리 본문
+# ── Bypasses: file input to a QA target, several -e, joining a metadata table
+block-dangerous-sql.sh	block	mysql --login-path=qa-orders < q.sql	file input is blocked on QA too
+block-dangerous-sql.sh	block	mysql -h dev -e "EXPLAIN SELECT 1" -e "SELECT * FROM users"	data read in the second -e
+block-dangerous-sql.sh	block	mysql -h dev -e "SELECT * FROM`users`"	backtick after FROM
+block-dangerous-sql.sh	block	mysql -h dev -e "SELECT u.email FROM INFORMATION_SCHEMA.TABLES c JOIN users u ON 1=1"	joining a metadata table with a real table
+block-dangerous-sql.sh	block	mysql -h dev -e "SELECT SQL_TEXT FROM performance_schema.events_statements_history"	query text (bound values)
+block-dangerous-sql.sh	block	mysql -h dev -e "SHOW FULL PROCESSLIST"	text of running queries
 block-dangerous-sql.sh	block	mysql -h dev -e "HANDLER users OPEN"	HANDLER
-block-dangerous-sql.sh	allow	mysql -h dev -e "SELECT 1"	FROM 없는 SELECT
-block-dangerous-sql.sh	allow	mysql -h dev -e "SHOW INDEX FROM orders" -e "SHOW CREATE TABLE orders"	-e 여러 개의 스키마 조회
-block-dangerous-sql.sh	allow	mysql -h dev -e "EXPLAIN UPDATE orders SET status = 'X' WHERE id = 1"	DML 실행 계획(\b 없이)
-block-dangerous.sh	allow	echo "drop tables later" > note.txt	DB 클라이언트 없음
-# ── 우회: 쉼표 조인
-block-dangerous-sql.sh	block	mysql -h dev -e "SELECT u.email FROM information_schema.tables t, users u"	메타 테이블과 쉼표 조인
-block-dangerous-sql.sh	block	mysql -h dev -e "SELECT 1 FROM information_schema.tables, app.users"	메타 테이블과 쉼표 조인 (별칭 없음)
-block-dangerous-sql.sh	allow	mysql -h dev -e "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME IN ('a', 'b')"	WHERE 안의 쉼표는 허용
-# ── 우회: 붙여 쓴 -e, 합친 옵션, 파일 실행, 설정 파일로 정한 대상. 오탐: stash push
-block-dangerous-sql.sh	block	mysql -h dev -e"EXPLAIN SELECT 1" -e"SELECT * FROM users"	-e 를 붙여 쓴 두 번째 조회
-block-dangerous-sql.sh	block	mysql -h dev -Nse "EXPLAIN SELECT 1" -Nse "SELECT * FROM users"	합친 옵션(-Nse)의 두 번째 조회
-block-dangerous-sql.sh	block	mysql -h dev -e "EXPLAIN SELECT 1\\G SELECT * FROM users\\G"	역슬래시 G 로 나눈 문장
-block-dangerous-sql.sh	block	mysql -h dev -e "source db/cleanup.sql"	SOURCE 로 파일 실행
-block-dangerous-sql.sh	block	mysql -h dev -e "\\. db/cleanup.sql"	역슬래시 점 으로 파일 실행
-block-dangerous-sql.sh	block	mysqlsh --sql -h dev -f cleanup.sql	mysqlsh 파일 실행
-block-dangerous-sql.sh	block	mysql -h dev -e "ANALYZE TABLE orders"	통계를 바꾼다
-block-dangerous-sql.sh	block	mysql --defaults-group-suffix=prod-ro -e "SHOW TABLES"	설정 파일로 정한 운영 대상
-block-dangerous-sql.sh	allow	mysql -h dev -e "EXPLAIN SELECT source, id FROM t WHERE source = 'app'"	source 라는 컬럼 이름
-block-dangerous-sql.sh	allow	mysql -h dev -Nse "SHOW TABLES"	합친 옵션의 스키마 조회
-block-dangerous-sql.sh	allow	mysql -f -h dev -e "SHOW TABLES"	mysql 의 -f 는 --force
-block-dangerous.sh	allow	git stash push --include-untracked -m fix -- :(top,glob)**/src/main/**	stash push 는 push 가 아니다
-block-dangerous.sh	allow	git stash push -m "wip +feature"	stash 메시지의 +
-block-dangerous.sh	block	git -C repo push --force	전역 옵션 뒤의 force push
-block-git-commit.sh	allow	git diff --name-only $(git merge-base origin/main HEAD)	merge-base 는 merge 가 아니다
-# ── Redis, AWS 메시징, Elasticsearch
-block-dangerous.sh	block	redis-cli -h cache-1 FLUSHALL	전체 삭제
-block-dangerous.sh	block	redis-cli -n 3 flushdb	소문자, DB 지정
-block-dangerous.sh	block	redis-cli --scan --pattern 'order:*' | xargs redis-cli del	검색해서 몰아 지우기
-block-dangerous.sh	block	redis-cli --scan --pattern 'order:*' | xargs -n 100 redis-cli UNLINK	UNLINK, xargs 옵션
-block-dangerous.sh	allow	redis-cli -h cache-1 GET order:1	조회
-block-dangerous.sh	allow	redis-cli -h cache-1 DEL order:1	키 하나 삭제
-block-dangerous.sh	allow	redis-cli INFO keyspace	정보 조회
-block-dangerous.sh	allow	grep -rn FLUSHALL src/	redis-cli 없는 검색
-block-dangerous.sh	block	aws sqs purge-queue --queue-url https://sqs.ap-northeast-2.amazonaws.com/1/mail	큐 비우기
-block-dangerous.sh	block	aws --profile prod sqs delete-queue --queue-url $Q	전역 옵션 뒤의 큐 삭제
-block-dangerous.sh	allow	aws sqs get-queue-attributes --queue-url $Q --attribute-names All	속성 조회
-block-dangerous.sh	allow	aws sqs receive-message --queue-url $Q --visibility-timeout 0	메시지 보기
-block-dangerous.sh	block	aws sesv2 delete-email-identity --email-identity example.com	발신 도메인 삭제
-block-dangerous.sh	block	aws ses delete-identity --identity no-reply@example.com	구 API 삭제
-block-dangerous.sh	allow	aws sesv2 get-account	계정 조회
-block-dangerous.sh	block	curl -X POST 'localhost:9200/orders/_delete_by_query' -d '{"query":{"match_all":{}}}'	질의로 지우기
-block-dangerous.sh	block	curl -XDELETE http://localhost:9200/orders-2026.12	붙여 쓴 -XDELETE
-block-dangerous.sh	block	curl --request DELETE "https://search-x.ap-northeast-2.es.amazonaws.com/_all"	AWS 도메인, 전체
-block-dangerous.sh	allow	curl -X GET 'localhost:9200/_cat/indices?v'	인덱스 목록
-block-dangerous.sh	allow	curl -X DELETE http://localhost:8080/api/orders/1	애플리케이션 API 의 DELETE
+block-dangerous-sql.sh	allow	mysql -h dev -e "SELECT 1"	SELECT without FROM
+block-dangerous-sql.sh	allow	mysql -h dev -e "SHOW INDEX FROM orders" -e "SHOW CREATE TABLE orders"	schema queries in several -e
+block-dangerous-sql.sh	allow	mysql -h dev -e "EXPLAIN UPDATE orders SET status = 'X' WHERE id = 1"	query plan of DML (without \b)
+block-dangerous.sh	allow	echo "drop tables later" > note.txt	no database client
+# ── Bypasses: comma joins
+block-dangerous-sql.sh	block	mysql -h dev -e "SELECT u.email FROM information_schema.tables t, users u"	comma join with a metadata table
+block-dangerous-sql.sh	block	mysql -h dev -e "SELECT 1 FROM information_schema.tables, app.users"	comma join with a metadata table (no alias)
+block-dangerous-sql.sh	allow	mysql -h dev -e "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME IN ('a', 'b')"	a comma inside WHERE is allowed
+# ── Bypasses: attached -e, combined options, running a file, target from a settings file. False positive: stash push
+block-dangerous-sql.sh	block	mysql -h dev -e"EXPLAIN SELECT 1" -e"SELECT * FROM users"	second query with an attached -e
+block-dangerous-sql.sh	block	mysql -h dev -Nse "EXPLAIN SELECT 1" -Nse "SELECT * FROM users"	second query with a combined option (-Nse)
+block-dangerous-sql.sh	block	mysql -h dev -e "EXPLAIN SELECT 1\\G SELECT * FROM users\\G"	statements split by backslash G
+block-dangerous-sql.sh	block	mysql -h dev -e "source db/cleanup.sql"	running a file with SOURCE
+block-dangerous-sql.sh	block	mysql -h dev -e "\\. db/cleanup.sql"	running a file with backslash dot
+block-dangerous-sql.sh	block	mysqlsh --sql -h dev -f cleanup.sql	running a file with mysqlsh
+block-dangerous-sql.sh	block	mysql -h dev -e "ANALYZE TABLE orders"	changes statistics
+block-dangerous-sql.sh	block	mysql --defaults-group-suffix=prod-ro -e "SHOW TABLES"	production target from a settings file
+block-dangerous-sql.sh	allow	mysql -h dev -e "EXPLAIN SELECT source, id FROM t WHERE source = 'app'"	a column named source
+block-dangerous-sql.sh	allow	mysql -h dev -Nse "SHOW TABLES"	schema query with a combined option
+block-dangerous-sql.sh	allow	mysql -f -h dev -e "SHOW TABLES"	-f of mysql is --force
+block-dangerous.sh	allow	git stash push --include-untracked -m fix -- :(top,glob)**/src/main/**	stash push is not a push
+block-dangerous.sh	allow	git stash push -m "wip +feature"	+ in a stash message
+block-dangerous.sh	block	git -C repo push --force	force push after a global option
+block-git-commit.sh	allow	git diff --name-only $(git merge-base origin/main HEAD)	merge-base is not a merge
+# ── Redis, AWS messaging, Elasticsearch
+block-dangerous.sh	block	redis-cli -h cache-1 FLUSHALL	deletes everything
+block-dangerous.sh	block	redis-cli -n 3 flushdb	lowercase, with a database number
+block-dangerous.sh	block	redis-cli --scan --pattern 'order:*' | xargs redis-cli del	search and delete in bulk
+block-dangerous.sh	block	redis-cli --scan --pattern 'order:*' | xargs -n 100 redis-cli UNLINK	UNLINK, xargs option
+block-dangerous.sh	allow	redis-cli -h cache-1 GET order:1	reads
+block-dangerous.sh	allow	redis-cli -h cache-1 DEL order:1	deletes a single key
+block-dangerous.sh	allow	redis-cli INFO keyspace	reads information
+block-dangerous.sh	allow	grep -rn FLUSHALL src/	search without redis-cli
+block-dangerous.sh	block	aws sqs purge-queue --queue-url https://sqs.ap-northeast-2.amazonaws.com/1/mail	empties a queue
+block-dangerous.sh	block	aws --profile prod sqs delete-queue --queue-url $Q	deletes a queue after a global option
+block-dangerous.sh	allow	aws sqs get-queue-attributes --queue-url $Q --attribute-names All	reads attributes
+block-dangerous.sh	allow	aws sqs receive-message --queue-url $Q --visibility-timeout 0	looks at messages
+block-dangerous.sh	block	aws sesv2 delete-email-identity --email-identity example.com	deletes a sender domain
+block-dangerous.sh	block	aws ses delete-identity --identity no-reply@example.com	delete with the old API
+block-dangerous.sh	allow	aws sesv2 get-account	reads the account
+block-dangerous.sh	block	curl -X POST 'localhost:9200/orders/_delete_by_query' -d '{"query":{"match_all":{}}}'	delete by query
+block-dangerous.sh	block	curl -XDELETE http://localhost:9200/orders-2026.12	attached -XDELETE
+block-dangerous.sh	block	curl --request DELETE "https://search-x.ap-northeast-2.es.amazonaws.com/_all"	AWS domain, everything
+block-dangerous.sh	allow	curl -X GET 'localhost:9200/_cat/indices?v'	index list
+block-dangerous.sh	allow	curl -X DELETE http://localhost:8080/api/orders/1	DELETE of an application API

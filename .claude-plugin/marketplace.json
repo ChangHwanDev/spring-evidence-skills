@@ -1,0 +1,15 @@
+{
+  "name": "changhwandev",
+  "description": "Claude Code plugins for Spring backend work",
+  "owner": {
+    "name": "ChangHwan Jung",
+    "url": "https://github.com/ChangHwanDev"
+  },
+  "plugins": [
+    {
+      "name": "spring-evidence-skills",
+      "source": "./",
+      "description": "Skills, review agents and hooks for Spring backend work: fix the scope in a spec, reproduce bugs first, and show evidence before saying done"
+    }
+  ]
+}

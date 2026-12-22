@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// docs/ko의 한국어판 스킬과 에이전트, 훅, README에서 사람이 읽는 docs/index.html 하나를 만든다.
-// 원본은 마크다운이고 HTML은 생성물이다. HTML을 직접 고치지 않는다.
+// Builds docs/ko/index.html, one Korean page for reading, from the Korean copies in docs/ko, the hooks and README.ko.md.
+// Markdown is the source and the HTML is generated. Do not edit the HTML by hand.
 //   node scripts/build-site.js
-// 외부 라이브러리와 네트워크를 쓰지 않는다. 생성된 파일은 오프라인에서 열린다.
+// Uses no external library and no network. The generated file opens offline.
 
 const fs = require('fs');
 const path = require('path');
@@ -11,10 +11,10 @@ const { spawnSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
 const KO = 'docs/ko';
-// 한국어판 첫머리의 원본 안내 줄은 페이지에 싣지 않는다
+// Leaves out the line at the top of each Korean copy that points to the original
 const readKo = (p) => read(`${KO}/${p}`).replace(/^> 한국어판:.*\n\n?/m, '');
 
-// ── 마크다운 (이 레포에서 쓰는 문법만) ─────────────────────────────────
+// ── Markdown (only the syntax this repo uses) ─────────────────────────────────
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 function inline(s) {
@@ -25,7 +25,7 @@ function inline(s) {
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, t, href) => {
       const local = href.match(/^(?:docs\/ko\/)?(skills|agents)\/([^/]+)/);
       if (local) return `<a href="#${local[2].replace(/(\.ko)?\.md$/, '')}">${t}</a>`;
-      // 이 페이지는 내려받아 여는 파일이라 레포 안 상대 경로는 열리지 않는다. 글자만 남긴다
+      // People download this page and open it, so relative paths into the repo do not work. Keep only the text
       if (!/^(https?:|#)/.test(href)) return t;
       return `<a href="${href}">${t}</a>`;
     });
@@ -61,8 +61,8 @@ function markdown(md) {
     }
     const LIST = /^(\s*)([-*]|\d+\.)\s+(.*)$/;
     if (LIST.test(line)) {
-      // 같은 들여쓰기의 항목을 모으고, 더 들여쓴 줄(하위 목록, 코드블록, 표, 이어지는 문장)은
-      // 항목의 자식으로 모아 markdown()으로 다시 렌더링한다
+      // Collects items with the same indent. Lines indented further (sublists, code blocks, tables, continued sentences)
+      // become children of the item and go through markdown() again
       const first = line.match(LIST);
       const base = first[1].length;
       const ordered = /\d/.test(first[2]);
@@ -109,7 +109,7 @@ function markdown(md) {
   return out.join('\n');
 }
 
-// ── 원본 읽기 ─────────────────────────────────────────────────────────
+// ── Reading the sources ─────────────────────────────────────────────────────────
 function frontmatter(text) {
   const m = text.match(/^---\n([\s\S]*?)\n---\n?/);
   const meta = {};
@@ -128,7 +128,7 @@ function section(body, title) {
 }
 
 function principles(body) {
-  // "원칙" 블록의 번호 목록 첫 문장(굵은 글씨)만 뽑는다
+  // Takes only the first sentence (in bold) of the numbered list in the principles block
   return [...body.matchAll(/^\d+\.\s+\*\*([^*]+)\*\*/gm)].slice(0, 3).map((m) => m[1]);
 }
 
@@ -150,16 +150,16 @@ const agents = fs.readdirSync(path.join(ROOT, KO, 'agents')).filter((f) => f.end
 });
 const readme = read('README.ko.md');
 
-// 훅 테스트를 빌드 때 돌려 결과를 싣는다 (bash가 없으면 건너뜀)
+// Runs the hook tests at build time and shows the result (skipped without bash)
 let hookTest = null;
 const t = spawnSync('bash', [path.join(ROOT, 'hooks/test/run-tests.sh')], { encoding: 'utf8' });
 if (!t.error) {
-  const m = (t.stdout || '').match(/통과 (\d+), 실패 (\d+)/);
+  const m = (t.stdout || '').match(/passed (\d+), failed (\d+)/);
   if (m) hookTest = { pass: +m[1], fail: +m[2] };
 }
 const cases = read('hooks/test/cases.tsv').split('\n').filter((l) => l && !l.startsWith('#')).map((l) => l.split('\t'));
 
-// ── 흐름도 (README의 mermaid와 같은 내용을 SVG로) ─────────────────────
+// ── Flow diagram (same content as the README image, as SVG) ─────────────────────
 function flowSvg() {
   const N = (id, x, y, w, title, sub, kind = 'skill') =>
     `<a href="#${id}"><g class="node ${kind}"><rect x="${x}" y="${y}" width="${w}" height="54" rx="${kind === 'agent' ? 27 : 10}"/>` +
@@ -189,7 +189,7 @@ function flowSvg() {
 </svg>`;
 }
 
-// ── 카드 ───────────────────────────────────────────────────────────────
+// ── Cards ───────────────────────────────────────────────────────────────
 function card(x) {
   const ps = principles(x.body);
   const st = steps(x.body);
@@ -214,19 +214,19 @@ function card(x) {
 </article>`;
 }
 
-// README의 HTML 조각은 이 페이지의 마크다운 변환기가 다루지 않는다. 그림(<picture>)은 빼고,
-// 접기(<details>)는 펼쳐서 제목만 굵은 글씨로 남긴다
+// The Markdown converter of this page does not handle the HTML in the README. Images (<picture>) are dropped,
+// and folded parts (<details>) are unfolded with their title in bold
 function plainMarkdown(md) {
   return md
     .replace(/<picture>[\s\S]*?<\/picture>\n*/g, '')
     .replace(/^<\/?details>\n/gm, '')
     .replace(/^<summary>(.*)<\/summary>$/gm, (_, s) => `**${s.replace(/<\/?code>/g, '`')}**`);
 }
-// 표 뒤의 예시 보고 접기는 코드 블록 첫 줄이 "## "로 시작해 section()이 거기서 끊으므로 접기 앞까지만 쓴다.
-// 한계 절 끝의 구성 접기는 이 페이지에 필요 없어 뺀다
+// The folded sample report after the table has a code block that starts with "## ", where section() would stop, so only the part before it is used.
+// The folded layout at the end of the limitations section is not needed here
 const delegate = plainMarkdown(section(readme, '무엇을 맡기고 무엇을 직접 확인하나').split('\n<details>')[0]);
 const limits = plainMarkdown(section(readme, '한계').split(/\n<details>\n<summary>구성<\/summary>/)[0]);
-// 첫 화면: 제목, 배지, 빠른 이동 줄을 빼고 평가 그림 앞까지, 그리고 "동작 방식"에서 그림과 그림 설명을 뺀 것
+// First screen: the README up to the eval image without the title, badge and link line, then "How it works" without the image and its description
 const top = readme.split('\n## ')[0].split('<picture>')[0]
   .replace(/^# .*\n/, '').replace(/^\[!\[.*\n/gm, '').replace(/^\[[^\]]+\]\(#.*\n/gm, '');
 const how = plainMarkdown(section(readme, '동작 방식'))
@@ -307,5 +307,5 @@ ${limits ? `<h4>한계</h4>${markdown(limits)}` : ''}
 `;
 
 fs.mkdirSync(path.join(ROOT, 'docs'), { recursive: true });
-fs.writeFileSync(path.join(ROOT, 'docs/index.html'), html);
-console.log(`docs/index.html 생성: 스킬 ${skills.length}, 에이전트 ${agents.length}, 훅 테스트 ${hookTest ? `${hookTest.pass}/${hookTest.pass + hookTest.fail}` : '건너뜀'}`);
+fs.writeFileSync(path.join(ROOT, 'docs/ko/index.html'), html);
+console.log(`built docs/ko/index.html: skills ${skills.length}, agents ${agents.length}, hook tests ${hookTest ? `${hookTest.pass}/${hookTest.pass + hookTest.fail}` : 'skipped'}`);

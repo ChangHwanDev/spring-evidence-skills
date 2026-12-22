@@ -1,18 +1,18 @@
 #!/bin/bash
 #
-# 훅 테스트. 케이스 파일의 각 줄을 훅에 넣고 기대 결과(block / allow)와 비교한다.
+# Hook tests. Feeds each line of the case files to its hook and compares the result with the expected one (block / allow).
 #   bash hooks/test/run-tests.sh
 #
-# 케이스 형식 (cases.tsv, 탭 구분): 훅 파일명 <TAB> 기대(block|allow) <TAB> 명령 <TAB> 메모
-# 편집 훅 케이스 (edit-cases.tsv, 탭 구분): 훅 <TAB> 기대 <TAB> 레포 <TAB> 도구 <TAB> 경로 형식 <TAB> 레포 기준 경로 <TAB> 메모
-#   레포와 형식의 뜻은 그 파일 머리에 있다. 실행할 때 임시 폴더에 고정 레포를 만들고 경로를 형식대로 바꿔 넣는다. 스펙 내용은 fixtures/ 에 있다
-# SQL 훅 케이스는 아래 고정 설정으로 돌린다. 실제 환경 설정은 첫 줄에 따로 보여 준다.
+# Case format (cases.tsv, tab separated): hook file name <TAB> expected (block|allow) <TAB> command <TAB> note
+# Edit hook cases (edit-cases.tsv, tab separated): hook <TAB> expected <TAB> repo <TAB> tool <TAB> path form <TAB> path relative to the repo <TAB> note
+#   The meaning of repo and form is at the top of that file. The run creates fixed repos in a temporary folder and rewrites the path in the given form. The specs are in fixtures/
+# SQL hook cases run with the fixed settings below. The first line shows the real settings of the environment.
 #
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOOKS="$(dirname "$DIR")"
 
-echo "현재 셸 설정: BLOCK_SQL_PROD_PATTERN='${BLOCK_SQL_PROD_PATTERN:-(비어 있음, 운영 차단 꺼짐)}' BLOCK_SQL_QA_PATTERN='${BLOCK_SQL_QA_PATTERN:-(비어 있음)}' BLOCK_SQL_ALLOW_QA_DML='${BLOCK_SQL_ALLOW_QA_DML:-0}'"
+echo "current shell: BLOCK_SQL_PROD_PATTERN='${BLOCK_SQL_PROD_PATTERN:-(empty, production block off)}' BLOCK_SQL_QA_PATTERN='${BLOCK_SQL_QA_PATTERN:-(empty)}' BLOCK_SQL_ALLOW_QA_DML='${BLOCK_SQL_ALLOW_QA_DML:-0}'"
 
 to_json() {
     if command -v node >/dev/null 2>&1; then
@@ -22,9 +22,9 @@ to_json() {
     fi
 }
 
-# 훅의 종료 코드와 stderr 로 판정한다. 0과 2가 아니면 훅이 죽은 것이다. bash 3.2 는 문법 오류로 끝나도 0을 낼 수 있어
-# stderr 의 "파일: line N:" 도 본다. 통과로 세면 훅이 꺼진 것을 놓친다
-verdict() {   # verdict <종료 코드> <stderr>
+# Judged by the exit code and stderr of the hook. Anything other than 0 and 2 means the hook crashed. bash 3.2 can exit 0 even after a syntax error,
+# so "file: line N:" in stderr is checked too. Counting that as allowed would miss a hook that is switched off
+verdict() {   # verdict <exit code> <stderr>
     if [[ "$1" -eq 2 ]]; then echo block
     elif [[ "$1" -ne 0 ]]; then echo "error$1"
     elif printf '%s' "$2" | grep -qE '\.sh: line [0-9]+: '; then echo crash
@@ -34,21 +34,58 @@ verdict() {   # verdict <종료 코드> <stderr>
 pass=0; fail=0
 while IFS=$'\t' read -r hook expect cmd note; do
     [[ -z "$hook" || "$hook" == \#* ]] && continue
-    cmd=$(printf '%b' "$cmd")   # \n 을 실제 줄바꿈으로
-    out=$(to_json "$cmd" | BLOCK_SQL_PROD_PATTERN='prod-' BLOCK_SQL_QA_PATTERN='qa-' BLOCK_SQL_ALLOW_QA_DML=0 bash "$HOOKS/$hook" 2>&1 >/dev/null)
+    cmd=$(printf '%b' "$cmd")   # turns \n into real line breaks
+    out=$(to_json "$cmd" | BLOCK_SQL_PROD_PATTERN='prod-' BLOCK_SQL_QA_PATTERN='qa-' BLOCK_SQL_ALLOW_QA_DML=0 CLAUDE_PLUGIN_OPTION_BLOCK_GIT_COMMIT='' bash "$HOOKS/$hook" 2>&1 >/dev/null)
     rc=$?
     got=$(verdict "$rc" "$out")
     if [[ "$got" == "$expect" ]]; then
         pass=$((pass+1))
     else
         fail=$((fail+1))
-        printf 'FAIL %-24s 기대=%-5s 실제=%-5s %s   # %s\n' "$hook" "$expect" "$got" "$cmd" "$note"
+        printf 'FAIL %-24s expected=%-5s got=%-5s %s   # %s\n' "$hook" "$expect" "$got" "$cmd" "$note"
         [[ -n "$out" ]] && printf '     %s\n' "$(printf '%s' "$out" | head -1)"
     fi
 done < "$DIR/cases.tsv"
 
-# ── 편집 훅 ─────────────────────────────────────────────────────────────
-edit_json() {   # edit_json <도구> <file_path> <cwd>
+# ── Plugin settings ────────────────────────────────────────────────────
+# opt <expected> <hook> <command> <note> [variable=value ...]   passes only the plugin settings, with BLOCK_SQL_* unset
+opt() {
+    local expect="$1" hook="$2" cmd="$3" note="$4" out rc got; shift 4
+    out=$(to_json "$cmd" | env -u BLOCK_SQL_PROD_PATTERN -u BLOCK_SQL_QA_PATTERN -u BLOCK_SQL_ALLOW_QA_DML \
+        -u CLAUDE_PLUGIN_OPTION_BLOCK_GIT_COMMIT "$@" bash "$HOOKS/$hook" 2>&1 >/dev/null)
+    rc=$?
+    got=$(verdict "$rc" "$out")
+    if [[ "$got" == "$expect" ]]; then
+        pass=$((pass+1))
+    else
+        fail=$((fail+1))
+        printf 'FAIL %-24s expected=%-5s got=%-5s %s   # %s\n' "$hook" "$expect" "$got" "$cmd" "$note"
+    fi
+}
+P=CLAUDE_PLUGIN_OPTION
+SHOW='mysql -h prod-db -e "show tables"'
+DML='mysql -h qa-db -e "delete from t where id=1"'
+opt allow block-dangerous-sql.sh "$SHOW" "an empty pattern turns the production block off"
+opt block block-dangerous-sql.sh "$SHOW" "production pattern from the plugin" ${P}_SQL_PROD_PATTERN=prod-
+opt allow block-dangerous-sql.sh "$SHOW" "the environment variable wins" ${P}_SQL_PROD_PATTERN=prod- BLOCK_SQL_PROD_PATTERN=live-
+opt block block-dangerous-sql.sh "$DML" "DML on QA blocked by default" ${P}_SQL_QA_PATTERN=qa- ${P}_SQL_ALLOW_QA_DML=false
+opt allow block-dangerous-sql.sh "$DML" "DML on QA allowed" ${P}_SQL_QA_PATTERN=qa- ${P}_SQL_ALLOW_QA_DML=true
+opt block block-dangerous-sql.sh "$DML" "the environment variable 0 wins" ${P}_SQL_QA_PATTERN=qa- ${P}_SQL_ALLOW_QA_DML=true BLOCK_SQL_ALLOW_QA_DML=0
+opt block block-git-commit.sh "git commit -m x" "blocks when there is no value"
+opt block block-git-commit.sh "git commit -m x" "on" ${P}_BLOCK_GIT_COMMIT=true
+opt allow block-git-commit.sh "git commit -m x" "off" ${P}_BLOCK_GIT_COMMIT=false
+
+# Do the plugin registration (hooks.json) and the example for copying (settings.example.json) put the same hooks on the same tools
+reg() { grep -oE '"matcher": "[^"]+"|block-[a-z-]+\.sh' "$1"; }
+if [[ -n "$(reg "$HOOKS/hooks.json")" && "$(reg "$HOOKS/hooks.json")" == "$(reg "$HOOKS/settings.example.json")" ]]; then
+    pass=$((pass+1))
+else
+    fail=$((fail+1))
+    echo 'FAIL registration: hooks.json and settings.example.json list different hooks'
+fi
+
+# ── Edit hook ──────────────────────────────────────────────────────────
+edit_json() {   # edit_json <tool> <file_path> <cwd>
     if command -v node >/dev/null 2>&1; then
         node -e '
 const [tool, p, cwd] = process.argv.slice(1);
@@ -61,7 +98,7 @@ process.stdout.write(JSON.stringify({ tool_name: tool, tool_input: ti, cwd }));'
 
 ROOT=$(mktemp -d) || exit 2
 trap 'rm -rf "$ROOT"' EXIT
-make_repo() {   # make_repo <이름> [스펙 파일...]
+make_repo() {   # make_repo <name> [spec file...]
     local r="$ROOT/$1"; shift
     mkdir -p "$r/src/main/java/app" "$r/src/main/resources" "$r/src/test/java/app" "$r/api/src/main/java/app"
     for f in src/main/java/app/OrderService.java src/main/java/app/StockRestorer.java src/main/java/app/PaymentService.java \
@@ -101,12 +138,12 @@ while IFS=$'\t' read -r hook expect repo tool form path note; do
         pass=$((pass+1))
     else
         fail=$((fail+1))
-        printf 'FAIL %-24s 기대=%-5s 실제=%-5s %s %s %s   # %s\n' "$hook" "$expect" "$got" "$repo" "$form" "$path" "$note"
+        printf 'FAIL %-24s expected=%-5s got=%-5s %s %s %s   # %s\n' "$hook" "$expect" "$got" "$repo" "$form" "$path" "$note"
         [[ -n "$out" ]] && printf '     %s\n' "$(printf '%s' "$out" | head -1)"
     fi
 done < "$DIR/edit-cases.tsv"
 
-# 편집 훅과 scope-check.sh 가 같은 규칙을 쓰는지: 두 정규식 줄이 글자까지 같아야 한다
+# Do the edit hook and scope-check.sh use the same rules: the two pattern lines must be identical
 SCOPE="$(dirname "$HOOKS")/skills/spec-build/scripts/scope-check.sh"
 for v in NOT_PRODUCT DOC; do
     a=$(grep -E "^${v}=" "$HOOKS/block-edit-outside-spec.sh")
@@ -115,9 +152,9 @@ for v in NOT_PRODUCT DOC; do
         pass=$((pass+1))
     else
         fail=$((fail+1))
-        printf 'FAIL 규칙 동기화: %s 줄이 block-edit-outside-spec.sh 와 scope-check.sh 에서 다르다\n' "$v"
+        printf 'FAIL rules: the %s line differs between block-edit-outside-spec.sh and scope-check.sh\n' "$v"
     fi
 done
 
-echo "통과 $pass, 실패 $fail"
+echo "passed $pass, failed $fail"
 [[ $fail -eq 0 ]]
