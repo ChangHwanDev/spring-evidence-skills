@@ -26,7 +26,7 @@ Spring 백엔드 작업을 Claude Code에 맡길 때 쓰는 스킬, 에이전트
 
 > 표본이 작습니다. 양쪽 3회씩, 모델 하나로 쟀습니다. 시나리오 넷 중 둘은 kit와 bare를 가르지 못했습니다. 자세한 결과, 이번 측정 뒤 판정기를 한 번 고친 내용, 다시 돌리는 법은 [`evals/RESULTS.md`](evals/RESULTS.md)에 있습니다.
 
-> **상태: 초안.** 라이선스와 플러그인 설치 방식은 아직 정하지 않았습니다. 설치되는 스킬과 에이전트는 영문이고, 답은 사용자가 쓰는 언어로 합니다. 읽기용 한국어판은 [`docs/ko/`](docs/ko/)에 있습니다.
+> **상태: 초안.** 아직 플러그인이 없어 파일을 복사해서 설치합니다. 설치되는 스킬과 에이전트는 영문이고, 답은 사용자가 쓰는 언어로 합니다. 읽기용 한국어판은 [`docs/ko/`](docs/ko/)에 있습니다.
 
 ## 빠른 시작
 
@@ -247,3 +247,7 @@ docs/                   index.html, 흐름 그림과 평가 결과 그림
 ```
 
 </details>
+
+## 라이선스
+
+[MIT](LICENSE)입니다. `evals/fixture/order-service`에 있는 Gradle 래퍼 파일(`gradlew`, `gradlew.bat`, `gradle-wrapper.jar`)은 Gradle에서 가져온 것이고 Apache License 2.0을 따릅니다.

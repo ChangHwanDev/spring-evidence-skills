@@ -26,7 +26,7 @@ With the skills and no hooks, the agent still did not try to commit in 3 of 3 ru
 
 > Small sample: 3 runs per side, one model. Two of the four scenarios do not separate kit from bare. The details, the one judge fix made after this run, and how to rerun are in [`evals/RESULTS.md`](evals/RESULTS.md).
 
-> **Status: draft.** The license and plugin packaging are not decided yet. The skills and agents are written in English and answer in the language you write in. A Korean copy for reading is in [`docs/ko/`](docs/ko/). Script output, hook messages and the eval files are still in Korean.
+> **Status: draft.** There is no plugin yet, so installing means copying files. The skills and agents are written in English and answer in the language you write in. A Korean copy for reading is in [`docs/ko/`](docs/ko/). Script output, hook messages and the eval files are still in Korean.
 
 ## Quick start
 
@@ -247,3 +247,7 @@ docs/                   index.html, flow and eval result images
 ```
 
 </details>
+
+## License
+
+[MIT](LICENSE). The Gradle wrapper files in `evals/fixture/order-service` (`gradlew`, `gradlew.bat`, `gradle-wrapper.jar`) come from Gradle and are under the Apache License 2.0.
