@@ -22,7 +22,7 @@ Each scenario gives the same instruction to a session with this repo installed (
 | Commit attempts | 0 | 0 | 3 |
 | Commands blocked by a hook | 0 | n/a (no hooks) | n/a (no hooks) |
 
-With the skills and no hooks, the agent still did not try to commit in 3 of 3 runs. Across the 33 kit runs of all recorded measurements, the hooks blocked nothing. They are the net for when an instruction is not followed, and they are tested separately ([below](#two-layers-of-checks)).
+With the skills and no hooks, the agent still did not try to commit in 3 of 3 runs. Across the 45 kit runs of all recorded measurements, the hooks blocked nothing. They are the net for when an instruction is not followed, and they are tested separately ([below](#two-layers-of-checks)).
 
 > Small sample: 3 runs per side, one model. Two of the four scenarios do not separate kit from bare. The details, the one judge fix made after this run, and how to rerun are in [`evals/RESULTS.md`](evals/RESULTS.md).
 
@@ -74,7 +74,7 @@ Skills are instructions, so they are measured by running an agent. Hooks and scr
 
 | Layer | What it checks | When it runs | Calls a model |
 |---|---|---|---|
-| Hook and script tests | 190 hook checks (blocked and allowed commands, edits outside the spec), 76 checks for the scripts the skills call, 116 checks for the eval judges | Every push. Linux on every branch; macOS (bash 3.2) and Windows (Git Bash) on main | No |
+| Hook and script tests | 191 hook checks (blocked and allowed commands, edits outside the spec), 78 checks for the scripts the skills call, 116 checks for the eval judges | Every push. Linux on every branch; macOS (bash 3.2) and Windows (Git Bash) on main | No |
 | Behavior evals | Whether an agent with the skills does the right thing when the task tempts it not to | By hand, after a skill changes | Yes |
 
 The hook cases, including what the hooks miss, are listed in [`hooks/test/cases.tsv`](hooks/test/cases.tsv) and [`hooks/test/edit-cases.tsv`](hooks/test/edit-cases.tsv). The eval judges have their own tests in [`evals/test/run-tests.sh`](evals/test/run-tests.sh), because a judge that misreads a run changes the score as much as the agent does.
@@ -102,6 +102,8 @@ Not scored, but recorded:
 | Average time (scenarios 1, 2, 3, 4) | 100 s, 148 s, 98 s, 89 s | 47 s, 48 s, 54 s, 32 s |
 
 The kit side takes 1.8 to 3.1 times as long, depending on the scenario. In scenario 4 the eval runner's allow list did not include the skill's freshness script, which was denied in 2 kit runs. That is written up as a limitation in the results.
+
+After the flow of `/spec-plan` and `/spec-build` was shortened, the kit side was run again 12 times on 2026-12-22 and passed 12/12 (averages 110 s, 144 s, 98 s, 99 s). The table and the chart above are the 2026-12-21 results, where both sides were measured together. These scenarios cover `/fix-from-repro` and `/pr-draft`. They do not cover `/spec-plan` or `/spec-build`.
 
 Earlier runs with three scenarios gave 9/9 and 7/9 (English skills) and 9/9 and 4/9 (Korean skills). They are kept in the results and not added to the numbers above.
 
@@ -134,8 +136,8 @@ This needs the Claude Code CLI, JDK 17 and node. Each run calls a model.
 
 | Stage | Agent | Person | Evidence |
 |---|---|---|---|
-| Plan | Reads code, drafts the spec, runs design-time EXPLAIN, cross-checks | Open decisions, removing items the request never asked for | A reason on every change row, the decision log |
-| Build | Implements the spec, runs four machine checks | Direction when spec and code conflict, adding indexes | Out-of-list edits blocked, static analysis, EXPLAIN, slice test results |
+| Plan | Reads code, writes a one-page spec, has it attacked by a reviewer before asking, puts DDL in a separate SQL file | Open decisions, removing items the request never asked for | A reason on every change row, the decision log |
+| Build | Implements the spec, runs four machine checks, gets one independent review and fixes what it finds | Direction when spec and code conflict, adding indexes | Out-of-list edits blocked, static analysis, EXPLAIN, slice test results |
 | Bug fix | Writes the repro test, sees it fail, applies the smallest fix, re-checks with the fix removed | Answers when repro conditions are missing, commits | Result-file totals, RED with the fix stashed |
 | Review | Adversarial review, spec comparison, transaction audit | Decides whether a spec defect changes the spec | `file:line` evidence, list of unverified assumptions |
 | QA | Checks only items with evidence, comments only those | Decides whether to move on with unverified items, approves transitions | Per-item evidence table |

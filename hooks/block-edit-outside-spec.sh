@@ -66,7 +66,7 @@ shopt -u nullglob
 SPEC="${SPECS[0]}"
 
 # 테스트 소스, 스펙 파일, 빌드 산출물(무시 설정이 없는 레포에서 새 파일로 잡힌다)
-NOT_PRODUCT='(^|/)src/(test|testFixtures|integrationTest)/|(^|/)WORK-SPEC-[^/]*\.md$|(^|/)build/(test-results|classes|reports|tmp|libs|generated)/|(^|/)target/(surefire-reports|classes|test-classes|generated-sources)/'
+NOT_PRODUCT='(^|/)src/(test|testFixtures|integrationTest)/|(^|/)WORK-SPEC-[^/]*\.(md|sql)$|(^|/)build/(test-results|classes|reports|tmp|libs|generated)/|(^|/)target/(surefire-reports|classes|test-classes|generated-sources)/'
 DOC='\.(md|markdown|adoc)$'
 
 printf '%s\n' "$REL" | grep -qE "$NOT_PRODUCT" && exit 0

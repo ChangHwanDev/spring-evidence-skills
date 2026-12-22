@@ -26,6 +26,7 @@ block-edit-outside-spec.sh	allow	one	Edit	rel	src/main/java/app/OrderService.jav
 block-edit-outside-spec.sh	allow	one	Write	fwd	src/test/java/app/PaymentServiceTest.java	테스트 파일
 block-edit-outside-spec.sh	allow	one	Edit	fwd	req.md	문서
 block-edit-outside-spec.sh	allow	one	Edit	fwd	WORK-SPEC-a.md	스펙 자체
+block-edit-outside-spec.sh	allow	one	Edit	fwd	WORK-SPEC-a.sql	스펙 옆의 DDL 파일
 block-edit-outside-spec.sh	allow	one	Write	fwd	build/test-results/test/TEST-x.xml	빌드 산출물
 block-edit-outside-spec.sh	allow	en	Edit	fwd	src/main/java/app/OrderService.java	영문 스펙의 목록 파일
 block-edit-outside-spec.sh	allow	none	Edit	fwd	src/main/java/app/PaymentService.java	스펙이 없는 레포

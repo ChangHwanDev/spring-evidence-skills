@@ -145,14 +145,17 @@ expect_rc  "scope: None, N/A 는 경로로 읽지 않는다" 2 $rc "$out"
 
 # 스펙 틀의 실제 제목과 표 머리를 뽑아 쓴다. 틀의 제목이 바뀌면 훅이 조용히 꺼지므로 여기서 잡는다
 for t in skills/spec-plan/references/workspec-template.md docs/ko/skills/spec-plan/references/workspec-template.ko.md; do
-    sed -n '/^## 3\. /,/^## 4\. /p' "$ROOT/$t" | sed 's#^| {[^|]*} |#| src/main/java/app/OrderService.java |#' > WORK-SPEC-x.md
+    sed -n '/^```markdown/,/^```$/p' "$ROOT/$t" | sed 's#^| {[^|]*} |#| src/main/java/app/OrderService.java |#' > WORK-SPEC-x.md
+    echo 'ALTER TABLE x ADD y INT;' > WORK-SPEC-x.sql   # 스펙 옆의 DDL 파일은 제품 변경이 아니다
     out=$(bash "$SB/scope-check.sh" WORK-SPEC-x.md origin/main 2>&1); rc=$?
     expect_rc  "scope: ${t##*/} 의 제목을 읽는다" 0 $rc "$out"
+    expect_not "scope: ${t##*/} 옆의 SQL 파일은 범위 밖으로 세지 않는다" "$out" "WORK-SPEC-x.sql"
     expect_has "scope: ${t##*/} 의 표에서 경로만 읽는다" "$out" "목록에 있는데 안 바뀐 파일 (0)"
     top=$(git rev-parse --show-toplevel)
     json=$(printf '{"tool_name":"Edit","tool_input":{"file_path":"%s/src/main/java/app/NotListed.java"},"cwd":"%s"}' "$top" "$top")
     out=$(printf '%s' "$json" | bash "$ROOT/hooks/block-edit-outside-spec.sh" 2>&1); rc=$?
     expect_rc  "hook: ${t##*/} 의 제목으로 목록 밖 편집을 막는다" 2 $rc "$out"
+    rm -f WORK-SPEC-x.sql
 done
 
 # macOS 의 UTF-8 정렬은 한글 이름끼리 같다고 본다

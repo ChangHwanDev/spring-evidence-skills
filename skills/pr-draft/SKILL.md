@@ -33,9 +33,9 @@ Collect in parallel.
 | Spec | Place in the body | How to write it |
 |---|---|---|
 | Items in "Decision log" where the code alone cannot show whether it is intended or a bug | Background | One line each: "We decided to ... Reason: ...". Do not use D numbers (the reviewer cannot see the spec) |
-| "Deployment order" (what a person does before and after deployment: applying DDL, adding config keys) | Deployment order in Merge risk | The order, how to check it, and what happens if it is missed |
+| "Deployment order" and the DDL in `WORK-SPEC-*.sql` (what a person does before and after deployment: applying DDL, adding config keys) | Deployment order in Merge risk | The order, how to check it, and what happens if it is missed |
 | Items in "Risks and cautions" where a mistake raises no exception and only the value is off | Where it can be silently wrong in Merge risk | File and a one-line reason |
-| Known problems among "Out of scope" in "Requirements" and "Follow-ups" (existing bugs, behavior not aligned this time) | End of Background | "Not fixed in this PR: ..." |
+| Known problems in "Out of scope" (existing bugs, behavior not aligned this time) | End of Background | "Not fixed in this PR: ..." |
 
 If there is no spec, skip this table and write from the commit messages and the diff only.
 

@@ -11,12 +11,8 @@ Do not leave a slot empty. Write "none" in a slot that does not apply. Before se
 ```markdown
 ## Goal and done state
 - Spec: {absolute path of the spec} (read only)
-- Your repo: {absolute path of the repo}, your Phase: {Phase number and name}
-- Done state: {2 to 3 sentences: all checkbox items of this Phase are implemented and the P1 tests pass according to the result files}
-
-## First task: check the assumptions
-- {list of APIs marked `ASSUMED` in the spec's "Assumption check". If there are none, "none"}
-- Before implementing, check each signature in the project source or in the source of the dependency version actually used (`./gradlew dependencies`, `./mvnw dependency:tree`), and write `path::symbol` in the report. If it cannot be confirmed, do not start the items that rely on that API, and stop
+- Your repo: {absolute path of the repo}, your part: {rows of File changes and lines of Test strategy}
+- Done state: {2 to 3 sentences: every row and line above is done and the tests pass according to the result files}
 
 ## Decisions already made (do not reopen)
 - {D numbers from the spec's decision log with one-line summaries. Even if you see a better way during implementation, do not change it. Write it under "Follow-ups"}
@@ -26,17 +22,17 @@ Do not leave a slot empty. Write "none" in a slot that does not apply. Before se
 
 ## Rules
 - Do not create files, methods or queries outside the spec's file changes list. If you need one, stop and report. Main is the one that decides the out-of-scope category and adds rows to the list
-- Test files are not in the file changes list. Files under `src/test` for the rows of the spec's "Test strategy" table may be created and edited freely
-- Do not even import what "Ownership and dependency direction" lists under "What it does not call"
+- Test files are not in the file changes list. Files under `src/test` for the lines of the spec's "Test strategy" may be created and edited freely
+- Do not stop to confirm ordinary framework APIs. A compile or a test shows a wrong one
 - Judge tests by the totals of tests, failures, errors and skipped in the result files this run created. SKIPPED and compile failures are not passes
 - Do not add options that skip tests or ignore failures (`-DskipTests`, `-Dmaven.test.skip=true`, `-x test`, `-Dmaven.test.failure.ignore=true`). If the tests are blocked and cannot run, do not get past it with an option. Report why they are blocked
 - Wait for a condition instead of using a fixed wait (`Thread.sleep`) before checking a result. A slice test has a `jsonPath` assertion for every response field the consumer uses (for wrapped responses, the real path such as `$.data.{field}`)
-- Do not: commit, edit the WORK-SPEC (checkboxes included), edit other repos, or work around a permission denial or a missing tool by another method
+- Do not: commit, edit the WORK-SPEC, edit other repos, or work around a permission denial or a missing tool by another method
 - Edit product files only with the edit tools (Edit, Write). Do not write them through Bash (`sed -i`, redirection, `cp`, `mv`). If a hook blocks an edit, do not write it another way. Report it as item 1 of "When to stop and report"
 
 ## When to stop and report
 If you hit any of these, stop on the spot and report with the "Escalation" template. Do not go on by guessing.
-1. A change that is not in the spec is needed (an assumed method does not exist, a signature differs, a file outside the list has to be edited, an `ASSUMED` API could not be confirmed)
+1. A change that is not in the spec is needed (an assumed method does not exist, a signature differs, a file outside the list has to be edited)
 2. A public contract has to change: API request or response format, DB schema, a public interface other modules use
 3. Authentication, authorization or personal data handling has to change
 4. There is a performance requirement but the spec does not say what to measure it with
@@ -52,14 +48,14 @@ If you hit any of these, stop on the spot and report with the "Escalation" templ
 Use the same template when an agent stops and when main asks the user for a decision. Do not send open questions ("What should I do?") or options without a recommendation. The receiver must be able to answer with one number.
 
 ```markdown
-## Stopped: {spec Phase item or R/D number}
+## Stopped: {row of File changes or D number}
 - Blocked at: {file:line, one or two lines on what differs from the spec}
 - Question: {one sentence that can be answered with yes, no or a number}
 - Options:
   1. {option}. Pros: {...} / Cons: {...}
   2. {option}. Pros: {...} / Cons: {...}
 - Recommendation: {number}. Reason: {one or two lines}
-- Blocked while waiting for the answer: {the stopped Phase item and the items that follow it. If some items are not blocked and can continue, list them too}
+- Blocked while waiting for the answer: {the stopped item and what depends on it. If some items are not blocked and can continue, list them too}
 ```
 
 Main does not pass an agent's escalation to the user as is. It checks the options and the recommendation again against the decision log and the conversation. If a decision already made gives the answer, it answers the agent directly without asking the user.
@@ -67,10 +63,9 @@ Main does not pass an agent's escalation to the user as is. It checks the option
 ## 3. Report format
 
 ```markdown
-## Implementation report: {repo} {Phase}
+## Implementation report: {repo}
 - Files changed: {path: method or query id} (new and modified separately)
-- Phase items finished: {items for main to check}
-- Assumptions checked: none / {API: `path::symbol`}
+- Finished: {rows of File changes and lines of Test strategy}
 - Skipped: none / {item: reason}
 - Tests: result file totals tests {N}, failures {N}, errors {N}, skipped {N} ({result file path})
 - Stopped: none / {escalation template}
@@ -90,7 +85,7 @@ Main does not fix a failed agent's code itself. It sends the same agent an instr
 | A file outside the list is needed ("When to stop and report" 1) | Main decides the out-of-scope category (defined in `../../../agents/spec-reviewer.md` "Verdicts"). If it is Enabling work, add a row with its basis to the file changes list and tell the agent to continue. Otherwise ask the user |
 | Any other conflict with the spec ("When to stop and report" 1 to 5) | Do not retry. If the decision log gives the answer, answer the agent. If not, ask the user. Record the answer as a row in the spec's decision log |
 | Permission denied, or a needed tool or command is missing | Do not work around it. Do not do the same thing with another command, a script or another agent. Report to the user what is blocked |
-| Timeout, interruption | Resume by sending a message to the same agent. Do not redo Phase items that are already checked. Before resuming, use the comparison in section 5 below to find the files written so far and put them in the instruction |
+| Timeout, interruption | Resume by sending a message to the same agent. Do not redo finished items. Before resuming, use the comparison in section 5 below to find the files written so far and put them in the instruction |
 
 ## 5. Baseline and working tree comparison
 
@@ -106,7 +101,7 @@ Do not trust the agent's "Files changed". Compare it with the working tree. The 
    ```
    - `기준선 뒤에 새로 바뀐 경로` (paths newly changed since the baseline): changes this task made
    - `기준선에 있던 파일 중 달라진 것` (files in the baseline that changed again): this task also touched files the user was editing
-3. If a file that is not in the report shows up in 2, treat it as out of scope. Ask the agent for the reason and handle it like "A file outside the list is needed" in the table above. A file under `src/test` is in scope if it corresponds to a "Test strategy" row
-4. If something is in the report but not in 2, the report is wrong. Do not check the Phase checkbox of that item
+3. If a file that is not in the report shows up in 2, treat it as out of scope. Ask the agent for the reason and handle it like "A file outside the list is needed" in the table above. A file under `src/test` is in scope if it corresponds to a line of "Test strategy"
+4. If something is in the report but not in 2, the report is wrong. Do not count that item as finished
 
 The baseline is kept in a temporary folder outside the repo, one per repo path. Even if you start agents several times in one task, run `save` only once, at the start. Saving again turns the previous agent's changes into "already there".

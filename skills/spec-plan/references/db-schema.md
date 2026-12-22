@@ -4,10 +4,10 @@ This procedure checks the real columns and indexes before writing the spec. Its 
 
 ## Rules
 
-Use this procedure only when you have read-only access to a QA or local DB. If you cannot connect, skip the lookup and record "schema unverified" in the spec.
+Use this procedure only when you have read-only access to a QA or local DB. If you cannot connect, skip the lookup and write "schema unverified" in "Risks and cautions".
 
 - **Do not look at the production DB.** Use only QA or local, even for schema lookups. `hooks/block-dangerous-sql.sh` blocks it as well
-- **Do not write.** Do not run DML (`INSERT`, `UPDATE`, `DELETE`) or DDL. A table change is only written in the spec as DDL. Do not use `EXPLAIN ANALYZE` either, because it actually runs the query
+- **Do not write.** Do not run DML (`INSERT`, `UPDATE`, `DELETE`) or DDL. A table change is only written as DDL in `WORK-SPEC-{feature}.sql`. Do not use `EXPLAIN ANALYZE` either, because it actually runs the query
 - **Do not read table data.** Look only at the schema (`SHOW`, `DESCRIBE`, `INFORMATION_SCHEMA`) and execution plans (`EXPLAIN`). QA data can contain personal information copied from production, and values the agent reads go to the model. The hook blocks `SELECT` on table data and data dumps
 - The hook blocks QA DML by default, and only users who need to insert test data open it explicitly with an environment variable (the setting is in the comment at the top of the hook). These skills do not need that setting. Even if it is open, do not write, as the rule above says
 - If you really need data values, ask the user. The user queries only as much as needed (counts, distribution, masked examples) and passes it on
@@ -26,7 +26,7 @@ Do not use the `-p{password}` form, because it stays in the shell history and th
 
 The hook that blocks production judges by the connection target (host, login path name). Make the environment visible in the login path name (`qa-orders`, `prod-orders`). If the name alone does not show whether it is production, as with `db1`, the hook cannot block a production connection.
 
-If you cannot connect, skip the lookup and write "schema unverified" in the spec.
+If you cannot connect, skip the lookup and write "schema unverified" in "Risks and cautions".
 
 ## Queries to use
 
@@ -107,7 +107,7 @@ When the fail criteria alone do not show the cause, read each column like this.
 ### When fixing
 
 - Change only one thing at a time (one of: the query text, the join order, the index). If you change several at once, you cannot tell which one had the effect
-- Keep the EXPLAIN from before the change as the baseline, and look again with the same bind values after the change. Write it in the spec as `before → after`
+- Keep the EXPLAIN from before the change as the baseline, and look again with the same bind values after the change. Write it in the `.sql` file as `before → after`
 - Measurement here goes only as far as comparing EXPLAIN. Real execution time requires running the query and reading data, so the agent does not measure it and asks the user if it is needed
 
 ## When proposing a new index
@@ -117,9 +117,11 @@ When the fail criteria alone do not show the cause, read each column like this.
 - Every added index raises the INSERT and UPDATE cost of that table. If the table is written to often, put this cost in the description of the options in "Open decisions"
 - In the other direction, even if existing indexes share a leftmost prefix and one looks unnecessary, do not drop it in this work. Leave one line in "Out of scope"
 
-## What to carry into the spec
+## What to record
 
-- The driving index in the "Queries and indexes" table: `Key_name` from `SHOW INDEX` and the column list in `Seq_in_index` order
-- The "EXPLAIN (design)" column: the gist of `type`, `key`, `rows` and `Extra`, and the bind values used. If you fixed it and looked again, `before → after`
-- Below the SQL code block: the result of the query text check (`N/A`, or the items caught and how they were handled)
+Record it in `WORK-SPEC-{feature}.sql`, in the form shown in `workspec-template.md`.
+
+- The driving index: `Key_name` from `SHOW INDEX` and the column list in `Seq_in_index` order
+- The gist of `type`, `key`, `rows` and `Extra`, and the bind values used. If you fixed it and looked again, `before → after`
+- What the query text check caught and how it was handled
 - DDL for new columns: follow the character set, collation and comment conventions of the existing table as shown in `SHOW CREATE TABLE`

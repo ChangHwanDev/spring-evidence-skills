@@ -33,7 +33,7 @@ For **building a feature**: requirements (close to the original text) / confirme
 
 If neither fits, make a new outline that fits the content. But **keep "rejected options" and "open decisions" wherever possible.** What a later reader wonders about most is "why didn't they do it that way", and without an answer the same discussion repeats.
 
-When showing a WORK-SPEC, match the skill flow of this repo: File changes (with the Basis column), Ownership and dependency direction, Queries and indexes (EXPLAIN (design) and EXPLAIN (after build)), Decision log. The original is the markdown spec, and the HTML is a copy for viewing. If a decision changes, fix the spec and generate the HTML again.
+When showing a WORK-SPEC, match the skill flow of this repo: Decision log, File changes (with the Basis column), Risks and cautions, Test strategy, and the DDL in the `.sql` file if there is one. The original is the markdown spec, and the HTML is a copy for viewing. If a decision changes, fix the spec and generate the HTML again.
 
 ## 3. Diagrams first, less text
 

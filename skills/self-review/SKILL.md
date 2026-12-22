@@ -9,9 +9,9 @@ disable-model-invocation: true
 
 A review every change goes through once before a PR, however the change was made. Instead of adding reviewers, it calls only those reviewers in this repo that fit the change and leaves the other angles to the machine checks that already exist. Before any review result, it sorts out "do the test results at hand belong to the current code?" A review on top of an old pass record gives only false comfort.
 
-This skill only judges and reports. Fixing is done when the user asks for it separately, or by the skill that called this one (`/spec-build` step 5).
+This skill only judges and reports. Fixing is done when the user asks for it separately.
 
-**Scripts.** The verdicts made by machine are in `scripts/` of this skill folder. `{skill folder}` is the absolute path of the directory that holds this SKILL.md: `${CLAUDE_SKILL_DIR}`. If that value does not show up as a path (when `/spec-build` read this document as a file), use the directory of the SKILL.md you read. Do not read the source. Look only at the usage with `bash {script} --help`, then run it as is. Exit code 2 means "the input cannot be used". It is not a pass.
+**Scripts.** The verdicts made by machine are in `scripts/` of this skill folder. `{skill folder}` is the absolute path of the directory that holds this SKILL.md: `${CLAUDE_SKILL_DIR}`. If that value does not show up as a path (when this document was read as a file instead of called as a skill), use the directory of the SKILL.md you read. Do not read the source. Look only at the usage with `bash {script} --help`, then run it as is. Exit code 2 means "the input cannot be used". It is not a pass.
 
 **Output language.** Write everything the user reads (reports, documents, questions) in the language the user writes in. If the invocation has no text, follow the language of the spec, the issue or the recent commit messages. Translate the headings, labels and verdict words (`HOLDS`, `CONFIRMED`, `N/A` and so on) of the templates below into that language too. Keep `STALE` and `PARTIAL` as they are. When handing work to a subagent, tell it this language. WORK-SPEC headings are the exception: they follow the heading table in `spec-plan/references/workspec-template.md`. Code, comments and test names follow the repo's existing conventions. If a document made by another skill is in another language, match the headings and marks named here by meaning.
 
@@ -56,7 +56,7 @@ The output of the second command is the list of changed files. Shell variables d
 - If the current branch is the same branch as the base (e.g. on `main` with base `origin/main`), only commits not yet pushed and the working tree are in scope. Write that fact on the first line of the report
 - If the work spans several repos, run it separately for each repo and make a separate report file for each
 
-**Finding the spec.** The WORK-SPEC is always at the root of the repo being implemented (`git rev-parse --show-toplevel`). If one was in use in this conversation, use it. Otherwise use `WORK-SPEC*.md` at the root. If there are several, choose by the issue key in the branch name, and ask if you cannot choose. If there is none, this is work without a spec.
+**Finding the spec.** The WORK-SPEC is always at the root of the repo being implemented (`git rev-parse --show-toplevel`). If one was in use in this conversation, use it. Otherwise use `WORK-SPEC-*.md` at the root. If there are several, choose by the issue key in the branch name, and ask if you cannot choose. If there is none, this is work without a spec.
 
 ## 2. Evidence check (before the review)
 
@@ -65,7 +65,7 @@ Before starting reviewers, collect the run results that already exist for this c
 | What to find | Where |
 |---|---|
 | Test results | `build/test-results/**/TEST-*.xml`, `target/surefire-reports/TEST-*.xml`, `target/failsafe-reports/TEST-*.xml` of the changed modules |
-| EXPLAIN results | The "EXPLAIN (after build)" column of the "Queries and indexes" table in the WORK-SPEC, and EXPLAIN runs in the conversation |
+| EXPLAIN results | The `after build` lines in `WORK-SPEC-*.sql`, and EXPLAIN runs in the conversation |
 | Other runs | Static analysis and API call results from the conversation, and the `fix-from-repro` report |
 
 STALE for test results is decided per result file by file time. Old XML left in a module does not make newly run results STALE too.
@@ -105,7 +105,7 @@ Start the chosen reviewers **in parallel in one message**. Pass each reviewer, a
 | Angle | What to use |
 |---|---|
 | Query performance | Query text check and EXPLAIN in `../spec-plan/references/db-schema.md` |
-| Tests | Slice tests and the `jsonPath` assertion check in `../spec-build/SKILL.md` 4-4, and judging by result files in step 3 of the same document |
+| Tests | Slice tests and the `jsonPath` assertion check in `../spec-build/SKILL.md` 3-4, and judging by result files in step 2 of the same document |
 | Conventions, formatting | The project's static analysis (Checkstyle, Spotless, PMD, ktlint). Project conventions that static analysis cannot see are covered by the consistency angle of `design-critic` |
 | Security | Claude Code's built-in `/security-review`. If it is needed, tell the user to run it |
 
@@ -195,5 +195,5 @@ Self-review: {report file path}
 - Why reviewers are chosen by the kind of change: running a transaction audit on a change without transactions gives a table full of "N/A" that hides the real findings
 - Why the evidence check comes before the review: reviewers judge on the premise that "tests pass". If that pass is from before the last edit, the whole judgment stands on a false premise
 - Why findings are not ranked again across reviewers: putting results from different verdict systems in one line loses the weight of the evidence each reviewer attached. Instead, only the spots two reviewers found separately are moved to the front
-- `/spec-build` reads this document and uses it as its step 5. `disable-model-invocation` is on, so the model does not call this skill by itself. `/spec-build` therefore reads the file instead of using the Skill tool and follows the same procedure
+- `/spec-build` runs one reviewer of its own and does not call this skill. Use this one when every axis and a report file are wanted, or for changes made by hand and after `/fix-from-repro`
 - The STALE and PARTIAL rules are kept in one place, `../pr-draft/references/evidence-by-change.md`, so that the same evidence is not judged differently by each skill

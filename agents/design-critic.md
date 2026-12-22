@@ -37,6 +37,8 @@ Turn over, one by one, the things the design assumes to be true.
 - Partial failure: if a batch dies midway, what state is left. Does a rerun create duplicates
 - Order dependence: what if the deployment order or migration order is wrong
 - Empty and boundary values: 0 rows, null, empty string, maximum length
+- Wrong but passing: think of an implementation that is wrong and still passes every test in the change. If the code does that, it is a finding. If the code is right and only the test is missing, say so in one line
+- Old meaning: code that was not changed and reads a value whose meaning this change altered
 
 ### 3. Irreversible decisions
 - Which choices are expensive to change later, such as schema, keys and invariants, and what does it cost if they are wrong
@@ -64,7 +66,7 @@ Turn over, one by one, the things the design assumes to be true.
 
 1. Decide the target. If the caller named a mode, follow it
    - **Before-implementation mode: the spec is the target.** This is when you were told "before implementation" or were given only a spec document. Verify the spec's file:line claims and core logic against the code. Add these to the angles: requirements in the original request that are missing, change items with a weak basis, mismatches between query conditions and leading index columns, and what happens if the deployment order is wrong. New files do not exist yet, so read only the files to be modified and their callers
-   - **After-implementation mode: the diff is the target.** This is when you were told "after implementation" or were given a change without a spec. If you did not get a list of changed files, build it yourself, including uncommitted changes: `git diff --name-only $(git merge-base {base} HEAD)` and `git ls-files --others --exclude-standard`. `{base}` is a remote-tracking name such as `origin/main`. If you did not get one, choose it by the rules in section 1 "Choosing the base branch" of the `self-review` skill. If you were also given a spec path, use it only to read the design intent. Do not attack the sentences of the spec, and do not check whether the implementation matches the spec (spec-reviewer does that)
+   - **After-implementation mode: the diff is the target.** This is when you were told "after implementation" or were given a change without a spec. If you did not get a list of changed files, build it yourself, including uncommitted changes: `git diff --name-only $(git merge-base {base} HEAD)` and `git ls-files --others --exclude-standard`. `{base}` is a remote-tracking name such as `origin/main`. If you did not get one, choose it by the rules in section 1 "Choosing the base branch" of the `self-review` skill. If you were also given a spec path, use it to read the design intent. Do not attack the sentences of the spec. Check whether the implementation matches the spec only when the caller asks for it (otherwise spec-reviewer does that). If the caller sent questions, answer each of them in the report, even when the answer is that nothing was found
    - If you were given files or a design description without a mode, attack exactly what was pointed at
 2. Read the design intent first. You have to know what the design is trying to prevent before you can get around that defense
 3. Collect points of attack from the 6 angles above
@@ -101,6 +103,13 @@ Assumed load: {the scale used for the judgment, such as traffic, batch size, que
 ### Withdrawn findings
 
 {what you suspected at first but dropped because checking the code showed no basis. One line on why it is fine}
+```
+
+**Short form.** When the caller asks for the short form, verify just as much and report every finding that survives, but write less. The three findings with the largest loss get a row in this table. Every other finding gets one line below it: file:line, input → wrong result. Unverified assumptions get one line each. Answer the caller's questions with the finding numbers, and add only what no finding says. No details section and no withdrawn findings.
+
+```markdown
+| # | file:line | Repro: input → wrong result | Who loses what | Fix hint |
+|---|---|---|---|---|
 ```
 
 ## What this does not do
