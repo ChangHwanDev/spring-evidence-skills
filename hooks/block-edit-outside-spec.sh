@@ -96,6 +96,7 @@ cat >&2 <<EOF
 ⛔ BLOCKED: $REL is not in "File changes" of ${SPEC##*/}.
   Do not edit it. Stop, and report what you were going to change and why.
   Main (the side that talks to the person) decides whether to widen the scope. If it does, main adds a row with its basis to "File changes" first, and then the edit is made.
+  Only if a row there already names this file with a shortened path ("..." or "{A,B}"): replace that path with the full path from the repo root, one row per file it names, and edit again. Do not add any other file.
   If this spec belongs to work that is already finished, tell the person so that they can remove the spec file.
 EOF
 exit 2

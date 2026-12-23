@@ -112,6 +112,7 @@ make_repo() {   # make_repo <name> [spec file...]
 }
 make_repo one WORK-SPEC-a.md
 make_repo en WORK-SPEC-en.md
+make_repo short WORK-SPEC-short.md
 make_repo none
 make_repo two WORK-SPEC-a.md WORK-SPEC-nosection.md
 make_repo nosection WORK-SPEC-nosection.md
@@ -142,6 +143,17 @@ while IFS=$'\t' read -r hook expect repo tool form path note; do
         [[ -n "$out" ]] && printf '     %s\n' "$(printf '%s' "$out" | head -1)"
     fi
 done < "$DIR/edit-cases.tsv"
+
+# A file in a row shortened with {A,B} is blocked, and the message says how to fix the row
+top=$(git -C "$ROOT/short" rev-parse --show-toplevel)
+out=$(edit_json Edit "$top/src/main/java/app/OrderService.java" "$top" | bash "$HOOKS/block-edit-outside-spec.sh" 2>&1 >/dev/null)
+rc=$?
+if [[ "$rc" -eq 2 && "$out" == *'shortened path ("..." or "{A,B}")'*'full path from the repo root'* ]]; then
+    pass=$((pass+1))
+else
+    fail=$((fail+1))
+    printf 'FAIL message: no guidance for a shortened path (exit code %s)\n     %s\n' "$rc" "$out"
+fi
 
 # Do the edit hook and scope-check.sh use the same rules: the two pattern lines must be identical
 SCOPE="$(dirname "$HOOKS")/skills/spec-build/scripts/scope-check.sh"

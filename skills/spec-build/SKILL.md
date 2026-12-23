@@ -59,9 +59,9 @@ When the product code compiles, start the review of step 4 in the background. Th
 - Use the build files and the code to tell whether the project has Spring Security: `grep -rnE 'spring-boot-starter-security|spring-security' --include='build.gradle*' --include='pom.xml' --include='*.toml' .`, `grep -rln 'SecurityFilterChain' --include='*.java' --include='*.kt' .`. If either one finds something, write security slice tests per role along with each new endpoint (allowed roles 200, other roles 403, no authentication 401). If the endpoint is `permitAll`, assert one case instead of the three: 200 without authentication. Check that these tests run with the app's security configuration and not with Boot's default security. If neither finds anything, do not write security tests and put "no security configuration" in the report
 - **Keep a concurrency test simple.** Release the requests together with a latch, wait for all of them, and assert the final state in the database and what each caller got. Do not build a device that forces a certain interleaving, such as holding a transaction open through a mock or reading the database's session tables. It fails for reasons of its own
 - **Prove once that the concurrency test needs the lock.** Such a test can pass without it, because a limit, a unique key or another lock happens to reject the second request. Do this after the review of step 4 has returned, so that the reviewer never reads the code without the lock
-  1. Keep the current state: `git diff | git hash-object --stdin`
-  2. In a file from "File changes", replace the locking read with the plain one, and run only the concurrency tests, once
-  3. Put the lock back, and check that the same command prints the same value
+  1. Save the "File changes" files you will edit: `git hash-object -w {files}`
+  2. In those files, replace the locking read with the plain one, and run only the concurrency tests, once
+  3. Put the lock back with the edit tools until `git hash-object {files}` prints the same values. `git diff {value} {file}` shows what still differs
   4. At least one test has to fail on the final state or on who succeeded. A compile error does not count. If all of them pass, change the test data so that nothing but the lock can stop the second request, assert the reason of the rejection and not only its status, and try once more. If they still pass, report the lock as not covered by a test
 - Apart from that one check, do not break working code to prove that a test catches it
 - If the same test fails three times, stop and ask
@@ -70,7 +70,7 @@ Done when: every line of "Test strategy" has a test that asserts it, and they al
 
 ## 3. Machine checks
 
-Run these yourself. Do not wait for the review to start them. `{base}` is `origin/main`, or what `git symbolic-ref --short refs/remotes/origin/HEAD` prints when that does not exist. Only if neither works, use section 1 "Choosing the base branch" of `../self-review/SKILL.md`.
+Run these yourself. Do not wait for the review to start them. `{base}` is what `git symbolic-ref --short refs/remotes/origin/HEAD` prints, or `origin/main` if it fails. Only if neither works, use section 1 "Choosing the base branch" of `../self-review/SKILL.md`.
 
 **3-1. Static checks and scope.** Run what the project has (Checkstyle, Spotless, PMD, ktlint), and always run these two.
 

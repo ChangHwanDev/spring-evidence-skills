@@ -1,5 +1,5 @@
 # hook	expected	repo	tool	form	path	note
-# repo: one (one spec) en (one English spec) none (no spec) two (two specs) nosection (no list section) outside (outside a git repo)
+# repo: one (one spec) en (one English spec) short (one spec with shortened paths) none (no spec) two (two specs) nosection (no list section) outside (outside a git repo)
 # form: fwd (C:/a/b, or /a/b on Linux and macOS) back (C:\a\b) msys (/c/a/b) rel (relative to the repo, cwd is the repo root)
 # The tool BROKEN feeds broken JSON
 # ── block-edit-outside-spec.sh: has to be blocked
@@ -15,6 +15,7 @@ block-edit-outside-spec.sh	block	one	MultiEdit	fwd	src/main/java/app/PaymentServ
 block-edit-outside-spec.sh	block	en	Edit	fwd	src/main/java/app/PaymentService.java	product file not in the list of an English spec
 block-edit-outside-spec.sh	block	en	Edit	fwd	src/main/java/app/NotInList.java	file only in a table of another section of an English spec
 block-edit-outside-spec.sh	block	en	Write	fwd	src/main/java/app/File	the header cell of an English table is not a list entry
+block-edit-outside-spec.sh	block	short	Edit	fwd	src/main/java/app/PaymentService.java	listed row with a path shortened by ...
 # ── block-edit-outside-spec.sh: must not be blocked
 block-edit-outside-spec.sh	allow	one	Edit	fwd	src/main/java/app/OrderService.java	listed file (full path)
 block-edit-outside-spec.sh	allow	one	Edit	fwd	api/src/main/java/app/OrderController.java	listed file in another module

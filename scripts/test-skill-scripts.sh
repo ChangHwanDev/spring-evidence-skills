@@ -227,6 +227,39 @@ expect_has "webmvc: maven arguments" "$out" "OrderControllerTest,StockController
 out=$(bash "$SB/webmvc-tests.sh" no-such-module 2>&1); rc=$?
 expect_rc  "webmvc: no module: 2" 2 $rc "$out"
 
+new_repo web2
+mkdir -p src/test/kotlin/app support/src/main/java/s support/src/main/kotlin/s
+printf '/** Wraps the slice. */\n@Target(ElementType.TYPE)\n@WebMvcTest(properties = "a=/api/**")\npublic @interface ApiTest {\n    Class<?>[] value() default {};\n}\n' > support/src/main/java/s/ApiTest.java
+printf '@WebMvcTest\nannotation class KtApiTest\n' > support/src/main/kotlin/s/KtApiTest.kt
+printf '@WebMvcTest\n@interface LocalApiTest {}\n' > src/test/java/app/LocalApiTest.java
+printf '@ApiTest(OrderController.class)\n@DisplayName("order (api")\nclass WrappedJavaTest {}\n' > src/test/java/app/WrappedJavaTest.java
+printf '@KtApiTest\ninternal class WrappedKotlinTest {\n    val type = String::class\n}\n' > src/test/kotlin/app/WrappedKotlinTest.kt
+printf '@LocalApiTest class LocalWrappedTest {}\n' > src/test/java/app/LocalWrappedTest.java
+printf '@org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest\nclass QualifiedTest { String p = "/api/**"; }\n' > src/test/java/app/QualifiedTest.java
+printf 'class AfterStringTest { String p = "/api/**"; }\n@WebMvcTest\nclass Second {}\n' > src/test/java/app/AfterStringTest.java
+printf '// @WebMvcTest\nclass LineCommentTest {}\n' > src/test/java/app/LineCommentTest.java
+printf '/*\n@ApiTest\n*/\nclass BlockCommentTest {}\n' > src/test/java/app/BlockCommentTest.java
+printf '/**\n * Not a slice.\n * @WebMvcTest\n */\nclass DocCommentTest {}\n' > src/test/java/app/DocCommentTest.java
+printf '@ApiTestSupport\nclass LongerNameTest {}\n' > src/test/java/app/LongerNameTest.java
+printf '@WebMvcTestConfig\nclass LongerWebMvcTest {}\n' > src/test/java/app/LongerWebMvcTest.java
+out=$(bash "$SB/webmvc-tests.sh" . 2>&1); rc=$?
+expect_rc  "webmvc: wrapped: 0" 0 $rc "$out"
+expect_has "webmvc: Java annotation defined in another module" "$out" "app.WrappedJavaTest"
+expect_has "webmvc: Kotlin annotation defined in another module" "$out" "app.WrappedKotlinTest"
+expect_has "webmvc: annotation defined in the same module" "$out" "app.LocalWrappedTest"
+expect_has "webmvc: annotation with its package" "$out" "app.QualifiedTest"
+expect_has "webmvc: /** inside a string does not start a comment" "$out" "app.AfterStringTest"
+expect_not "webmvc: a file with only the definition is left out" "$out" "LocalApiTest"
+expect_not "webmvc: line comment is left out" "$out" "LineCommentTest"
+expect_not "webmvc: block comment is left out" "$out" "BlockCommentTest"
+expect_not "webmvc: doc comment is left out" "$out" "DocCommentTest"
+expect_not "webmvc: a name that only starts like a wrapper is left out" "$out" "LongerNameTest"
+expect_not "webmvc: a name that only starts with WebMvcTest is left out" "$out" "LongerWebMvcTest"
+mkdir -p api/src/test/java/app
+cp src/test/java/app/WrappedJavaTest.java api/src/test/java/app/ApiModuleTest.java
+out=$(bash "$SB/webmvc-tests.sh" api --gradle 2>&1)
+if [ "$out" = "--tests app.ApiModuleTest" ]; then ok; else bad "webmvc: only the given module is listed" "$out"; fi
+
 # ── evidence-freshness ─────────────────────────────────────────────────
 new_repo ev1
 out=$(bash "$SR/evidence-freshness.sh" origin/main 2>&1); rc=$?
