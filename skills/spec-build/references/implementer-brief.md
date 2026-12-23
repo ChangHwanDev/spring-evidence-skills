@@ -26,7 +26,7 @@ Do not leave a slot empty. Write "none" in a slot that does not apply. Before se
 - Do not stop to confirm ordinary framework APIs. A compile or a test shows a wrong one
 - Judge tests by the totals of tests, failures, errors and skipped in the result files this run created. SKIPPED and compile failures are not passes
 - Do not add options that skip tests or ignore failures (`-DskipTests`, `-Dmaven.test.skip=true`, `-x test`, `-Dmaven.test.failure.ignore=true`). If the tests are blocked and cannot run, do not get past it with an option. Report why they are blocked
-- Wait for a condition instead of using a fixed wait (`Thread.sleep`) before checking a result. A slice test has a `jsonPath` assertion for every response field the consumer uses (for wrapped responses, the real path such as `$.data.{field}`)
+- Write the tests by the section "2. Test" of `{absolute path of the spec-build SKILL.md}`, and read only that section. Run only the classes you wrote or changed. Main does the review, the lock check and the final full run
 - Do not: commit, edit the WORK-SPEC, edit other repos, or work around a permission denial or a missing tool by another method
 - Edit product files only with the edit tools (Edit, Write). Do not write them through Bash (`sed -i`, redirection, `cp`, `mv`). If a hook blocks an edit, do not write it another way. Report it as item 1 of "When to stop and report"
 

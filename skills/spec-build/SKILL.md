@@ -49,24 +49,32 @@ Use implementer agents only when the work spans several repos, or when the user 
 
 ## 2. Test
 
-When the product code compiles, start the review of step 4 in the background. Then write a test for every line of "Test strategy" and run them while it works.
+When the product code compiles, start the step 4 review in the background. Meanwhile write and run tests for every "Test strategy" line.
 
-- In a multi-module project, run with the module specified. `{module path}` is the directory relative to the repo root (`modules/api`), and `{Gradle path}` is that path with `/` replaced by `:` and a `:` in front (`:modules:api`). For a single module, `{module path}` is `.` and `{Gradle path}` is left empty (`./gradlew :test`; for Maven drop `-pl` and `-am`): `./gradlew {Gradle path}:test --tests '{class}'`, `./mvnw -pl {module path} -am test -Dtest='{class}' -Dsurefire.failIfNoSpecifiedTests=false`
-- **Judge by the result files.** Use the totals of `tests`, `failures`, `errors` and `skipped` in the `{module path}/build/test-results/test/TEST-*.xml` files this run created (for Maven, `{module path}/target/surefire-reports/TEST-*.xml`). Empty the result directory before the run so that old results do not mix in. SKIPPED and compile failures are not passes
-- Do not add options that skip tests or ignore failures (`-DskipTests`, `-x test` and the like). To tell whether integration tests and coverage really ran, follow "Did it really run" in `../pr-draft/references/evidence-by-change.md`
-- **No fixed waits.** Instead of `Thread.sleep` before checking a result, poll the condition you are waiting for (state transition, event arrival, count). If Awaitility is available, use `await().atMost(...).until(...)`. The only exceptions are testing the delay itself (TTL expiry) and slowing things down to reproduce a race. In those cases leave the reason as a comment on that line
-- **Response field assertions.** An endpoint slice test does not check only the status code. It has a `jsonPath` assertion for every response field the consumer uses. If the project wraps responses in a common envelope, write the real path (`$.data.{field}`). For the 401 and 403 cases of security slice tests, the status code alone is enough
-- Use the build files and the code to tell whether the project has Spring Security: `grep -rnE 'spring-boot-starter-security|spring-security' --include='build.gradle*' --include='pom.xml' --include='*.toml' .`, `grep -rln 'SecurityFilterChain' --include='*.java' --include='*.kt' .`. If either one finds something, write security slice tests per role along with each new endpoint (allowed roles 200, other roles 403, no authentication 401). If the endpoint is `permitAll`, assert one case instead of the three: 200 without authentication. Check that these tests run with the app's security configuration and not with Boot's default security. If neither finds anything, do not write security tests and put "no security configuration" in the report
-- **Keep a concurrency test simple.** Release the requests together with a latch, wait for all of them, and assert the final state in the database and what each caller got. Do not build a device that forces a certain interleaving, such as holding a transaction open through a mock or reading the database's session tables. It fails for reasons of its own
-- **Prove once that the concurrency test needs the lock.** Such a test can pass without it, because a limit, a unique key or another lock happens to reject the second request. Do this after the review of step 4 has returned, so that the reviewer never reads the code without the lock
-  1. Save the "File changes" files you will edit: `git hash-object -w {files}`
-  2. In those files, replace the locking read with the plain one, and run only the concurrency tests, once
-  3. Put the lock back with the edit tools until `git hash-object {files}` prints the same values. `git diff {value} {file}` shows what still differs
-  4. At least one test has to fail on the final state or on who succeeded. A compile error does not count. If all of them pass, change the test data so that nothing but the lock can stop the second request, assert the reason of the rejection and not only its status, and try once more. If they still pass, report the lock as not covered by a test
-- Apart from that one check, do not break working code to prove that a test catches it
+- While writing, run only new or changed test classes. `{module path}` is relative to the repo root (`modules/api`), and `{Gradle path}` is then `:modules:api`. For a single module they are `.` and empty (`./gradlew :test`; Maven without `-pl` and `-am`): `./gradlew {Gradle path}:test --tests '{class}'`, `./mvnw -pl {module path} -am test -Dtest='{class}' -Dsurefire.failIfNoSpecifiedTests=false`
+- **Finish with the project's own test command.** After the last edit (review fixes and lock check included), run all tests of each changed module once, with no class filter, added init script or parallel setting, which can hide failures. Report passed and total only from that run's result files. If a module cannot run whole (real DB tests mixed in), use 3-4 and report what ran and why
+- **Judge by the result files.** Add up `tests`, `failures`, `errors` and `skipped` in `{module path}/build/test-results/test/TEST-*.xml` (Maven: `{module path}/target/surefire-reports/TEST-*.xml`). Empty that directory before each run, or old results mix in. SKIPPED and compile failures are not passes
+- Do not add options that skip tests or ignore failures (`-DskipTests`, `-x test`). For integration tests and coverage, follow "Did it really run" in `../pr-draft/references/evidence-by-change.md`
+- **No fixed waits.** To check a result, poll for the condition (Awaitility if available), not `Thread.sleep`. Only exceptions, with a comment saying why: testing the delay itself (TTL expiry) and slowing down to reproduce a race
+- **Data that exposes a wrong calculation.** When a rule has a unit (per item, line or quantity, or once overall), give a test you already planned different counts of that unit and of any it could be confused with: two or more lines in one request, not one line with a larger quantity
+- **State shared between tests** (a fake's accumulated values, fixed identifiers): reset before each test or assert the difference, not absolute values: other tests may run first
+- **Response field assertions.** An endpoint slice test asserts with `jsonPath` every response field the consumer uses, at its real path (`$.data.{field}` if wrapped). For 401 and 403 the status is enough
+- Look for Spring Security: `grep -rlE 'spring-boot-starter-security|spring-security|SecurityFilterChain' --include='build.gradle*' --include='pom.xml' --include='*.toml' --include='*.java' --include='*.kt' .`. If found, write security slice tests for each new endpoint (allowed roles 200, others 403, unauthenticated 401; for `permitAll`, only unauthenticated 200) and check they use the app's security configuration, not Boot's default. Otherwise report "no security configuration"
+- **Concurrency tests.** Release the requests together with a latch, wait for all, and assert the final DB state and each caller's result. Never read DB session tables
+- **One ordered test per rule a joint start cannot check**, such as collecting or closing many rows that could miss another's uncommitted work. A plain lock on one row needs none: joint start and lock check cover it
+  1. Latch the first task, uncommitted, at a boundary it already calls (an external call's test double). When it arrives, start the second
+  2. Release the first when the second finishes or a short limit passes: correct code may block the second. Limit every wait; release the latch in `finally`
+  3. After both end, assert only the final state, not order: waiting and catching up later both pass
+  4. No product-code hooks. Without a boundary, report it as not verified
+- **Prove once that the concurrency test needs the lock.** A limit, unique key or other lock can reject the second request without it. Do this after the step 4 review returns, so it never reads unlocked code
+  1. Save the listed files to edit: `git hash-object -w {files}`
+  2. Make the locking read plain and run only the concurrency tests
+  3. Put the lock back with the edit tools until `git hash-object {files}` prints the same values. `git diff {value} {file}` shows differences
+  4. At least one test must fail on the final state or who succeeded, not a compile error. If all pass, change the data so only the lock can stop the second request, assert the rejection reason too, and retry once. If all still pass, report the lock as not covered
+- Otherwise do not break working code to show a test catches it
 - If the same test fails three times, stop and ask
 
-Done when: every line of "Test strategy" has a test that asserts it, and they all pass.
+Done when: every "Test strategy" line has a passing test that asserts it.
 
 ## 3. Machine checks
 
@@ -92,13 +100,13 @@ grep -rnE 'set{FieldName}|AS {fieldName}|AS {field_name}|property="{fieldName}"'
 
 `{field_name}` is the snake_case alias (with `mapUnderscoreToCamelCase` on, `AS order_no` fills `orderNo`). If a resultMap turns up, follow it to the queries that use `resultMap="{its id}"`.
 
-**3-4. Slice tests.** A small change in configuration or a constructor can stop every controller slice test from starting. If step 2 ran the whole test task of each changed module, this is already covered. Otherwise run all `@WebMvcTest` classes of every changed module.
+**3-4. Slice tests.** A small configuration or constructor change can stop them all from starting. The final full run covers this. For a module that cannot, run new or changed test classes and all its `@WebMvcTest` classes.
 
 ```bash
 bash "{skill folder}/scripts/webmvc-tests.sh" {module path} --gradle   # --maven for Maven
 ```
 
-Append the output to the test command. Exit code 1 means there is nothing to run. Do not use a wildcard such as `'*ControllerTest'`, because it can pull in tests that connect to a real DB. If a failure was there before this change, confirm it in a separate worktree of `{base}`, leave it and report it.
+Append the output to the test command (exit code 1: none exist). Avoid wildcards such as `'*ControllerTest'`: they can pull in real DB tests. Confirm pre-existing failures in a separate worktree of `{base}`, and report them unfixed.
 
 ## 4. One review
 
@@ -123,7 +131,7 @@ Add a second reviewer only in these cases, in the same message.
 - When the code is right and only the test is missing, add the test if it covers money, stored data or permissions. List the others in the report
 - Behavior that was added without a basis is taken out. If the feature needs it, keep it and name it in the report
 - When the fix would change a policy or widen the scope, do not fix it. Finish the rest, stage it, and put the question in the report with a recommendation
-- After fixing, run the tests and the affected checks again. The evidence must not be older than the last edit. Do not call the reviewer again
+- After fixing, rerun only affected test classes and checks; section 2's final run covers the module. Evidence must not be older than the last edit. Do not call the reviewer again
 
 ## 5. Wrap-up
 
@@ -134,7 +142,7 @@ Keep the report to what the user has to know or do. Leave out lines that say "no
 ```
 ## Work complete
 - Changes: {N} new / {N} modified files, {N} staged, waiting for commit
-- Tests: {passed}/{total}. Without the lock: {which test failed / not covered / no lock in this change}
+- Tests: {passed}/{total} {if not whole: scope, reason}. Without the lock: {which test failed / not covered / no lock in this change}
 - Machine checks ({time of the last run}): scope {result} / EXPLAIN {result} / consumed fields {result} / slice {result}
 - Review: fixed {N} ({one line each})
 - To decide: {question, options, recommendation}
@@ -156,6 +164,5 @@ Before sending it, go through "Risks and cautions" of the spec line by line. Eac
 - Implementing here instead of in an agent: a second reader has to open the same files again. The agent earns that cost only when there are several repos, or when the user needs this conversation free
 - One review of the code, besides the one `/spec-plan` ran on the spec: a finding about code can be shown with a failing test. Someone who did not write the code asks what the author did not think of
 - The review runs while the tests are written: it needs the finished code and the planned tests, not the test files. A finding then arrives while the tests are still open
-- The lock is removed once: a concurrency test tends to catch a missing lock nearly every time or never, so a single run tells which one it is
 - No stop for framework APIs: the compiler and the tests answer faster than a person. The stop is for mistakes that nothing would catch
 - Why it does not commit: a person decides what to keep as one unit. `hooks/block-git-commit.sh` enforces the same boundary by machine
