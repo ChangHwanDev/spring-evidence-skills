@@ -30,11 +30,10 @@
 #       production is closed to reads too, and the agent looks only at the schema and the query plan. It asks a person for data values.
 #
 
+source "${BASH_SOURCE[0]%/*}/lib-json.sh"
 INPUT=$(cat)
-source "$(dirname "${BASH_SOURCE[0]}")/lib-json.sh"
 
-COMMAND=$(extract_command "$INPUT")
-if [[ $? -ne 0 ]]; then
+if ! get_command; then
     echo "⚠️  No JSON parser found, so the whole raw input is checked (may block too much)." >&2
 fi
 [[ -z "$COMMAND" ]] && exit 0
@@ -46,11 +45,11 @@ if [[ -z "$BLOCK_SQL_ALLOW_QA_DML" && "$CLAUDE_PLUGIN_OPTION_SQL_ALLOW_QA_DML" =
     BLOCK_SQL_ALLOW_QA_DML=1
 fi
 
-CMD=$(printf '%s' "$COMMAND" | tr '\n' ' ')
+CMD="${COMMAND//$'\n'/ }"
 CLIENT='(mysql|mysqlsh|mariadb|mysqldump)(\.exe)?'
 
 # Not a MySQL client call: allow
-if ! printf '%s' "$CMD" | grep -qE "(^|[;&|(\`\"'[:space:]/])${CLIENT}([[:space:]]|$)"; then
+if ! has "$CMD" "(^|[;&|(\`\"'[:space:]/])${CLIENT}([[:space:]]|$)"; then
     exit 0
 fi
 
@@ -66,7 +65,7 @@ block() {
 TARGET=$(printf '%s' "$CMD" | grep -oE "(-h[[:space:]]*|--host[=[:space:]]+|--login-path[=[:space:]]+|--defaults-(file|extra-file|group-suffix)[=[:space:]]+|-D[[:space:]]*|--database[=[:space:]]+|@)[^[:space:]\"';]+" | tr '\n' ' ')
 
 # ── 1. Production databases ───────────────────────────────────────────
-if [[ -n "$BLOCK_SQL_PROD_PATTERN" && -n "$TARGET" ]] && printf '%s' "$TARGET" | grep -qiE -e "$BLOCK_SQL_PROD_PATTERN"; then
+if [[ -n "$BLOCK_SQL_PROD_PATTERN" && -n "$TARGET" ]] && has_setting "$TARGET" "$BLOCK_SQL_PROD_PATTERN"; then
     block "Production databases are off limits, for reads too. Use QA."
 fi
 
@@ -74,7 +73,7 @@ fi
 # The skills in this repo do not use DML.
 IS_QA_TARGET=false
 if [[ "$BLOCK_SQL_ALLOW_QA_DML" == "1" && -n "$BLOCK_SQL_QA_PATTERN" && -n "$TARGET" ]] \
-   && printf '%s' "$TARGET" | grep -qiE -e "$BLOCK_SQL_QA_PATTERN"; then
+   && has_setting "$TARGET" "$BLOCK_SQL_QA_PATTERN"; then
     IS_QA_TARGET=true
 fi
 
@@ -83,19 +82,19 @@ fi
 # Text in quotes (<=, <> in SQL and so on) and heredoc bodies are not redirects, so they are removed first
 REDIR=$(printf '%s' "$CMD" | sed -E "s/\"[^\"]*\"//g; s/'[^']*'//g")
 REDIR="${REDIR%%<<*}"
-if printf '%s' "$REDIR" | grep -qE "\|[[:space:]]*${CLIENT}([[:space:]]|$)" \
-   || printf '%s' "$REDIR" | grep -qE "${CLIENT}[^;&|]*<[[:space:]]*[^<([:space:]]"; then
+if has "$REDIR" "\|[[:space:]]*${CLIENT}([[:space:]]|$)" \
+   || has "$REDIR" "${CLIENT}[^;&|]*<[[:space:]]*[^<([:space:]]"; then
     block "SQL fed from a file or a pipe cannot be checked. Pass it with -e or a heredoc."
 fi
 
 # -f / --file of mysqlsh also runs a file (for mysql, -f means --force, so this looks at mysqlsh only)
-if printf '%s' "$CMD" | grep -qE "(^|[;&|(\`\"'[:space:]/])mysqlsh(\.exe)?([[:space:]]|$)" \
-   && printf '%s' "$CMD" | grep -qE "[[:space:]](-f|--file)([[:space:]]|=)"; then
+if has "$CMD" "(^|[;&|(\`\"'[:space:]/])mysqlsh(\.exe)?([[:space:]]|$)" \
+   && has "$CMD" "[[:space:]](-f|--file)([[:space:]]|=)"; then
     block "SQL fed from a file cannot be checked. Pass it with -e or a heredoc."
 fi
 
 # A MySQL executable comment (/*! ... */) is not a comment; it runs
-if printf '%s' "$CMD" | grep -qE '/\*!'; then
+if has "$CMD" '/\*!'; then
     block "The SQL inside a MySQL executable comment (/*! */) runs."
 fi
 
@@ -117,7 +116,7 @@ SQL=$(printf '%s' "$CMD" | tr '[:lower:]' '[:upper:]' \
       | sed -E 's/(^|[^A-Z0-9_])EXPLAIN([[:space:]]+FORMAT=[A-Z]+)?[[:space:]]+(UPDATE|DELETE|INSERT|REPLACE)([^A-Z0-9_]|$)/\1EXPLAIN_\3\4/g')
 
 # ── 3. EXPLAIN ANALYZE ────────────────────────────────────────────────
-if printf '%s' "$SQL" | grep -qE "${L}EXPLAIN[[:space:]]+ANALYZE${R}"; then
+if has "$SQL" "${L}EXPLAIN[[:space:]]+ANALYZE${R}"; then
     block "EXPLAIN ANALYZE really runs the query. Use EXPLAIN only."
 fi
 
@@ -156,7 +155,7 @@ check_rules() {
     for rule in "$@"; do
         pattern="${rule%%::*}"
         description="${rule##*::}"
-        if printf '%s' "$SQL" | grep -qE -e "$pattern"; then
+        if has "$SQL" "$pattern"; then
             block "SQL ${description}"
         fi
     done
@@ -169,8 +168,8 @@ fi
 
 # ── 5. Reading data ───────────────────────────────────────────────────
 # Data dumps (--no-data and -d, which dump the schema only, are allowed)
-if printf '%s' "$CMD" | grep -qE "(^|[;&|(\`\"'[:space:]/])mysqldump(\.exe)?([[:space:]]|$)" \
-   && ! printf '%s' "$CMD" | grep -qE "[[:space:]](--no-data|-d)([[:space:]]|$)"; then
+if has "$CMD" "(^|[;&|(\`\"'[:space:]/])mysqldump(\.exe)?([[:space:]]|$)" \
+   && ! has "$CMD" "[[:space:]](--no-data|-d)([[:space:]]|$)"; then
     block "Data dumps are blocked. If you need only the schema, add --no-data."
 fi
 
@@ -180,11 +179,11 @@ META=$(printf '%s' "$SQL" | sed -E 's/(FROM|JOIN)[[:space:]]+`?INFORMATION_SCHEM
 IFS=';' read -r -a STMTS <<< "$META"
 for st in "${STMTS[@]}"; do
     # The TABLE statement of MySQL 8 (TABLE t is the same as SELECT * FROM t). Only at the start of a statement
-    if printf '%s' "$st" | grep -qE "^[[:space:]]*[\"']?[[:space:]]*TABLE[[:space:]]+[A-Z_\`]"; then
+    if has "$st" "^[[:space:]]*[\"']?[[:space:]]*TABLE[[:space:]]+[A-Z_\`]"; then
         block "Reading table data (TABLE statement) is blocked."
     fi
     # SOURCE file and \. file run the file. Checked only at the start of a statement, to tell them from a column named source
-    if printf '%s' "$st" | grep -qE '^[[:space:]]*["'"'"']?[[:space:]]*(SOURCE[[:space:]]|\\\.)'; then
+    if has "$st" '^[[:space:]]*["'"'"']?[[:space:]]*(SOURCE[[:space:]]|\\\.)'; then
         block "A file run with SOURCE cannot be checked."
     fi
     # A join that adds another table after INFORMATION_SCHEMA with a comma (FROM INFORMATION_SCHEMA.TABLES t, users u)
@@ -197,8 +196,8 @@ for st in "${STMTS[@]}"; do
     fi
     # If EXPLAIN comes before SELECT in the statement, it only shows the plan
     before_select="${st%%SELECT*}"
-    if [[ "$before_select" != "$st" ]] && ! printf '%s' "$before_select" | grep -qE "${L}EXPLAIN(_[A-Z]+)?${R}"; then
-        if printf '%s' "$st" | grep -qE "${L}SELECT${R}.*${L}(FROM|JOIN)([[:space:]]|\`|\()"; then
+    if [[ "$before_select" != "$st" ]] && ! has "$before_select" "${L}EXPLAIN(_[A-Z]+)?${R}"; then
+        if has "$st" "${L}SELECT${R}.*${L}(FROM|JOIN)([[:space:]]|\`|\()"; then
             block "Reading table data is blocked. The agent looks only at the schema and the query plan (EXPLAIN). If you need a data value, ask the user for it."
         fi
     fi

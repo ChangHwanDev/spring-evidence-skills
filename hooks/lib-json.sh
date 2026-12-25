@@ -9,6 +9,55 @@
 # so on failure the whole input is returned and the pattern checks keep working (it fails toward blocking).
 #
 
+# Starting a program takes 20 to 100 ms on Windows, and a hook runs before every command and edit.
+# So the common case is handled inside bash. Anything unusual goes to the parsers below.
+
+# has <text> <regex>, hasi <text> <regex> (ignores case)
+has() { [[ "$1" =~ $2 ]]; }
+hasi() {
+    local rc
+    shopt -s nocasematch
+    [[ "$1" =~ $2 ]]; rc=$?
+    shopt -u nocasematch
+    return $rc
+}
+
+# has_setting <text> <regex a person wrote in the settings>: ignores case.
+# \b, \w and the like work in grep but not in every bash, so a pattern that uses them goes to grep
+has_setting() {
+    if [[ "$2" =~ \\[A-Za-z\<\>] ]]; then
+        grep -qiE -e "$2" <<< "$1"
+    else
+        hasi "$1" "$2"
+    fi
+}
+
+# quick_field <key>: puts the string value of the key into VALUE.
+# Returns 1 when the key is missing or appears twice, or the value has an escape other than \\ \" \/ \n \t \r. The caller then uses a parser.
+# A quote inside a JSON string is always written \", so { or , followed by "key" can only be a real key
+quick_field() {
+    local re="[{,][[:space:]]*\"$1\"[[:space:]]*:[[:space:]]*\"(([^\"\\]|\\\\.)*)\""
+    local key="[{,][[:space:]]*\"$1\"[[:space:]]*:"
+    local bs=$'\x01' rest
+    [[ "$INPUT" == \{*\} && "$INPUT" != *"$bs"* ]] || return 1
+    [[ "$INPUT" =~ $re ]] || return 1
+    VALUE="${BASH_REMATCH[1]}"
+    rest="${INPUT#*"${BASH_REMATCH[0]}"}"
+    [[ "$rest" =~ $key ]] && return 1
+    [[ "$VALUE" == *\\* ]] || return 0
+    VALUE="${VALUE//\\\\/$bs}"
+    VALUE="${VALUE//\\\"/\"}"; VALUE="${VALUE//\\\//\/}"
+    VALUE="${VALUE//\\n/$'\n'}"; VALUE="${VALUE//\\t/$'\t'}"; VALUE="${VALUE//\\r/$'\r'}"
+    [[ "$VALUE" == *\\* ]] && return 1
+    VALUE="${VALUE//$bs/\\}"
+}
+
+# Puts the command into COMMAND. Returns 1 when nothing could parse the input (COMMAND is then the raw input)
+get_command() {
+    if quick_field command; then COMMAND="$VALUE"; return 0; fi
+    COMMAND=$(extract_command "$INPUT")
+}
+
 # extract_command <json>
 #   Prints the value of .tool_input.command to stdout.
 #   If it cannot parse, prints the raw JSON and returns exit code 1.

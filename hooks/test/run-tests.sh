@@ -71,9 +71,31 @@ opt allow block-dangerous-sql.sh "$SHOW" "the environment variable wins" ${P}_SQ
 opt block block-dangerous-sql.sh "$DML" "DML on QA blocked by default" ${P}_SQL_QA_PATTERN=qa- ${P}_SQL_ALLOW_QA_DML=false
 opt allow block-dangerous-sql.sh "$DML" "DML on QA allowed" ${P}_SQL_QA_PATTERN=qa- ${P}_SQL_ALLOW_QA_DML=true
 opt block block-dangerous-sql.sh "$DML" "the environment variable 0 wins" ${P}_SQL_QA_PATTERN=qa- ${P}_SQL_ALLOW_QA_DML=true BLOCK_SQL_ALLOW_QA_DML=0
+opt block block-dangerous-sql.sh "$SHOW" "a pattern with \\\\b" BLOCK_SQL_PROD_PATTERN='\bPROD\b'
+opt allow block-dangerous-sql.sh "$SHOW" "a pattern with \\\\b that does not match" BLOCK_SQL_PROD_PATTERN='\bpro\b'
 opt block block-git-commit.sh "git commit -m x" "blocks when there is no value"
 opt block block-git-commit.sh "git commit -m x" "on" ${P}_BLOCK_GIT_COMMIT=true
 opt allow block-git-commit.sh "git commit -m x" "off" ${P}_BLOCK_GIT_COMMIT=false
+
+# The quick reading inside bash has to give the same command as the JSON parser
+source "$HOOKS/lib-json.sh"
+for s in 'echo "a b" c' 'type C:\dir\new\table' 'echo \\"x\\" \/ y' $'one\ntwo\tthree' 'ends with \' 'printf "\\n" "{\"command\": \"x\"}"'; do
+    INPUT=$(to_json "$s")
+    if quick_field command && [[ "$VALUE" == "$(extract_command "$INPUT")" ]]; then
+        pass=$((pass+1))
+    else
+        fail=$((fail+1))
+        printf 'FAIL quick_field differs from the parser: %s\n' "$INPUT"
+    fi
+done
+for INPUT in '{"tool_input":{"command":"a\u0026b"}}' '{"a":{"command":"x"},"tool_input":{"command":"y"}}' 'not json'; do
+    if quick_field command; then
+        fail=$((fail+1))
+        printf 'FAIL quick_field should leave this to the parser: %s\n' "$INPUT"
+    else
+        pass=$((pass+1))
+    fi
+done
 
 # Do the plugin registration (hooks.json) and the example for copying (settings.example.json) put the same hooks on the same tools
 reg() { grep -oE '"matcher": "[^"]+"|block-[a-z-]+\.sh' "$1"; }
