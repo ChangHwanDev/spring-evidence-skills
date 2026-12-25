@@ -77,21 +77,21 @@ opt block block-git-commit.sh "git commit -m x" "blocks when there is no value"
 opt block block-git-commit.sh "git commit -m x" "on" ${P}_BLOCK_GIT_COMMIT=true
 opt allow block-git-commit.sh "git commit -m x" "off" ${P}_BLOCK_GIT_COMMIT=false
 
-# The quick reading inside bash has to give the same command as the JSON parser
+# The quick reading inside bash has to give the command as it was written
 source "$HOOKS/lib-json.sh"
 for s in 'echo "a b" c' 'type C:\dir\new\table' 'echo \\"x\\" \/ y' $'one\ntwo\tthree' 'ends with \' 'printf "\\n" "{\"command\": \"x\"}"'; do
-    INPUT=$(to_json "$s")
-    if quick_field command && [[ "$VALUE" == "$(extract_command "$INPUT")" ]]; then
+    json=$(to_json "$s")
+    if quick_field "$json" command && [[ "$VALUE" == "$s" ]]; then
         pass=$((pass+1))
     else
         fail=$((fail+1))
-        printf 'FAIL quick_field differs from the parser: %s\n' "$INPUT"
+        printf 'FAIL quick_field changed the command: %s\n' "$json"
     fi
 done
-for INPUT in '{"tool_input":{"command":"a\u0026b"}}' '{"a":{"command":"x"},"tool_input":{"command":"y"}}' 'not json'; do
-    if quick_field command; then
+for json in '{"tool_input":{"command":"a\u0026b"}}' '{"a":{"command":"x"},"tool_input":{"command":"y"}}' 'not json'; do
+    if quick_field "$json" command; then
         fail=$((fail+1))
-        printf 'FAIL quick_field should leave this to the parser: %s\n' "$INPUT"
+        printf 'FAIL quick_field should leave this to the parser: %s\n' "$json"
     else
         pass=$((pass+1))
     fi

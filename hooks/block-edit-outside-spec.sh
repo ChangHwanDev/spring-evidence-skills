@@ -16,7 +16,7 @@
 source "${BASH_SOURCE[0]%/*}/lib-json.sh"
 INPUT=$(cat)
 
-if quick_field file_path; then FILE="$VALUE"; else FILE=$(extract_field "$INPUT" tool_input.file_path) || exit 0; fi
+if quick_field "$INPUT" file_path; then FILE="$VALUE"; else FILE=$(extract_field "$INPUT" tool_input.file_path) || exit 0; fi
 [[ -z "$FILE" ]] && FILE=$(extract_field "$INPUT" tool_input.notebook_path)
 [[ -z "$FILE" ]] && exit 0
 

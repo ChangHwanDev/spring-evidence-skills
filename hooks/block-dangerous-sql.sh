@@ -33,7 +33,7 @@
 source "${BASH_SOURCE[0]%/*}/lib-json.sh"
 INPUT=$(cat)
 
-if ! get_command; then
+if ! get_command "$INPUT"; then
     echo "⚠️  No JSON parser found, so the whole raw input is checked (may block too much)." >&2
 fi
 [[ -z "$COMMAND" ]] && exit 0

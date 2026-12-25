@@ -16,7 +16,7 @@
 INPUT=$(cat)
 [[ "$CLAUDE_PLUGIN_OPTION_BLOCK_GIT_COMMIT" =~ ^(false|0)$ ]] && exit 0
 source "${BASH_SOURCE[0]%/*}/lib-json.sh"
-get_command
+get_command "$INPUT"
 CMD="${COMMAND//$'\n'/ }"
 
 # The git executable (with a path, .exe or quotes), then global options (-C dir, -c k=v, --x), then the subcommand

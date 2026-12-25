@@ -32,17 +32,18 @@ has_setting() {
     fi
 }
 
-# quick_field <key>: puts the string value of the key into VALUE.
+# quick_field <json> <key>: puts the string value of the key into VALUE.
 # Returns 1 when the key is missing or appears twice, or the value has an escape other than \\ \" \/ \n \t \r. The caller then uses a parser.
 # A quote inside a JSON string is always written \", so { or , followed by "key" can only be a real key
 quick_field() {
-    local re="[{,][[:space:]]*\"$1\"[[:space:]]*:[[:space:]]*\"(([^\"\\]|\\\\.)*)\""
-    local key="[{,][[:space:]]*\"$1\"[[:space:]]*:"
+    local input="$1"
+    local re="[{,][[:space:]]*\"$2\"[[:space:]]*:[[:space:]]*\"(([^\"\\]|\\\\.)*)\""
+    local key="[{,][[:space:]]*\"$2\"[[:space:]]*:"
     local bs=$'\x01' rest
-    [[ "$INPUT" == \{*\} && "$INPUT" != *"$bs"* ]] || return 1
-    [[ "$INPUT" =~ $re ]] || return 1
+    [[ "$input" == \{*\} && "$input" != *"$bs"* ]] || return 1
+    [[ "$input" =~ $re ]] || return 1
     VALUE="${BASH_REMATCH[1]}"
-    rest="${INPUT#*"${BASH_REMATCH[0]}"}"
+    rest="${input#*"${BASH_REMATCH[0]}"}"
     [[ "$rest" =~ $key ]] && return 1
     [[ "$VALUE" == *\\* ]] || return 0
     VALUE="${VALUE//\\\\/$bs}"
@@ -52,10 +53,11 @@ quick_field() {
     VALUE="${VALUE//$bs/\\}"
 }
 
-# Puts the command into COMMAND. Returns 1 when nothing could parse the input (COMMAND is then the raw input)
+# get_command <json>: puts the command into COMMAND. Returns 1 when nothing could parse the input (COMMAND is then the raw input)
+# shellcheck disable=SC2034  # the hook that sources this file reads COMMAND
 get_command() {
-    if quick_field command; then COMMAND="$VALUE"; return 0; fi
-    COMMAND=$(extract_command "$INPUT")
+    if quick_field "$1" command; then COMMAND="$VALUE"; return 0; fi
+    COMMAND=$(extract_command "$1")
 }
 
 # extract_command <json>
