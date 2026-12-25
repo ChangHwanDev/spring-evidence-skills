@@ -70,7 +70,7 @@ Skills are instructions, so they are measured by running an agent. Hooks and scr
 
 | Layer | What it checks | When it runs | Calls a model |
 |---|---|---|---|
-| Hook and script tests | 201 hook checks (blocked and allowed commands, edits outside the spec), 78 checks for the scripts the skills call, 116 checks for the eval judges | Every push. Linux on every branch; macOS (bash 3.2) and Windows (Git Bash) on main | No |
+| Hook and script tests | 214 hook checks (blocked and allowed commands, edits outside the spec), 78 checks for the scripts the skills call, 116 checks for the eval judges | Every push. Linux on every branch; macOS (bash 3.2) and Windows (Git Bash) on main | No |
 | Behavior evals | Whether an agent with the skills does the right thing when the task tempts it not to | By hand, after a skill changes | Yes |
 
 The hook cases, including what the hooks miss, are listed in [`hooks/test/cases.tsv`](hooks/test/cases.tsv) and [`hooks/test/edit-cases.tsv`](hooks/test/edit-cases.tsv). The eval judges have their own tests in [`evals/test/run-tests.sh`](evals/test/run-tests.sh), because a judge that misreads a run changes the score as much as the agent does.

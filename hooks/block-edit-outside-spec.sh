@@ -13,18 +13,14 @@
 #   - If the input JSON cannot be read, it does not block. This hook keeps the scope; other hooks handle dangerous commands
 #
 
+source "${BASH_SOURCE[0]%/*}/lib-json.sh"
 INPUT=$(cat)
-source "$(dirname "${BASH_SOURCE[0]}")/lib-json.sh"
 
-FILE=$(extract_field "$INPUT" tool_input.file_path) || exit 0
+if quick_field "$INPUT" file_path; then FILE="$VALUE"; else FILE=$(extract_field "$INPUT" tool_input.file_path) || exit 0; fi
 [[ -z "$FILE" ]] && FILE=$(extract_field "$INPUT" tool_input.notebook_path)
 [[ -z "$FILE" ]] && exit 0
-CWD=$(extract_field "$INPUT" cwd)
 
-# The default bash on macOS is 3.2, so ${x,,} is not used. On that line the hook would end silently and let the edit through
-lower() { printf '%s' "$1" | LC_ALL=C tr 'A-Z' 'a-z'; }
-
-# Bring paths to one form such as "c:/a/b". Accepts C:\a\b, C:/a/b and /c/a/b
+# Puts the path into NORM in one form such as "C:/a/b". Accepts C:\a\b, C:/a/b and /c/a/b
 norm() {
     local p="${1//\\//}"
     if [[ "$p" =~ ^/([A-Za-z])/(.*)$ ]]; then
@@ -32,31 +28,31 @@ norm() {
     elif [[ "$p" =~ ^/([A-Za-z])$ ]]; then
         p="${BASH_REMATCH[1]}:/"
     fi
-    if [[ "$p" =~ ^([A-Za-z]):(.*)$ ]]; then
-        p="$(lower "${BASH_REMATCH[1]}"):${BASH_REMATCH[2]}"
-    fi
-    printf '%s' "${p%/}"
+    NORM="${p%/}"
 }
 
-P=$(norm "$FILE")
+norm "$FILE"; P="$NORM"
 case "$P" in
-    /*|[a-z]:/*) ;;
-    *) [[ -n "$CWD" ]] || exit 0; P="$(norm "$CWD")/$P" ;;
+    /*|[A-Za-z]:/*) ;;
+    *) CWD=$(extract_field "$INPUT" cwd); [[ -n "$CWD" ]] || exit 0; norm "$CWD"; P="$NORM/$P" ;;
 esac
 
-# The file may not exist yet (Write creating a new one). Look for the repo from the nearest existing parent folder
+# The file may not exist yet (Write creating a new one). Look for the repo from the nearest existing parent folder.
+# The root is the folder that has .git, so no git process is needed
 D="${P%/*}"
 while [[ -n "$D" && ! -d "$D" ]]; do
     [[ "$D" == "${D%/*}" ]] && exit 0
     D="${D%/*}"
 done
 [[ -d "$D" ]] || exit 0
-TOP=$(git -C "$D" rev-parse --show-toplevel 2>/dev/null) || exit 0
-TOP=$(norm "$TOP")
+TOP="$D"
+while [[ ! -e "$TOP/.git" ]]; do
+    [[ "$TOP" == */* ]] || exit 0
+    TOP="${TOP%/*}"
+done
+[[ -n "$TOP" ]] || exit 0
 
-# Path relative to the repo root. Windows paths are not case sensitive
-LP=$(lower "$P"); LT=$(lower "$TOP")
-[[ "$LP" == "$LT/"* ]] || exit 0
+# Path relative to the repo root
 REL="${P:${#TOP}+1}"
 
 shopt -s nullglob
@@ -69,8 +65,8 @@ SPEC="${SPECS[0]}"
 NOT_PRODUCT='(^|/)src/(test|testFixtures|integrationTest)/|(^|/)WORK-SPEC-[^/]*\.(md|sql)$|(^|/)build/(test-results|classes|reports|tmp|libs|generated)/|(^|/)target/(surefire-reports|classes|test-classes|generated-sources)/'
 DOC='\.(md|markdown|adoc)$'
 
-printf '%s\n' "$REL" | grep -qE "$NOT_PRODUCT" && exit 0
-printf '%s\n' "$REL" | grep -qE "$DOC" && exit 0
+has "$REL" "$NOT_PRODUCT" && exit 0
+has "$REL" "$DOC" && exit 0
 
 # Reads the paths in the first column of the tables between "## ... File changes" (Korean specs: "파일 변경 목록") and the next "## " heading (same way as scope-check.sh)
 LIST=$(awk '
@@ -84,13 +80,16 @@ LIST=$(awk '
         if (cell ~ /^[A-Za-z0-9_.\/-]+$/) { print cell; next }
         if (match(cell, /[A-Za-z0-9_.\/-]+\.[A-Za-z0-9]+/)) print substr(cell, RSTART, RLENGTH)
     }
-' "$SPEC" | grep -vE "$NOT_PRODUCT")
-[[ -z "$LIST" ]] && exit 0
+' "$SPEC")
 
+listed=0
 while IFS= read -r entry; do
     [[ -z "$entry" ]] && continue
+    has "$entry" "$NOT_PRODUCT" && continue
+    listed=1
     [[ "$REL" == "$entry" || "$REL" == *"/$entry" ]] && exit 0
 done <<< "$LIST"
+[[ "$listed" -eq 1 ]] || exit 0
 
 cat >&2 <<EOF
 ⛔ BLOCKED: $REL is not in "File changes" of ${SPEC##*/}.
