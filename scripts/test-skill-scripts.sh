@@ -341,5 +341,28 @@ expect_rc  "tx: only a test class has @Transactional: 1" 1 $rc "$out"
 expect_has "tx: a test file is not listed under direct" "$(printf '%s' "$out" | head -1)" "direct (0)"
 expect_not "tx: a test file is not listed under indirect" "$out" "SummaryTest"
 
+# Several changed classes in one run, a file that uses two of them, a name that is only part of a longer one, and a non-ASCII name
+new_repo tx4
+mkdir -p src/main/java/app other/src/main/java/app
+printf 'class Price {}\n' > src/main/java/app/Price.java
+printf 'class Stock {}\n' > src/main/java/app/Stock.java
+printf 'class 주문Rule {}\n' > src/main/java/app/주문Rule.java
+printf '@Transactional\nclass BothService { Price p; Stock s; }\n' > src/main/java/app/BothService.java
+printf '@Transactional\nclass LongService { PriceTag t; }\n' > src/main/java/app/LongService.java
+printf '@Transactional\nclass RuleService { 주문Rule r; }\n' > src/main/java/app/RuleService.java
+printf '@Transactional\nclass Same {}\n' > src/main/java/app/Same.java
+printf '@Transactional\nclass Same {}\n' > other/src/main/java/app/Same.java
+git add . && git commit -qm more && git update-ref refs/remotes/origin/main HEAD
+for f in Price Stock 주문Rule Same; do echo '// x' >> "src/main/java/app/$f.java"; done
+out=$(bash "$SR/tx-related.sh" origin/main 2>&1); rc=$?
+tab=$(printf '\t')
+expect_rc  "tx: several changed classes: 0" 0 $rc "$out"
+expect_has "tx: a user of two changed classes, the first" "$out" "BothService.java${tab}(uses Price)"
+expect_has "tx: a user of two changed classes, the second" "$out" "BothService.java${tab}(uses Stock)"
+expect_not "tx: part of a longer name is not a use" "$out" "LongService"
+expect_has "tx: a class with a non-ASCII name" "$out" "RuleService.java${tab}(uses 주문Rule)"
+expect_has "tx: a class of the same name in another module" "$out" "other/src/main/java/app/Same.java${tab}(uses Same)"
+expect_not "tx: a class is not a user of itself" "$out" "  src/main/java/app/Same.java${tab}(uses Same)"
+
 echo "passed $pass, failed $fail"
 [ "$fail" -eq 0 ]

@@ -47,22 +47,25 @@ TEST_SRC='(^|/)src/(test|testFixtures|integrationTest)/'
 : > "$TMP/direct"
 : > "$TMP/indirect"
 
-while IFS= read -r f; do
-    [ -f "$f" ] || continue
-    grep -q '@Transactional' "$f" && printf '%s\n' "$f" >> "$TMP/direct"
-done < "$TMP/changed"
+# One pass over the repo, not one per changed class: a search per class takes minutes in a large repo
+if [ -s "$TMP/changed" ]; then
+    sed 's#^#./#' "$TMP/changed" | tr '\n' '\0' | xargs -0 grep -l -- '@Transactional' 2>/dev/null \
+        | sed 's#^\./##' | LC_ALL=C sort -u > "$TMP/direct"
 
-while IFS= read -r f; do
-    c="${f##*/}"; c="${c%.*}"
-    [ -n "$c" ] || continue
-    grep -rlw --include='*.java' --include='*.kt' \
+    grep -rl --include='*.java' --include='*.kt' \
         --exclude-dir=.git --exclude-dir=build --exclude-dir=target --exclude-dir=node_modules \
-        -- "$c" . 2>/dev/null | sed 's#^\./##' | while IFS= read -r user; do
-        [ "$user" = "$f" ] && continue
-        printf '%s\n' "$user" | grep -qE "$TEST_SRC" && continue
-        grep -q '@Transactional' "$user" && printf '%s\t(uses %s)\n' "$user" "$c"
-    done
-done < "$TMP/changed" | LC_ALL=C sort -u > "$TMP/indirect"
+        -- '@Transactional' . 2>/dev/null | sed 's#^\./##' | grep -vE "$TEST_SRC" | LC_ALL=C sort -u > "$TMP/tx"
+
+    # Split each file into words and look the changed class names up. A class does not count as a user of itself
+    [ -s "$TMP/tx" ] && sed 's#^#./#' "$TMP/tx" | tr '\n' '\0' | LC_ALL=C xargs -0 awk '
+        FNR == 1 { file++; path = substr(FILENAME, 3) }
+        file == 1 { name = $0; sub(/.*\//, "", name); sub(/\.[^.]*$/, "", name); n[name]++; own[$0] = name; next }
+        { k = split($0, w, /[^A-Za-z0-9_\200-\377]+/)
+          for (i = 1; i <= k; i++) if (w[i] in n && !((path, w[i]) in seen)) {
+              seen[path, w[i]] = 1
+              if (own[path] != w[i] || n[w[i]] > 1) printf "%s\t(uses %s)\n", path, w[i]
+          } }' "$TMP/changed" | LC_ALL=C sort -u > "$TMP/indirect"
+fi
 
 D=$(grep -c '' "$TMP/direct")
 I=$(grep -c '' "$TMP/indirect")
