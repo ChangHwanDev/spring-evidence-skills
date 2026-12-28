@@ -388,10 +388,10 @@ grep -rnE 'set{필드명}|AS {필드명}|AS {필드_명}|property="{필드명}"'
   <header><h3>/self-review</h3>
     <span class="tag">사용자 호출</span>
     <code class="arg">[기준 브랜치]</code>
-    <span class="len">194줄</span></header>
+    <span class="len">206줄</span></header>
   <p class="desc">PR을 올리기 전에 지금 브랜치의 변경(커밋, 작업 트리, 새 파일)을 리뷰한다. 변경 종류에 맞는 리뷰어만 골라 병렬로 돌리고, 남아 있는 테스트와 EXPLAIN 결과가 지금 코드의 근거인지 먼저 가린 뒤, 지적을 리뷰어별로 합쳐 레포 밖 보고 파일로 남긴다. /spec-build 뒤, /fix-from-repro 뒤, 손으로 고친 뒤 어디서든 쓴다. 코드는 고치지 않는다.</p>
   <div class="cols">
-    
+    <div><h4>원칙</h4><ol><li>믿어 버린 이름</li><li>확인 못 함을 통과로 처리</li><li>다른 입구</li></ol></div>
     <div><h4>단계</h4><ol class="steps"><li>범위</li><li>증거 점검 (리뷰 전)</li><li>리뷰어 고르기</li><li>합치기</li><li>보고</li></ol></div>
   </div>
   <div class="not"><h4>하지 않는 것</h4><ul><li>코드, 테스트, 스펙 수정. 고칠 것을 찾아도 고치지 않는다</li><li>커밋, 스테이징, push</li><li>테스트나 EXPLAIN을 다시 돌려 STALE을 지우기. 다시 돌릴지는 부른 쪽이 정한다</li><li>리뷰어가 없는 관점을 위해 범용 리뷰어를 즉석에서 만들기</li><li>리뷰어 사이의 순위 다시 매기기, 실패 시나리오 없는 지적 살리기</li><li>레포 안에 보고 파일 쓰기</li></ul></div>
@@ -417,6 +417,7 @@ grep -rnE 'set{필드명}|AS {필드명}|AS {필드_명}|property="{필드명}"'
 <p>두 번째 명령의 출력이 변경 파일 목록이다. 셸 변수는 다음 명령으로 이어지지 않으므로 값을 변수에 담아 두지 않는다.</p>
 <ul><li>변경이 없으면 "리뷰할 변경 없음"으로 끝낸다</li><li>현재 브랜치가 기준과 같은 브랜치(예: <code>main</code>에서 <code>origin/main</code> 기준)면 아직 push하지 않은 커밋과 작업 트리만 범위에 든다. 그 사실을 보고 첫 줄에 적는다</li><li>레포가 여럿인 작업이면 레포마다 따로 돌리고 보고 파일도 따로 만든다</li></ul>
 <p><strong>스펙 찾기.</strong> WORK-SPEC은 언제나 구현 레포 루트(<code>git rev-parse --show-toplevel</code>)에 있다. 이 대화에서 쓰던 것이 있으면 그것, 없으면 루트의 <code>WORK-SPEC-*.md</code>. 여럿이면 브랜치 이름의 이슈 키로 고르고, 못 고르면 묻는다. 없으면 스펙이 없는 작업이다.</p>
+<p><strong>요구사항 찾기.</strong> 스펙의 <code>기반 문서</code> 줄, 대화에서 준 경로, 루트의 <code>req.md</code> 순서로 찾는다. 스펙이 없어도 쓴다.</p>
 <h4>2. 증거 점검 (리뷰 전)</h4>
 <p>리뷰어를 띄우기 전에, 이 변경에 대해 이미 있는 실행 결과를 모아 지금 코드의 근거인지 가린다. 어느 세션, 어느 스킬이 만든 기록인지는 따지지 않는다. 표시(유효, STALE, PARTIAL, 시각 모름)와 판정 규칙은 <code>../pr-draft/references/evidence-by-change.md</code> 한 곳을 따른다.</p>
 <div class="tw"><table><thead><tr><th>찾는 것</th><th>어디서</th></tr></thead><tbody><tr><td>테스트 결과</td><td>변경된 모듈의 <code>build/test-results/**/TEST-*.xml</code>, <code>target/surefire-reports/TEST-*.xml</code>, <code>target/failsafe-reports/TEST-*.xml</code></td></tr><tr><td>EXPLAIN 결과</td><td><code>WORK-SPEC-*.sql</code>의 <code>구현 후</code> 줄, 대화에서 돌린 EXPLAIN</td></tr><tr><td>그 밖의 실행</td><td>대화에서 돌린 정적 검사, API 호출 결과, <code>fix-from-repro</code> 보고</td></tr></tbody></table></div>
@@ -426,7 +427,9 @@ grep -rnE 'set{필드명}|AS {필드명}|AS {필드_명}|property="{필드명}"'
 <ul><li><code>CANDIDATE</code>를 유효로 올리려면 합계를 그 결과 파일에서 읽고, 다뤄야 할 모듈이 다 돌았는지 본다(PARTIAL 규칙)</li><li><code>NO RESULTS</code> 모듈은 안 돌린 것이다. 보고의 "근거로 치지 않은 실행"에 <code>{모듈} 테스트</code>, 표시 <code>안 돌림</code>으로 적는다</li><li>스크립트는 결과 파일을 같은 모듈의 변경하고만 비교한다. 그 모듈이 의존하는 다른 모듈이 결과 뒤에 바뀌었으면 <code>CANDIDATE</code>로 나와도 STALE로 내린다</li></ul>
 <p>유효만 근거로 센다. STALE, PARTIAL, 시각 모름은 보고의 "근거로 치지 않은 실행"에 출처, 이유와 함께 적고, 리뷰어에게도 근거로 넘기지 않는다. 다시 돌리지는 않는다. 다시 돌릴지는 사용자나 부른 스킬이 정한다.</p>
 <h4>3. 리뷰어 고르기</h4>
-<div class="tw"><table><thead><tr><th>리뷰어</th><th>언제</th><th>넘기는 것</th></tr></thead><tbody><tr><td><code>design-critic</code> 에이전트</td><td>항상</td><td>"구현 뒤 모드"라고 밝힌다(대상은 스펙이 아니라 diff다). <code>{기준}</code>, 변경 파일 목록, 스펙이 있으면 설계 의도를 읽는 용도로 스펙 경로</td></tr><tr><td><code>spec-reviewer</code> 에이전트</td><td>이 작업의 WORK-SPEC이 있을 때</td><td>스펙 경로, <code>{기준}</code></td></tr><tr><td><code>tx-boundary-audit</code> 스킬</td><td>변경 파일에 <code>@Transactional</code>이 있거나, 변경된 클래스를 <code>@Transactional</code> 클래스가 쓸 때</td><td><code>{기준}</code>. 범용 에이전트를 띄워 그 안에서 스킬을 실행하게 한다</td></tr></tbody></table></div>
+<div class="tw"><table><thead><tr><th>리뷰어</th><th>언제</th><th>넘기는 것</th></tr></thead><tbody><tr><td><code>design-critic</code> 에이전트</td><td>항상</td><td>"구현 뒤 모드"라고 밝힌다(대상은 스펙이 아니라 diff다). <code>{기준}</code>, 변경 파일 목록, 스펙이 있으면 설계 의도를 읽는 용도로 스펙 경로, 요구사항이 있으면 그 경로, 아래 질문</td></tr><tr><td><code>spec-reviewer</code> 에이전트</td><td>이 작업의 WORK-SPEC이 있을 때</td><td>스펙 경로, <code>{기준}</code></td></tr><tr><td><code>tx-boundary-audit</code> 스킬</td><td>변경 파일에 <code>@Transactional</code>이 있거나, 변경된 클래스를 <code>@Transactional</code> 클래스가 쓸 때</td><td><code>{기준}</code>. 범용 에이전트를 띄워 그 안에서 스킬을 실행하게 한다</td></tr></tbody></table></div>
+<p><strong><code>design-critic</code>에게 줄 질문.</strong> 그대로 옮긴다. 없다는 답이라도 줄마다 file:line을 붙여 답하게 한다. 메서드 이름으로 짐작하지 않고 코드에서 값을 따라가며 답한다.</p>
+<ol><li>요구사항의 어느 문장을 코드가 하지 않거나 일부 경우에만 하나? 화면이나 호출자에게 알려야 하는 것과, 한 단계가 실패해도 이어져야 하는 것을 가장 꼼꼼히 본다</li><li><strong>믿어 버린 이름</strong>: 누군가 적어 넣거나 다시 쓰거나 나중에 바꿀 수 있는 값으로 기록을 고르는 곳은 어디인가? 변하지 않는 ID나 다른 출처가 그 값과 어긋날 수 있는데도 그런 곳을 찾는다</li><li><strong>확인 못 함을 통과로 처리</strong>: 조회나 외부 호출이 실패하거나 값이 없는데, 검사를 통과한 것처럼 흐름이 이어지는 곳은 어디인가?</li><li><strong>다른 입구</strong>: 어느 동기화, 배치, 재시도, 옛 화면, 운영자 작업이 새 규칙을 거치지 않고 같은 결과에 이르나?</li><li><strong>빌려 온 제한</strong>: 기존 기능에서 가져온 제한, 조건, 기본값 가운데 새 수량에 맞지 않거나, 버려진 항목이 다 써 버리는 것은 무엇인가?</li><li><strong>남은 옛 상태</strong>: 나중 일이 무언가를 확정할 때, 같은 대상의 앞선 행 가운데 옛 상태나 사유가 그대로 남는 것은 무엇인가? 다른 사람이 넣은 값 가운데 덮이는 것은 무엇인가?</li><li><strong>목록과 저장 검사가 다름</strong>: 고를 수 있는 목록과 저장할 때의 검사가 서로 다른 조건을 따르는 곳은 어디인가?</li></ol>
 <p><code>tx-boundary-audit</code> 조건은 기계로 가린다.</p>
 <pre><code>bash "{스킬 폴더}/scripts/tx-related.sh" {기준}</code></pre>
 <p><code>direct</code>(직접)는 변경 파일에 <code>@Transactional</code>이 있는 경우, <code>indirect</code>(간접)는 변경된 클래스를 <code>@Transactional</code> 클래스가 쓰는 경우다. 테스트 소스(<code>src/test</code> 등)는 양쪽에서 보지 않는다. 테스트 클래스의 <code>@Transactional</code>은 롤백용이다. 종료 코드 1이면 둘 다 빈 것이다. 부르지 않고 보고에 "트랜잭션 관련 변경 없음"으로 적는다.</p>

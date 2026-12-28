@@ -58,6 +58,8 @@ The output of the second command is the list of changed files. Shell variables d
 
 **Finding the spec.** The WORK-SPEC is always at the root of the repo being implemented (`git rev-parse --show-toplevel`). If one was in use in this conversation, use it. Otherwise use `WORK-SPEC-*.md` at the root. If there are several, choose by the issue key in the branch name, and ask if you cannot choose. If there is none, this is work without a spec.
 
+**Finding the requirements.** The `Based on` line of the spec, a path given in the conversation, or `req.md` at the root. They are used even when there is no spec.
+
 ## 2. Evidence check (before the review)
 
 Before starting reviewers, collect the run results that already exist for this change and sort out whether they are evidence for the current code. It does not matter which session or which skill made the record. For the marks (VALID, STALE, PARTIAL, TIME UNKNOWN) and the rules for judging, follow `../pr-draft/references/evidence-by-change.md` and nothing else.
@@ -86,9 +88,19 @@ Count only VALID as evidence. Write STALE, PARTIAL and TIME UNKNOWN under "Runs 
 
 | Reviewer | When | What to pass |
 |---|---|---|
-| `design-critic` agent | Always | State that it is "after-implementation mode" (the target is the diff, not the spec). `{base}`, the list of changed files, and, if there is a spec, the spec path for reading the design intent |
+| `design-critic` agent | Always | State that it is "after-implementation mode" (the target is the diff, not the spec). `{base}`, the list of changed files, the spec path if there is one, for reading the design intent, the path of the requirements if there are any, and the questions below |
 | `spec-reviewer` agent | When there is a WORK-SPEC for this work | Spec path, `{base}` |
 | `tx-boundary-audit` skill | When a changed file has `@Transactional`, or a `@Transactional` class uses a changed class | `{base}`. Start a general-purpose agent and have it run the skill inside |
+
+**Questions for `design-critic`.** Copy them as they are. Each line gets an answer with file:line, even when the answer is none. A line is answered by following the values through the code, not by the names of methods.
+
+1. Which sentence of the requirements does the code not do, or do only in some cases? Look hardest at what a screen or a caller has to be told, and at what must still happen when one step fails
+2. **Trusted name**: where is a record picked by a value that someone can type, reuse or change later, although a stable id or another source could contradict it?
+3. **Unchecked counts as passed**: where does a lookup or an outside call fail, or a value is missing, and the flow goes on as if the check had passed?
+4. **Another way in**: which sync, batch, retry, old screen or operator action reaches the same result without the new rule?
+5. **Borrowed limit**: which limit, condition or default taken over from an existing feature does not fit the new amounts, or is used up by abandoned items?
+6. **Left behind**: when a later event settles something, which earlier rows for the same thing keep their old state or reason? What is overwritten that someone else entered?
+7. **Choice and check differ**: where do a list of choices and the check at saving follow different conditions?
 
 The condition for `tx-boundary-audit` is decided by machine.
 
