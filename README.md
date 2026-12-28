@@ -132,7 +132,7 @@ This needs the Claude Code CLI, JDK 17 and node. Each run calls a model.
 
 | Stage | Agent | Person | Evidence |
 |---|---|---|---|
-| Plan | Reads code, writes a one-page spec, has it attacked by a reviewer before asking, puts DDL in a separate SQL file | Open decisions, removing items the request never asked for | A reason on every change row, the decision log |
+| Plan | Reads code, looks for policies the request leaves open, attacks its own design before writing a one-page spec, puts DDL in a separate SQL file | Open decisions, removing items the request never asked for | A reason on every change row, the decision log |
 | Build | Implements the spec, runs four machine checks, gets one independent review and fixes what it finds | Direction when spec and code conflict, adding indexes | Out-of-list edits blocked, static analysis, EXPLAIN, slice test results |
 | Bug fix | Writes the repro test, sees it fail, applies the smallest fix, re-checks with the fix removed | Answers when repro conditions are missing, commits | Result-file totals, RED with the fix stashed |
 | Review | Adversarial review, spec comparison, transaction audit | Decides whether a spec defect changes the spec | `file:line` evidence, list of unverified assumptions |

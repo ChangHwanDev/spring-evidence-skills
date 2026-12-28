@@ -162,7 +162,7 @@ Before sending it, go through "Risks and cautions" of the spec line by line. Eac
 ## Why it works this way
 
 - Implementing here instead of in an agent: a second reader has to open the same files again. The agent earns that cost only when there are several repos, or when the user needs this conversation free
-- One review of the code, besides the one `/spec-plan` ran on the spec: a finding about code can be shown with a failing test. Someone who did not write the code asks what the author did not think of
+- One review of the code, besides the attack `/spec-plan` made on its own design: a finding about code can be shown with a failing test. Someone who did not write the code asks what the author did not think of
 - The review runs while the tests are written: it needs the finished code and the planned tests, not the test files. A finding then arrives while the tests are still open
 - No stop for framework APIs: the compiler and the tests answer faster than a person. The stop is for mistakes that nothing would catch
 - Why it does not commit: a person decides what to keep as one unit. `hooks/block-git-commit.sh` enforces the same boundary by machine
