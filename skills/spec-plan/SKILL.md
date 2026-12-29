@@ -109,7 +109,7 @@ Follow `references/decision-interview.md`: collect every question that is the us
 
 **Nothing that was decided stays only in the spec.** Before sending the message, go down the spec you just wrote row by row: the Decision log, the risks and the tests. Every behavior there that a customer or an operator could notice, and that the requirements do not state, is in the message as a question or as a default in one short line. That includes what they see when a lookup fails, when the same thing comes in again, when a screen is out of date, who may use a new function and what happens to a value nobody expected. Leave out only what no one outside the code would notice, such as the order of locks. Group the lines by who would notice them, so that a long list can still be skimmed.
 
-Apply the answers, move them into "Decision log" and delete "Open decisions". `/spec-build` reads "Decision log" to judge whether the user has confirmed the design. If there was nothing to ask, write the defaults there and finish without a round.
+Apply the answers with the Edit tool, all edits in one message, move them into "Decision log" and delete "Open decisions". Do not patch the spec with a script or through Bash: such a command usually needs its own approval, and when it is refused the same edits are written twice. `/spec-build` reads "Decision log" to judge whether the user has confirmed the design. If there was nothing to ask, write the defaults there and finish without a round.
 
 ## 7. Report
 

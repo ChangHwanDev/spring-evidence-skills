@@ -37,7 +37,7 @@ Use implementer agents only when the work spans several repos, or when the user 
 
 - Read the files in the list and the similar feature the spec follows, once, with the Read tool and all in one message. Do not print many files through one Bash command: long output is cut, and a file has to be opened with Read before it can be edited anyway. Then send the edits together too, instead of one per message. The spec may be older than the code, so when they disagree trust the code and check whether the decision still holds
 - **Do not create or edit product files outside "File changes".** If one is needed just to make a listed change work (matching a signature, a constructor argument), add a row with its basis and go on. If it changes behavior that was not requested, ask. Improvements noticed along the way go only into "Follow-ups" of the report
-- Edit product files with the edit tools (Edit, Write), not through Bash. If a hook blocks an edit, do not write it another way
+- Create and edit every file, tests included, with the edit tools (Edit, Write), one call per file and many calls in one message. Do not write files through Bash or a script: the hook that guards the scope sees only the edit tools, and a refused command has to be written again. If a hook blocks an edit, do not write it another way
 - **Do not stop for what a compile or a test will show.** That covers ordinary framework APIs. Stop only when the wrong guess would be silent: money, stored data, permissions, a public contract, or behavior that differs only in production. Ask in this form, and keep going with the parts that do not depend on the answer
   ```
   {what is undecided, in one sentence}
